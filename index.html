@@ -30,7 +30,9 @@ header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
 header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .live{display:inline-block;margin-top:8px!important;opacity:1!important;font-size:13px;font-weight:500;background:#0003;border-radius:99px;padding:2px 10px}
 .live.on{background:#0d7a3e}.live.err{background:#a8202a}
-.stats{display:flex;gap:22px}
+.stats{display:flex;gap:22px;align-items:center}
+.limpar{background:transparent;color:#fff;border:1px solid #fff9;min-height:36px;font-size:14px;white-space:nowrap}
+.limpar:hover{background:#fff2}.limpar.confirma{background:#a8202a;border-color:#a8202a}.limpar:disabled{opacity:.6;cursor:default}
 .stats div{display:grid}
 .stats b{font-size:26px;line-height:1.1;font-weight:700}
 .stats span{font-size:13px;opacity:.85}
@@ -42,9 +44,9 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
     <p id="live" class="live">modo local</p>
   </div>
   <div class="stats">
+    <button id="limpar" class="limpar" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
     <div><b id="sN">0</b><span>leituras</span></div>
     <div><b id="sBest">—</b><span>bichos encontrados</span></div>
-    <div><b id="sArea">—</b><span>leituras soltas</span></div>
   </div>
 </header>
 
@@ -119,7 +121,6 @@ details summary{cursor:pointer;font-weight:700}
       <h2>Leituras</h2>
       <ul id="list"></ul>
       <p class="hint">A bolinha mostra a cor do bicho de cada leitura (cinza = solta). Clique numa leitura para ver a fatia dela (contorno branco tracejado).</p>
-      <div class="row" style="margin-top:8px"><button id="clear" class="ghost">Limpar todas</button></div>
     </section>
 
     <section>
@@ -172,10 +173,11 @@ let all=ONLINE?[]:load('ff-reads',[]).map(r=>({id:'l'+(uid++),x:r.x,y:r.y,z:r.z,
 let hidden=new Set(load('ff-hidden',[]));
 let demoOn=false,demoReads=[];
 let reads=[];
+let corte=-Infinity;   /* hora (do servidor) da ultima limpeza da sessao */
 function rebuild(){
   if(demoOn){reads=demoReads;return}
-  const lim=JANELA>0?Date.now()-JANELA*60000:-Infinity;
-  reads=all.filter(r=>!hidden.has(r.id)&&r.t>=lim);
+  const lim=Math.max(JANELA>0?Date.now()-JANELA*60000:-Infinity,corte);
+  reads=all.filter(r=>!hidden.has(r.id)&&r.t>=lim&&r.t>corte);
 }
 let sb=null,liveTimer=null;
 function setLive(txt,cls){const el=$('live');el.textContent=txt;el.className='live'+(cls?' '+cls:'')}
@@ -186,9 +188,13 @@ async function startLive(){
   const since=new Date(Date.now()-(JANELA>0?Math.min(JANELA,360):360)*60000).toISOString();
   const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gte('recebido_em',since).order('recebido_em').limit(5000);
   if(error){setLive('erro ao ler o banco: '+error.message,'err');return}
+  const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
+  if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
   sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},800);
+  }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
+    const t=Date.parse(ev.new.feita_em);if(t>corte){corte=t;limparTela()}
   }).subscribe(st=>{if(st==='SUBSCRIBED')setLive('● ao vivo','on');else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setLive('conexão caiu, tentando de novo…','err');else if(st==='CLOSED')setLive('desconectado','err')});
 }
 /* envia linhas para o banco (modo ao vivo) */
@@ -310,7 +316,7 @@ function outline(inside,x0,y0,x1,y1){
 const PAL=[[255,0,230],[0,229,255],[157,107,255],[255,255,255],[0,255,163],[255,140,200]];
 const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
 let bichos=[],loose=[],looseVotes=false,selB=-1;
-const votes=new Uint8Array(W*H);
+const votes=new Uint16Array(W*H),ban=new Uint8Array(W*H);   /* 16 bits: mais de 255 leituras por dificuldade nao estoura */
 function diffOf(m){const r=String(m).match(/difficulty level\s*"([^"]+)"/i);return r?r[1].toLowerCase():'sem dificuldade'}
 /* soma (ou tira) a fatia de uma leitura no mapa de votos */
 function addRegion(rd,delta){
@@ -331,7 +337,7 @@ function component(start,v){
   const out=[],seen=new Uint8Array(W*H);let h=0;out.push(start);seen[start]=1;
   while(h<out.length){const i=out[h++],x=i%W,y=(i-x)/W;
     for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
-      if(!seen[j]&&votes[j]===v){seen[j]=1;out.push(j)}}}
+      if(!seen[j]&&!ban[j]&&votes[j]===v){seen[j]=1;out.push(j)}}}
   return out;
 }
 const cheb=(x,y,a,b)=>Math.max(Math.abs(x-a),Math.abs(y-b));
@@ -342,11 +348,11 @@ function triangulate(){
   const groups=new Map();
   for(const i of valid){const k=diffOf(reads[i].m);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
   for(const [k,g] of groups){
-    votes.fill(0);let rem=g.slice();
+    votes.fill(0);ban.fill(0);let rem=g.slice();
     for(const i of rem) addRegion(reads[i],1);
     while(rem.length>=2){
       let mx=0,at=-1;
-      for(let j=0;j<votes.length;j++){const v=votes[j];if(v>mx&&(!walk||walk[j])){mx=v;at=j}}
+      for(let j=0;j<votes.length;j++){const v=votes[j];if(v>mx&&!ban[j]&&(!walk||walk[j])){mx=v;at=j}}
       if(mx<2) break;
       const cells=component(at,mx);
       let sx=0,sy=0,a=W,b=H,c=0,e=0;
@@ -356,6 +362,8 @@ function triangulate(){
       let land=0;for(const i of cells){if(walk&&!walk[i])continue;land++;const x=i%W,y=(i-x)/W,d=(x-mx_)**2+(y-my_)**2;if(d<best){best=d;rep=i}}
       const rx=rep%W+X0,ry=(rep-rep%W)/W+Y0;
       const members=rem.filter(i=>fits(reads[i],rx,ry));
+      /* so conta como bicho se pelo menos 2 leituras batem de verdade no centro da area */
+      if(members.length<2){for(const i of cells)ban[i]=1;continue}
       bichos.push({diff:k,reads:members,cells,land,x:rx,y:ry,bb:[a+X0,b+Y0,c+X0,e+Y0],agree:mx,group:g.length});
       for(const i of members) addRegion(reads[i],-1);
       rem=rem.filter(i=>!members.includes(i));
@@ -420,7 +428,7 @@ function update(full=true){
   timer=setTimeout(()=>{
     if(full){triangulate();if(selB>=bichos.length)selB=-1}
     draw();renderList();renderBichos();
-    $('sN').textContent=N;$('sBest').textContent=N?bichos.length:'—';$('sArea').textContent=N?loose.length:'—';
+    $('sN').textContent=N;$('sBest').textContent=N?bichos.length:'—';
     $('busy').style.display='none';
   },30);
 }
@@ -437,7 +445,23 @@ $('addBulk').onclick=async()=>{const rows=[];for(const line of $('bulk').value.s
   const n=await submit(rows);if(n===rows.length)$('bulk').value='';if(!ONLINE)$('sendMsg').textContent=`Adicionei ${n} ${n===1?'leitura':'leituras'}.`};
 function hideRead(r){if(demoOn){demoReads=demoReads.filter(q=>q!==r)}else if(ONLINE){hidden.add(r.id);save('ff-hidden',[...hidden].slice(-3000))}else{all=all.filter(q=>q!==r)}rebuild()}
 $('list').onclick=e=>{const del=e.target.closest('[data-del]');if(del){hideRead(reads[+del.dataset.del]);sel=-1;selB=-1;update();return}const li=e.target.closest('li[data-i]');if(li)pick(+li.dataset.i)};
-$('clear').onclick=()=>{if(demoOn){exitDemo();return}if(ONLINE){reads.forEach(r=>hidden.add(r.id));save('ff-hidden',[...hidden].slice(-3000))}else all=[];rebuild();sel=-1;selB=-1;update()};
+/* limpar sessao: em modo ao vivo vale para todo mundo (o banco guarda a hora da limpeza
+   e o site so mostra exivas que chegaram depois dela); em modo local, so neste navegador */
+let confirmaAte=0,confirmaT=null;
+function limparTela(){hidden.clear();save('ff-hidden',[]);rebuild();sel=-1;selB=-1;update()}
+$('limpar').onclick=async()=>{
+  const bt=$('limpar');
+  if(Date.now()>confirmaAte){confirmaAte=Date.now()+4000;bt.textContent='Confirmar limpeza?';bt.classList.add('confirma');
+    clearTimeout(confirmaT);confirmaT=setTimeout(()=>{bt.textContent='Limpar sessão';bt.classList.remove('confirma')},4000);return}
+  clearTimeout(confirmaT);confirmaAte=0;bt.classList.remove('confirma');
+  if(demoOn){exitDemo();bt.textContent='Limpar sessão';return}
+  if(!ONLINE){all=[];limparTela();bt.textContent='Limpar sessão';return}
+  bt.disabled=true;bt.textContent='limpando…';
+  const {data,error}=await sb.rpc('limpar_sessao');
+  bt.disabled=false;bt.textContent='Limpar sessão';
+  if(error){setLive(/limpar_sessao/.test(error.message)?'falta rodar o SQL novo no Supabase':'não consegui limpar: '+error.message,'err');return}
+  corte=Math.max(corte,Date.parse(data));limparTela();
+};
 
 /* rules */
 const RK=[['kB','beside'],['kF','far'],['kV','vfar'],['kL','lo'],['kH','hi']];
@@ -471,7 +495,7 @@ im.onerror=()=>update();
 im.src='walk.png';
 {const f=parseInt(load('ff-floor',7),10);setFloor(Number.isFinite(f)?f:7)}
 all.forEach(r=>r.p=parse(r.m));rebuild();
-if(ONLINE){$('chave').hidden=false;$('chave').value=load('ff-chave','');$('clear').textContent='Ocultar todas';startLive()}
+if(ONLINE){$('chave').hidden=false;$('chave').value=load('ff-chave','');startLive()}
 /* leituras velhas saem da conta sozinhas */
 setInterval(()=>{const n=reads.length;rebuild();if(reads.length!==n)update();else renderList()},30000);
 renderList();
