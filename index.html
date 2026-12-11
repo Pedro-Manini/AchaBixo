@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AchaBixo</title>
+<meta name="claude:search" content="AchaBixo: ferramenta de mapa para triangular leituras do feitiço Find Fiend (exiva) no Taleon, um servidor de Tibia. Você informa de onde cada exiva foi lançado e a mensagem recebida, e o mapa do andar térreo mostra em vermelho os quadrados onde todas as leituras se cruzam. Parece um mapa de jogo pixelado com um painel lateral de leituras, áreas prováveis e regras ajustáveis.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171c);--panel:light-dark(#f3f4f6,#1c2027);--ink:light-dark(#15181d,#eef0f3);--mute:light-dark(#5b626d,#9aa3ae);--line:light-dark(#dde0e5,#2c323b);--red:#ff00e6;--orange:#00e5ff;--part:#8a5cff;--teal:#0e9f9f;--sea:#336699}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.05}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:8px;padding:0 14px;min-height:40px;background:var(--ink);color:var(--bg);font-weight:500}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px;width:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sea);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
+header p{margin:4px 0 0;opacity:.85;max-width:60ch}
+.live{display:inline-block;margin-top:8px!important;opacity:1!important;font-size:13px;font-weight:500;background:#0003;border-radius:99px;padding:2px 10px}
+.live.on{background:#0d7a3e}.live.err{background:#a8202a}
+.stats{display:flex;gap:22px}
+.stats div{display:grid}
+.stats b{font-size:26px;line-height:1.1;font-weight:700}
+.stats span{font-size:13px;opacity:.85}
+</style>
+<header>
+  <div>
+    <h1>AchaBixo</h1>
+    <p>Cada exiva marca uma fatia do mapa. Onde as fatias se cruzam, está o bicho.</p>
+    <p id="live" class="live">modo local</p>
+  </div>
+  <div class="stats">
+    <div><b id="sN">0</b><span>leituras</span></div>
+    <div><b id="sBest">—</b><span>bichos encontrados</span></div>
+    <div><b id="sArea">—</b><span>leituras soltas</span></div>
+  </div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100vh - 92px);min-height:560px}
+#map{background:#0b0d10;position:relative}
+.px{image-rendering:pixelated;image-rendering:crisp-edges}
+#coord{position:absolute;z-index:500;left:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;padding:4px 10px;border-radius:6px;font-size:13px;pointer-events:none}
+#floor{position:absolute;z-index:500;left:10px;top:84px;display:grid;gap:4px;justify-items:center;background:rgba(0,0,0,.72);color:#fff;border-radius:8px;padding:6px}
+#floor button{min-height:36px;width:36px;padding:0;background:#fff;color:#15181d;font-size:20px;line-height:1}
+#floor b{font-size:15px;padding:2px 0}
+#floor small{font-size:11px;opacity:.8}
+#busy{position:absolute;z-index:500;right:10px;top:10px;background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:6px;font-size:13px;display:none}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:16px;display:grid;gap:22px;align-content:start}
+aside h2{font-size:17px;font-weight:700;margin-bottom:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.xyz{display:grid;grid-template-columns:1fr 1fr 64px;gap:8px;margin-bottom:8px}
+.hint{color:var(--mute);font-size:13px;margin:6px 0 0}
+#list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#list li{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 10px;cursor:pointer}
+#list li.on{border-color:var(--teal);box-shadow:inset 4px 0 0 var(--teal)}
+#list li.bad{border-color:#f08a00}
+#list .t{flex:1;font-size:14px;line-height:1.3}
+#list .t small{display:block;color:var(--mute)}
+#list button{min-height:36px;padding:0 10px;background:transparent;color:var(--mute);border:0;font-size:18px}
+#areas{display:grid;gap:6px}
+#areas button{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:8px 10px;height:auto;font-weight:400}
+#areas button.on{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+#areas button i,.dot{flex:none;width:14px;height:14px;border-radius:4px;outline:1px solid #0006}
+.dot{border-radius:50%}
+#areas button span{flex:1}
+#areas button em{font-style:normal;font-size:13px;color:var(--mute);white-space:nowrap}
+.warn{color:light-dark(#b35c00,#ffb44d)!important}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+details summary{cursor:pointer;font-weight:700}
+.rules{display:grid;grid-template-columns:1fr 90px;gap:6px 10px;align-items:center;margin-top:10px;font-size:14px}
+.note{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:860px){main{grid-template-columns:1fr;height:auto}#map{height:62vh}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<main>
+  <div id="map"><div id="coord">passe o mouse no mapa</div><div id="busy">calculando…</div><div id="floor"><button id="fUp" aria-label="subir andar" title="Subir andar (PageUp)">+</button><b id="fZ">0</b><small>andar</small><button id="fDn" aria-label="descer andar" title="Descer andar (PageDown)">−</button></div></div>
+  <aside>
+    <section>
+      <h2>Adicionar leitura</h2>
+      <div class="xyz">
+        <input id="rx" inputmode="numeric" placeholder="x" aria-label="x">
+        <input id="ry" inputmode="numeric" placeholder="y" aria-label="y">
+        <input id="rz" inputmode="numeric" value="7" aria-label="andar">
+      </div>
+      <input id="rm" placeholder="The monster is far to the north-east." aria-label="mensagem do exiva">
+      <div class="row" style="margin-top:8px"><button id="add">Adicionar</button></div>
+      <p class="hint">Clique no mapa para preencher x e y com o lugar onde o exiva foi lançado.</p>
+    </section>
+
+    <section>
+      <h2>Colar várias</h2>
+      <p class="hint" style="margin:0 0 8px">Cole aqui linhas do AchaBixoLogger_v2_log.txt (pasta Scripts do ZeroBot). Com a ponte ligada isso não é preciso: os exivas chegam sozinhos.</p>
+      <input id="chave" placeholder="chave do grupo (a do config.txt da ponte)" aria-label="chave do grupo" style="margin-bottom:8px" hidden>
+      <textarea id="bulk" rows="4" placeholder="32369,32241,7 The monster is far to the north-east.&#10;32957 32076 7: The monster is very far to the west."></textarea>
+      <div class="row" style="margin-top:8px"><button id="addBulk" class="ghost">Adicionar linhas</button></div>
+      <p id="sendMsg" class="hint"></p>
+    </section>
+
+    <section>
+      <h2>Bichos encontrados</h2>
+      <p class="hint" style="margin:0">Cada bicho aparece no mapa como uma forma com a sua cor, a mesma em todos os andares. A forma é a área onde as leituras dele se cruzam. Borda tracejada = área ainda grande, faltam leituras. Clique num bicho para destacar só ele.</p>
+      <div id="areas" style="margin-top:10px"></div>
+    </section>
+
+    <section>
+      <h2>Leituras</h2>
+      <ul id="list"></ul>
+      <p class="hint">A bolinha mostra a cor do bicho de cada leitura (cinza = solta). Clique numa leitura para ver a fatia dela (contorno branco tracejado).</p>
+      <div class="row" style="margin-top:8px"><button id="clear" class="ghost">Limpar todas</button></div>
+    </section>
+
+    <section>
+      <h2>Testar com exemplo</h2>
+      <p class="hint" style="margin:0 0 8px">Esconde três endemoniados (dois hard e um easy) em lugares aleatórios e gera o exiva de 12 cidades e de mais 3 pontos em volta de cada bicho. Cada exiva aponta para o bicho mais próximo, como o feitiço faz.</p>
+      <div class="row"><button id="demo" class="ghost">Gerar exemplo</button><button id="reveal" class="ghost">Revelar resposta</button><button id="demoExit" class="ghost" hidden>Sair do exemplo</button></div>
+    </section>
+
+    <section>
+      <details>
+        <summary>Regras do exiva</summary>
+        <p class="hint">Padrão do Tibia global (medido pelo TibiaMaps). Distância em quadrado: o maior entre |dx| e |dy|. Ajuste se o Taleon se comportar diferente.</p>
+        <div class="rules">
+          <label for="kB">"Ao lado" até</label><input id="kB" inputmode="numeric">
+          <label for="kF">"Far" a partir de</label><input id="kF" inputmode="numeric">
+          <label for="kV">"Very far" a partir de</label><input id="kV" inputmode="numeric">
+          <label for="kL">Diagonal começa (b/a)</label><input id="kL" inputmode="decimal">
+          <label for="kH">Diagonal termina (b/a)</label><input id="kH" inputmode="decimal">
+          <label for="kJ">Janela de tempo (min, 0 = sem limite)</label><input id="kJ" inputmode="numeric">
+        </div>
+      </details>
+    </section>
+
+    <p class="note">Mapa montado a partir do minimapa do cliente Taleon, andares 0 a 15. A conta ignora mar e áreas vazias em todos os andares. Protótipo: as leituras ficam salvas só neste navegador.</p>
+  </aside>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
+const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
+const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
+const DL={beside:'ao lado',close:'perto',far:'longe',vfar:'muito longe'};
+const CITIES=[['Thais',32369,32241],['Carlin',32360,31782],['Venore',32957,32076],["Ab'Dendriel",32732,31634],['Edron',33217,31814],['Darashia',33213,32454],['Ankrahmun',33194,32853],['Port Hope',32594,32745],['Liberty Bay',32317,32826],['Svargrond',32212,31132],['Kazordoon',32649,31925],['Yalahar',32787,31276]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let R=Object.assign({},DEF,load('ff-rules',{}));
+/* ===== dados: ao vivo (Supabase) ou local (este navegador) ===== */
+const SUPA_URL='https://msgnyftdzvnaidkotrgz.supabase.co',SUPA_KEY='sb_publishable_Jl-zfoAHcG0Q9sLQ_D8bJg_tZDdgPdr';   /* preenchido na versao hospedada */
+const ONLINE=!!(SUPA_URL&&SUPA_KEY&&window.supabase);
+let JANELA=+load('ff-janela',ONLINE?90:0);if(!(JANELA>=0))JANELA=ONLINE?90:0;
+const lineTime=m=>{const r=String(m).match(/(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d)/);const t=r?Date.parse(r[1]+'T'+r[2]):NaN;return Number.isFinite(t)?t:null};
+let uid=0;
+let all=ONLINE?[]:load('ff-reads',[]).map(r=>({id:'l'+(uid++),x:r.x,y:r.y,z:r.z,m:r.m,t:r.t||lineTime(r.m)||Date.now(),who:'',p:null}));
+let hidden=new Set(load('ff-hidden',[]));
+let demoOn=false,demoReads=[];
+let reads=[];
+function rebuild(){
+  if(demoOn){reads=demoReads;return}
+  const lim=JANELA>0?Date.now()-JANELA*60000:-Infinity;
+  reads=all.filter(r=>!hidden.has(r.id)&&r.t>=lim);
+}
+let sb=null,liveTimer=null;
+function setLive(txt,cls){const el=$('live');el.textContent=txt;el.className='live'+(cls?' '+cls:'')}
+const fromRow=w=>({id:'s'+w.id,x:w.x,y:w.y,z:w.z,m:w.mensagem,t:Date.parse(w.recebido_em),who:w.jogador,p:parse(w.mensagem)});
+async function startLive(){
+  setLive('conectando…');
+  sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+  const since=new Date(Date.now()-(JANELA>0?Math.min(JANELA,360):360)*60000).toISOString();
+  const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gte('recebido_em',since).order('recebido_em').limit(5000);
+  if(error){setLive('erro ao ler o banco: '+error.message,'err');return}
+  all=data.map(fromRow);rebuild();update();
+  sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
+    all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},800);
+  }).subscribe(st=>{if(st==='SUBSCRIBED')setLive('● ao vivo','on');else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setLive('conexão caiu, tentando de novo…','err');else if(st==='CLOSED')setLive('desconectado','err')});
+}
+/* envia linhas para o banco (modo ao vivo) */
+async function sendRows(rows){
+  const chave=$('chave').value.trim();
+  if(!chave){$('sendMsg').textContent='Para enviar pelo site, coloque a chave do grupo (a mesma do config.txt da ponte).';return 0}
+  save('ff-chave',chave);
+  let ok=0;
+  for(const r of rows){
+    const {error}=await sb.rpc('enviar_exiva',{p_chave:chave,p_x:r.x,p_y:r.y,p_z:r.z,p_mensagem:r.m,p_jogo_em:r.jogo||null,p_nome:'site'});
+    if(error){$('sendMsg').textContent=`Enviei ${ok} de ${rows.length}. O site recusou: ${error.message}`;return ok}
+    ok++;
+  }
+  $('sendMsg').textContent=`Enviei ${ok} ${ok===1?'leitura':'leituras'}.`;
+  return ok;
+}
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`há ${m} min`:`há ${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`};
+let sel=-1,secrets=[],walk=null,N=0;
+
+function dirOf(dx,dy){
+  const a=Math.abs(dx),b=Math.abs(dy);
+  if(a===0) return dy<0?'north':'south';
+  const r=b/a;
+  if(r<R.lo) return dx>0?'east':'west';
+  if(r>R.hi) return dy<0?'north':'south';
+  return (dy<0?'north':'south')+'-'+(dx>0?'east':'west');
+}
+function distOf(d){return d<=R.beside?'beside':d<R.far?'close':d<R.vfar?'far':'vfar'}
+function parse(msg){
+  const m=String(msg).toLowerCase(),D='(north-east|north-west|south-east|south-west|north|south|east|west)';let r;
+  if(/standing next to you/.test(m)) return {dist:'beside',lvl:'same'};
+  if(r=m.match(/is (above|below) you/)) return {dist:'beside',lvl:r[1]==='above'?'higher':'lower'};
+  if(r=m.match(new RegExp('on a (higher|lower) level to the '+D))) return {dist:'close',lvl:r[1],dir:r[2]};
+  if(r=m.match(new RegExp('very far to the '+D))) return {dist:'vfar',dir:r[1]};
+  if(r=m.match(new RegExp('far to the '+D))) return {dist:'far',dir:r[1]};
+  if(r=m.match(new RegExp('to the '+D))) return {dist:'close',lvl:'same',dir:r[1]};
+  return null;
+}
+function fits(rd,tx,ty){
+  const dx=tx-rd.x,dy=ty-rd.y,d=Math.max(Math.abs(dx),Math.abs(dy));
+  if(distOf(d)!==rd.p.dist) return false;
+  return rd.p.dist==='beside'||dirOf(dx,dy)===rd.p.dir;
+}
+function box(rd){
+  const rad=rd.p.dist==='beside'?R.beside:rd.p.dist==='close'?R.far-1:rd.p.dist==='far'?R.vfar-1:1e9;
+  const cx=rd.x-X0,cy=rd.y-Y0;
+  return [Math.max(0,cx-rad),Math.max(0,cy-rad),Math.min(W-1,cx+rad),Math.min(H-1,cy+rad)];
+}
+function phrase(p){
+  if(p.dist==='beside') return p.lvl==='same'?'ao lado':p.lvl==='higher'?'logo acima':'logo abaixo';
+  return DL[p.dist]+' · '+PT[p.dir]+(p.lvl==='higher'?' · andar acima':p.lvl==='lower'?' · andar abaixo':'');
+}
+
+/* map */
+const map=L.map('map',{crs:L.CRS.Simple,minZoom:-3,maxZoom:4,zoomSnap:.5,attributionControl:false});
+const bounds=[[-H,0],[0,W]];
+const base=L.imageOverlay('floor7.png',bounds,{className:'px'}).addTo(map);
+const fl=z=>{const d=7-z;return d>0?'+'+d:d<0?'−'+(-d):'0'};
+function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setUrl('floor'+Z+'.png');$('fZ').textContent=fl(Z);$('rz').value=Z;save('ff-floor',Z)}
+$('fUp').onclick=e=>{e.stopPropagation();setFloor(Z-1)};$('fDn').onclick=e=>{e.stopPropagation();setFloor(Z+1)};
+L.DomEvent.disableClickPropagation($('floor'));
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='PageUp'){e.preventDefault();setFloor(Z-1)}if(e.key==='PageDown'){e.preventDefault();setFloor(Z+1)}});
+/* formas dos bichos ficam num painel acima do mapa e abaixo das bolinhas, e valem para todos os andares */
+map.createPane('areas').style.zIndex=450;
+map.createPane('pts').style.zIndex=460;
+const polys=L.layerGroup().addTo(map);
+const marks=L.layerGroup().addTo(map),secretL=L.layerGroup().addTo(map);
+map.fitBounds(bounds);
+const ll=(x,y)=>[-(y-Y0)-.5,x-X0+.5];
+const toXY=e=>[Math.floor(e.latlng.lng)+X0,Math.floor(-e.latlng.lat)+Y0];
+map.on('mousemove',e=>{const[x,y]=toXY(e);$('coord').textContent=(x>=X0&&x<X0+W&&y>=Y0&&y<Y0+H)?`${x}, ${y}, ${Z} · andar ${fl(Z)}`:'fora do mapa'});
+map.on('click',e=>{const[x,y]=toXY(e);$('rx').value=x;$('ry').value=y;$('rz').value=Z;$('rm').focus()});
+
+/* ===== contorno: transforma um conjunto de quadrados num poligono ===== */
+const mark=new Uint8Array(W*H);
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));const x=a[0]+t*dx-p[0],y=a[1]+t*dy-p[1];return Math.sqrt(x*x+y*y)}
+function dp(pts,eps){
+  if(pts.length<3) return pts;
+  let dm=0,k=0;const a=pts[0],b=pts[pts.length-1];
+  for(let i=1;i<pts.length-1;i++){const d=segDist(pts[i],a,b);if(d>dm){dm=d;k=i}}
+  if(dm<=eps) return [a,b];
+  const l=dp(pts.slice(0,k+1),eps),r=dp(pts.slice(k),eps);
+  return l.slice(0,-1).concat(r);
+}
+function simplifyRing(r,eps){
+  /* tira pontos alinhados, depois Douglas-Peucker no anel fechado */
+  const c=[];const n=r.length;
+  for(let i=0;i<n;i++){const p=r[(i-1+n)%n],q=r[i],s=r[(i+1)%n];if((q[0]-p[0])*(s[1]-q[1])-(q[1]-p[1])*(s[0]-q[0])!==0)c.push(q)}
+  if(c.length<4) return c;
+  let k=0,dm=0;for(let i=1;i<c.length;i++){const d=(c[i][0]-c[0][0])**2+(c[i][1]-c[0][1])**2;if(d>dm){dm=d;k=i}}
+  const a=dp(c.slice(0,k+1),eps),b=dp(c.slice(k).concat([c[0]]),eps);
+  const out=a.slice(0,-1).concat(b.slice(0,-1));
+  return out.length>=3?out:c;
+}
+/* inside(x,y) em coordenadas do mapa (0..W-1); devolve aneis em [lat,lng] */
+function outline(inside,x0,y0,x1,y1){
+  x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(W-1,x1);y1=Math.min(H-1,y1);
+  const w=x1-x0+1,h=y1-y0+1,VW=w+1;if(w<=0||h<=0) return [];
+  const g=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++) if(inside(x0+x,y0+y)) g[y*w+x]=1;
+  const at=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&g[y*w+x]===1;
+  const next=new Map(),add=(a,b)=>{const l=next.get(a);if(l)l.push(b);else next.set(a,[b])},V=(x,y)=>y*VW+x;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!g[y*w+x])continue;
+    if(!at(x,y-1))add(V(x,y),V(x+1,y));
+    if(!at(x+1,y))add(V(x+1,y),V(x+1,y+1));
+    if(!at(x,y+1))add(V(x+1,y+1),V(x,y+1));
+    if(!at(x-1,y))add(V(x,y+1),V(x,y));}
+  const rings=[];
+  while(next.size){
+    const s0=next.keys().next().value;const ring=[];let v=s0,guard=0;
+    do{ring.push(v);const l=next.get(v);if(!l)break;const nv=l.pop();if(!l.length)next.delete(v);v=nv}while(v!==s0&&guard++<4e6);
+    const pts=ring.map(id=>[id%VW+x0,Math.floor(id/VW)+y0]);
+    const s=simplifyRing(pts,1.6);
+    if(s.length>=3) rings.push(s.map(([x,y])=>[-y,x]));
+  }
+  return rings;
+}
+/* ===== triangulacao por bicho ===== */
+const PAL=[[255,0,230],[0,229,255],[157,107,255],[255,255,255],[0,255,163],[255,140,200]];
+const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+let bichos=[],loose=[],looseVotes=false,selB=-1;
+const votes=new Uint8Array(W*H);
+function diffOf(m){const r=String(m).match(/difficulty level\s*"([^"]+)"/i);return r?r[1].toLowerCase():'sem dificuldade'}
+/* soma (ou tira) a fatia de uma leitura no mapa de votos */
+function addRegion(rd,delta){
+  const[x0,y0,x1,y1]=box(rd),p=rd.p,dir=p.dir||'';
+  const nN=dir.includes('north'),nS=dir.includes('south'),nE=dir.includes('east'),nW=dir.includes('west');
+  const cx=rd.x-X0,cy=rd.y-Y0;
+  for(let y=y0;y<=y1;y++){
+    const dy=y-cy;
+    if(p.dist!=='beside'){if(nN&&dy>=0)continue;if(nS&&dy<=0)continue}
+    let xa=x0,xb=x1;
+    if(p.dist!=='beside'){if(nE)xa=Math.max(xa,cx+1);if(nW)xb=Math.min(xb,cx-1)}
+    const ty=y+Y0,row=y*W;
+    for(let x=xa;x<=xb;x++) if(fits(rd,x+X0,ty)) votes[row+x]+=delta;
+  }
+}
+/* celulas conectadas com o mesmo numero de votos */
+function component(start,v){
+  const out=[],seen=new Uint8Array(W*H);let h=0;out.push(start);seen[start]=1;
+  while(h<out.length){const i=out[h++],x=i%W,y=(i-x)/W;
+    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
+      if(!seen[j]&&votes[j]===v){seen[j]=1;out.push(j)}}}
+  return out;
+}
+const cheb=(x,y,a,b)=>Math.max(Math.abs(x-a),Math.abs(y-b));
+function triangulate(){
+  bichos=[];loose=[];looseVotes=false;
+  reads.forEach(r=>{r.b=-1;r.warn=''});
+  const valid=[];reads.forEach((r,i)=>{if(r.p)valid.push(i)});N=valid.length;
+  const groups=new Map();
+  for(const i of valid){const k=diffOf(reads[i].m);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
+  for(const [k,g] of groups){
+    votes.fill(0);let rem=g.slice();
+    for(const i of rem) addRegion(reads[i],1);
+    while(rem.length>=2){
+      let mx=0,at=-1;
+      for(let j=0;j<votes.length;j++){const v=votes[j];if(v>mx&&(!walk||walk[j])){mx=v;at=j}}
+      if(mx<2) break;
+      const cells=component(at,mx);
+      let sx=0,sy=0,a=W,b=H,c=0,e=0;
+      for(const i of cells){const x=i%W,y=(i-x)/W;sx+=x;sy+=y;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}
+      const mx_=sx/cells.length,my_=sy/cells.length;
+      let rep=cells[0],best=1e18;
+      let land=0;for(const i of cells){if(walk&&!walk[i])continue;land++;const x=i%W,y=(i-x)/W,d=(x-mx_)**2+(y-my_)**2;if(d<best){best=d;rep=i}}
+      const rx=rep%W+X0,ry=(rep-rep%W)/W+Y0;
+      const members=rem.filter(i=>fits(reads[i],rx,ry));
+      bichos.push({diff:k,reads:members,cells,land,x:rx,y:ry,bb:[a+X0,b+Y0,c+X0,e+Y0],agree:mx,group:g.length});
+      for(const i of members) addRegion(reads[i],-1);
+      rem=rem.filter(i=>!members.includes(i));
+    }
+    loose.push(...rem);
+  }
+  bichos.sort((p,q)=>q.reads.length-p.reads.length||p.cells.length-q.cells.length);
+  bichos.forEach((bc,n)=>{bc.col=PAL[n%PAL.length];bc.reads.forEach(i=>reads[i].b=n)});
+  /* regra do mais proximo: se outro bicho com certeza esta mais perto, a leitura e suspeita */
+  bichos.forEach((B,n)=>B.reads.forEach(i=>{
+    const r=reads[i],[a,b,c,e]=B.bb;
+    const dBmin=Math.max(Math.max(a-r.x,0,r.x-c),Math.max(b-r.y,0,r.y-e));
+    bichos.forEach((A,m)=>{if(m===n)return;const[p,q,s,t]=A.bb;
+      const dAmax=Math.max(Math.abs(r.x-p),Math.abs(r.x-s),Math.abs(r.y-q),Math.abs(r.y-t));
+      if(dAmax<dBmin&&!r.warn) r.warn=`o bicho ${m+1} fica mais perto de quem lançou`;});
+  }));
+}
+
+const WEAK=20000;
+function draw(){
+  polys.clearLayers();
+  if(sel>=0&&reads[sel]&&reads[sel].p){
+    const rd=reads[sel],[x0,y0,x1,y1]=box(rd);
+    const rings=outline((x,y)=>fits(rd,x+X0,y+Y0),x0,y0,x1,y1);
+    if(rings.length) L.polygon(rings,{pane:'areas',color:'#fff',weight:2,dashArray:'6 6',fillColor:'#fff',fillOpacity:.15,interactive:false}).addTo(polys);
+    return;
+  }
+  bichos.forEach((b,n)=>{
+    if(!b.rings){for(const i of b.cells)mark[i]=1;b.rings=outline((x,y)=>mark[y*W+x]===1,b.bb[0]-X0,b.bb[1]-Y0,b.bb[2]-X0,b.bb[3]-Y0);for(const i of b.cells)mark[i]=0}
+    if(!b.rings.length) return;
+    const on=selB<0||selB===n,col=hex(b.col),weak=b.land>WEAK;
+    L.polygon(b.rings,{pane:'areas',interactive:false,color:col,weight:on?3:1.5,opacity:on?1:.35,dashArray:weak?'8 6':null,fillColor:col,fillOpacity:on?(weak?.14:.3):.06}).addTo(polys);
+  });
+}
+function renderBichos(){
+  const el=$('areas');
+  if(!N){el.innerHTML='<p class="hint">Adicione leituras ou gere um exemplo.</p>';return}
+  let h=bichos.map((b,n)=>{const weak=b.land>WEAK;
+    return `<button data-b="${n}" class="${selB===n?'on':''}"><i style="background:${hex(b.col)}"></i><span><b>Bicho ${n+1}</b> · ${esc(b.diff)}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small></span><em>${b.reads.length} leituras</em></button>`}).join('');
+  if(!bichos.length) h='<p class="hint">Ainda não achei nenhum bicho. Preciso de pelo menos 2 leituras da mesma dificuldade que se cruzem.</p>';
+  if(loose.length) h+=`<p class="hint">${loose.length} ${loose.length>1?'leituras soltas':'leitura solta'}: não ${loose.length>1?'batem':'bate'} com nenhum bicho.</p>`;
+  if(sel>=0) h='<p class="hint">O mapa está mostrando a fatia da leitura selecionada. Clique nela de novo, ou num bicho, para voltar.</p>'+h;
+  el.innerHTML=h;
+  el.querySelectorAll('button[data-b]').forEach(bt=>bt.onclick=()=>{const n=+bt.dataset.b;sel=-1;selB=selB===n?-1:n;
+    if(selB>=0){const b=bichos[n].bb;map.fitBounds([ll(b[0]-8,b[3]+8),ll(b[2]+8,b[1]-8)],{maxZoom:3})}update(false)});
+}
+function renderList(){
+  $('list').innerHTML=reads.map((r,i)=>{const b=r.b>=0?bichos[r.b]:null;
+    return `<li data-i="${i}" class="${i===sel?'on':''} ${r.p?'':'bad'}"><i class="dot" style="background:${b?hex(b.col):'#777'}"></i><span class="t">${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?` · bicho ${r.b+1}`:r.p&&N?' · solta':''}<small>${r.t?ago(r.t)+' · ':''}${r.who?esc(r.who)+' · ':''}${r.x}, ${r.y}, ${r.z} · ${esc(r.m)}</small>${r.warn?`<small class="warn">Suspeita: ${esc(r.warn)}. A posição pode ter sido gravada errada.</small>`:''}</span><button aria-label="${ONLINE?'ocultar':'remover'}" title="${ONLINE?'ocultar desta tela':'remover'}" data-del="${i}">×</button></li>`}).join('')||'<li style="cursor:default"><span class="t"><small>Nenhuma leitura ainda.</small></span></li>';
+  marks.clearLayers();
+  reads.forEach((r,i)=>{
+    const on=i===sel,b=r.b>=0?bichos[r.b]:null,dim=selB>=0&&r.b!==selB,go=ev=>{L.DomEvent.stopPropagation(ev);pick(i)};
+    L.circleMarker(ll(r.x,r.y),{pane:'pts',radius:on?9:7,color:on?'#0e9f9f':'#15181d',weight:on?4:2,fillColor:b?hex(b.col):'#888',fillOpacity:dim?.3:1,opacity:dim?.3:1,interactive:false}).addTo(marks);
+    L.circleMarker(ll(r.x,r.y),{pane:'pts',radius:16,stroke:false,fillColor:'#fff',fillOpacity:0.01}).bindTooltip(`${r.x}, ${r.y}, ${r.z} · ${esc(r.m)}`).on('click',go).addTo(marks);
+  });
+}
+let timer=null;
+function update(full=true){
+  if(!ONLINE) save('ff-reads',all.map(({x,y,z,m,t})=>({x,y,z,m,t})));
+  $('busy').style.display='block';
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    if(full){triangulate();if(selB>=bichos.length)selB=-1}
+    draw();renderList();renderBichos();
+    $('sN').textContent=N;$('sBest').textContent=N?bichos.length:'—';$('sArea').textContent=N?loose.length:'—';
+    $('busy').style.display='none';
+  },30);
+}
+function pick(i){sel=sel===i?-1:i;update(false)}
+
+/* inputs */
+function rowOf(x,y,z,m){x=+x;y=+y;z=+z||Z;m=String(m||'').trim();if(!x||!y||!m) return null;const t=lineTime(m);return {x,y,z,m,t,jogo:t?new Date(t).toISOString():null}}
+function addLocal(rows){for(const r of rows) all.push({id:'l'+(uid++),x:r.x,y:r.y,z:r.z,m:r.m,t:r.t||Date.now(),who:'você',p:parse(r.m)});rebuild();sel=-1;update()}
+async function submit(rows){if(!rows.length) return 0;if(demoOn) exitDemo();if(ONLINE) return sendRows(rows);addLocal(rows);return rows.length}
+$('add').onclick=async()=>{const r=rowOf($('rx').value,$('ry').value,$('rz').value,$('rm').value);if(r&&await submit([r]))$('rm').value=''};
+$('rm').addEventListener('keydown',e=>{if(e.key==='Enter')$('add').click()});
+$('addBulk').onclick=async()=>{const rows=[];for(const line of $('bulk').value.split('\n')){const m=line.match(/(\d{5})\D+(\d{5})(?:\D+?(\d{1,2})(?!\d))?\s*[:|\-]?\s*(.*\S)/);const r=m&&rowOf(m[1],m[2],m[3],m[4]);if(r)rows.push(r)}
+  if(!rows.length){$('sendMsg').textContent='Nenhuma linha reconhecida.';return}
+  const n=await submit(rows);if(n===rows.length)$('bulk').value='';if(!ONLINE)$('sendMsg').textContent=`Adicionei ${n} ${n===1?'leitura':'leituras'}.`};
+function hideRead(r){if(demoOn){demoReads=demoReads.filter(q=>q!==r)}else if(ONLINE){hidden.add(r.id);save('ff-hidden',[...hidden].slice(-3000))}else{all=all.filter(q=>q!==r)}rebuild()}
+$('list').onclick=e=>{const del=e.target.closest('[data-del]');if(del){hideRead(reads[+del.dataset.del]);sel=-1;selB=-1;update();return}const li=e.target.closest('li[data-i]');if(li)pick(+li.dataset.i)};
+$('clear').onclick=()=>{if(demoOn){exitDemo();return}if(ONLINE){reads.forEach(r=>hidden.add(r.id));save('ff-hidden',[...hidden].slice(-3000))}else all=[];rebuild();sel=-1;selB=-1;update()};
+
+/* rules */
+const RK=[['kB','beside'],['kF','far'],['kV','vfar'],['kL','lo'],['kH','hi']];
+RK.forEach(([id,k])=>{$(id).value=R[k];$(id).onchange=()=>{const v=parseFloat($(id).value);if(v>0){R[k]=v;save('ff-rules',R);all.concat(demoReads).forEach(r=>r.p=parse(r.m));update()}}});
+$('kJ').value=JANELA;$('kJ').onchange=()=>{const v=parseInt($('kJ').value,10);if(v>=0){JANELA=v;save('ff-janela',v);rebuild();update()}};
+
+/* demo */
+function phraseEN(dx,dy){const d=Math.max(Math.abs(dx),Math.abs(dy)),c=distOf(d);if(c==='beside')return 'is standing next to you';const dir=dirOf(dx,dy);return (c==='close'?'is to the ':c==='far'?'is far to the ':'is very far to the ')+dir}
+$('demo').onclick=()=>{
+  const DIFS=['Hard','Easy','Hard'],okTile=(x,y)=>x>=X0&&y>=Y0&&x<X0+W&&y<Y0+H&&(!walk||walk[(y-Y0)*W+(x-X0)]);
+  secrets=[];let tries=0;
+  while(secrets.length<3&&tries++<20000){const x=X0+Math.floor(Math.random()*W),y=Y0+Math.floor(Math.random()*H);if(!okTile(x,y))continue;const p={x,y,d:DIFS[secrets.length]};if(secrets.every(s=>cheb(s.x,s.y,p.x,p.y)>450))secrets.push(p)}
+  const nearest=(x,y)=>secrets.slice().sort((a,b)=>cheb(a.x,a.y,x,y)-cheb(b.x,b.y,x,y))[0];
+  const mk=(x,y,tag)=>{const s=nearest(x,y);const m=`The monster ${phraseEN(s.x-x,s.y-y)}. Be prepared to find a creature of difficulty level "${s.d}". (exemplo, ${tag})`;return {x,y,z:7,m,p:parse(m)}};
+  const now=Date.now();demoReads=CITIES.map(([n,x,y])=>mk(x,y,n));
+  /* mais 3 exivas de lugares em volta de cada bicho, como alguem cacando */
+  secrets.forEach((s,k)=>{let n=0,t=0;while(n<3&&t++<5000){const ang=Math.random()*Math.PI*2,r=120+Math.random()*280,x=Math.round(s.x+Math.cos(ang)*r),y=Math.round(s.y+Math.sin(ang)*r);
+    if(!okTile(x,y)||nearest(x,y)!==s)continue;demoReads.push(mk(x,y,'caçando o bicho '+(k+1)));n++}});
+  demoReads.forEach((r,i)=>{r.id='d'+i;r.t=now;r.who='exemplo'});
+  demoOn=true;$('demoExit').hidden=false;rebuild();
+  secretL.clearLayers();sel=-1;selB=-1;update();
+};
+function exitDemo(){demoOn=false;demoReads=[];secrets=[];secretL.clearLayers();$('demoExit').hidden=true;rebuild();sel=-1;selB=-1;update()}
+$('demoExit').onclick=exitDemo;
+$('reveal').onclick=()=>{secretL.clearLayers();secrets.forEach(s=>L.circleMarker(ll(s.x,s.y),{pane:'pts',radius:10,color:'#fff',weight:3,fillColor:'#e11d48',fillOpacity:.9}).bindTooltip(`Endemoniado (${s.d}): ${s.x}, ${s.y}`).addTo(secretL))};
+
+/* walkable mask */
+const im=new Image();
+im.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data;walk=new Uint8Array(W*H);for(let i=0;i<walk.length;i++)walk[i]=d[i*4]>127?1:0}catch(e){walk=null}update()};
+im.onerror=()=>update();
+im.src='walk.png';
+{const f=parseInt(load('ff-floor',7),10);setFloor(Number.isFinite(f)?f:7)}
+all.forEach(r=>r.p=parse(r.m));rebuild();
+if(ONLINE){$('chave').hidden=false;$('chave').value=load('ff-chave','');$('clear').textContent='Ocultar todas';startLive()}
+/* leituras velhas saem da conta sozinhas */
+setInterval(()=>{const n=reads.length;rebuild();if(reads.length!==n)update();else renderList()},30000);
+renderList();
+}
+</script>
+</body>
+</html>
