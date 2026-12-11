@@ -29,7 +29,14 @@ header{background:var(--sea);color:#fff;padding:14px 18px;display:flex;flex-wrap
 header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
 header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .live{display:inline-block;margin-top:8px!important;opacity:1!important;font-size:13px;font-weight:500;background:#0003;border-radius:99px;padding:2px 10px}
-.live.on{background:#0d7a3e}.live.err{background:#a8202a}
+.live.on{background:#0d7a3e}.live.err{background:#a8202a}.live.idle{background:#0005}
+.jog{width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px #000a;display:grid;place-items:center;transition:opacity .2s}
+.jog svg{width:18px;height:18px;fill:#fff}
+.jog.dim{opacity:.45;border-style:dashed}
+.leaflet-tooltip.nome{font:13px/1.3 Rubik,system-ui,sans-serif;padding:4px 9px;border-radius:8px;background:#15181d;color:#fff;border:0;box-shadow:0 2px 8px #0007}
+.leaflet-tooltip.nome::before{border-top-color:#15181d}
+.leaflet-tooltip.nome b{font-size:14px;font-weight:700}
+.leaflet-tooltip.nome small{display:block;opacity:.75;font-size:12px}
 .stats{display:flex;gap:22px;align-items:center}
 .limpar{background:transparent;color:#fff;border:1px solid #fff9;min-height:36px;font-size:14px;white-space:nowrap}
 .limpar:hover{background:#fff2}.limpar.confirma{background:#a8202a;border-color:#a8202a}.limpar:disabled{opacity:.6;cursor:default}
@@ -188,6 +195,9 @@ async function startLive(){
   const since=new Date(Date.now()-(JANELA>0?Math.min(JANELA,360):360)*60000).toISOString();
   const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gte('recebido_em',since).order('recebido_em').limit(5000);
   if(error){setLive('erro ao ler o banco: '+error.message,'err');return}
+  await acertaRelogioSrv();
+  const jg=await sb.from('jogadores').select('nome,x,y,z,pos_em,visto_em');
+  if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -195,7 +205,9 @@ async function startLive(){
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},800);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
     const t=Date.parse(ev.new.feita_em);if(t>corte){corte=t;limparTela()}
-  }).subscribe(st=>{if(st==='SUBSCRIBED')setLive('● ao vivo','on');else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setLive('conexão caiu, tentando de novo…','err');else if(st==='CLOSED')setLive('desconectado','err')});
+  }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
+    if(ev.new&&ev.new.nome){const p=fromJog(ev.new);jog.set(p.nome,p);acertaRelogio(p.visto_em);renderPlayers()}
+  }).subscribe(st=>{conn=st==='SUBSCRIBED'?'on':st;if(st==='SUBSCRIBED')pill();else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setLive('conexão caiu, tentando de novo…','err');else if(st==='CLOSED')setLive('desconectado','err')});
 }
 /* envia linhas para o banco (modo ao vivo) */
 async function sendRows(rows){
@@ -253,7 +265,7 @@ const map=L.map('map',{crs:L.CRS.Simple,minZoom:-3,maxZoom:4,zoomSnap:.5,attribu
 const bounds=[[-H,0],[0,W]];
 const base=L.imageOverlay('floor7.png',bounds,{className:'px'}).addTo(map);
 const fl=z=>{const d=7-z;return d>0?'+'+d:d<0?'−'+(-d):'0'};
-function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setUrl('floor'+Z+'.png');$('fZ').textContent=fl(Z);$('rz').value=Z;save('ff-floor',Z)}
+function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setUrl('floor'+Z+'.png');$('fZ').textContent=fl(Z);$('rz').value=Z;save('ff-floor',Z);if(window.__jogOk)renderPlayers()}
 $('fUp').onclick=e=>{e.stopPropagation();setFloor(Z-1)};$('fDn').onclick=e=>{e.stopPropagation();setFloor(Z+1)};
 L.DomEvent.disableClickPropagation($('floor'));
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='PageUp'){e.preventDefault();setFloor(Z-1)}if(e.key==='PageDown'){e.preventDefault();setFloor(Z+1)}});
@@ -417,7 +429,7 @@ function renderList(){
   reads.forEach((r,i)=>{
     const on=i===sel,b=r.b>=0?bichos[r.b]:null,dim=selB>=0&&r.b!==selB,go=ev=>{L.DomEvent.stopPropagation(ev);pick(i)};
     L.circleMarker(ll(r.x,r.y),{pane:'pts',radius:on?9:7,color:on?'#0e9f9f':'#15181d',weight:on?4:2,fillColor:b?hex(b.col):'#888',fillOpacity:dim?.3:1,opacity:dim?.3:1,interactive:false}).addTo(marks);
-    L.circleMarker(ll(r.x,r.y),{pane:'pts',radius:16,stroke:false,fillColor:'#fff',fillOpacity:0.01}).bindTooltip(`${r.x}, ${r.y}, ${r.z} · ${esc(r.m)}`).on('click',go).addTo(marks);
+    L.circleMarker(ll(r.x,r.y),{pane:'pts',radius:16,stroke:false,fillColor:'#fff',fillOpacity:0.01}).bindTooltip(`<b>${esc(r.who||'sem nome')}</b><small>${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?' · bicho '+(r.b+1):''}</small><small>${r.t?ago(r.t)+' · ':''}${r.x}, ${r.y} · andar ${fl(r.z)}</small>`,{direction:'top',offset:[0,-10],className:'nome'}).on('click',go).addTo(marks);
   });
 }
 let timer=null;
@@ -480,13 +492,55 @@ $('demo').onclick=()=>{
   /* mais 3 exivas de lugares em volta de cada bicho, como alguem cacando */
   secrets.forEach((s,k)=>{let n=0,t=0;while(n<3&&t++<5000){const ang=Math.random()*Math.PI*2,r=120+Math.random()*280,x=Math.round(s.x+Math.cos(ang)*r),y=Math.round(s.y+Math.sin(ang)*r);
     if(!okTile(x,y)||nearest(x,y)!==s)continue;demoReads.push(mk(x,y,'caçando o bicho '+(k+1)));n++}});
-  demoReads.forEach((r,i)=>{r.id='d'+i;r.t=now;r.who='exemplo'});
+  const NOMES=['Caçador Ruivo','Druida da Lua','Paladino Torto'];
+  demoReads.forEach((r,i)=>{r.id='d'+i;r.t=now;const k=r.m.match(/caçando o bicho (\d)/);r.who=k?NOMES[k[1]-1]:'exemplo'});
+  /* um jogador de exemplo andando perto de cada bicho, onde fez o ultimo exiva */
+  jogDemo=secrets.map((s,k)=>{const r=[...demoReads].reverse().find(q=>q.who===NOMES[k]);return r?{nome:NOMES[k],x:r.x+3,y:r.y+2,z:7,pos_em:Infinity,visto_em:Infinity}:null}).filter(Boolean);
   demoOn=true;$('demoExit').hidden=false;rebuild();
-  secretL.clearLayers();sel=-1;selB=-1;update();
+  secretL.clearLayers();sel=-1;selB=-1;update();renderPlayers();
 };
-function exitDemo(){demoOn=false;demoReads=[];secrets=[];secretL.clearLayers();$('demoExit').hidden=true;rebuild();sel=-1;selB=-1;update()}
+function exitDemo(){demoOn=false;demoReads=[];jogDemo=[];secrets=[];secretL.clearLayers();$('demoExit').hidden=true;rebuild();sel=-1;selB=-1;update();renderPlayers()}
 $('demoExit').onclick=exitDemo;
 $('reveal').onclick=()=>{secretL.clearLayers();secrets.forEach(s=>L.circleMarker(ll(s.x,s.y),{pane:'pts',radius:10,color:'#fff',weight:3,fillColor:'#e11d48',fillOpacity:.9}).bindTooltip(`Endemoniado (${s.d}): ${s.x}, ${s.y}`).addTo(secretL))};
+
+/* ===== jogadores: boneco de cada um no mapa (posicao mandada pela ponte) ===== */
+map.createPane('jog').style.zIndex=470;
+const jogL=L.layerGroup().addTo(map),jogMk=new Map();
+let jog=new Map(),jogDemo=[],skew=0,skewOk=false,conn='';
+const PONTE_VIVA=70e3,POS_VIVA=90e3;   /* sem sinal da ponte em 70 s = fechada; posicao velha de 90 s some */
+const JOG_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#14b8a6','#eab308','#f97316','#a855f7','#ec4899','#84cc16'];
+const corDe=n=>{let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return JOG_COR[Math.abs(h)%JOG_COR.length]};
+const agoraSrv=()=>Date.now()-skew;
+const fromJog=w=>({nome:w.nome,x:w.x,y:w.y,z:w.z,pos_em:w.pos_em?Date.parse(w.pos_em):0,visto_em:Date.parse(w.visto_em)});
+/* a hora vem do servidor: um relogio errado no PC de quem abre o site nao some com ninguem */
+async function acertaRelogioSrv(){try{const t0=Date.now(),{data,error}=await sb.rpc('agora');if(!error&&data){skew=(t0+Date.now())/2-Date.parse(data);skewOk=true}}catch(e){}}
+function acertaRelogio(tSrv){if(!skewOk&&Number.isFinite(tSrv)){skew=Math.min(skew,Date.now()-tSrv)}}
+const BONECO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.2"/><path d="M3.5 21.5c.6-4.8 4.2-7.6 8.5-7.6s7.9 2.8 8.5 7.6z"/></svg>';
+const jogIcon=(cor,dim)=>L.divIcon({className:'',html:`<div class="jog${dim?' dim':''}" style="--c:${cor}">${BONECO}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
+function renderPlayers(){
+  const t=agoraSrv(),lista=demoOn?jogDemo:[...jog.values()],vistos=new Set();
+  for(const p of lista){
+    if(p.x==null||t-p.pos_em>POS_VIVA) continue;
+    const dim=p.z!==Z,cor=corDe(p.nome);
+    const tip=`<b>${esc(p.nome)}</b><small>${p.x}, ${p.y} · andar ${fl(p.z)}${dim?' (outro andar)':''}</small>`;
+    let m=jogMk.get(p.nome);
+    if(!m){m=L.marker(ll(p.x,p.y),{pane:'jog',icon:jogIcon(cor,dim),keyboard:false,riseOnHover:true}).bindTooltip(tip,{direction:'top',offset:[0,-15],className:'nome'}).addTo(jogL);m._dim=dim;jogMk.set(p.nome,m)}
+    else{m.setLatLng(ll(p.x,p.y));if(m._dim!==dim){m.setIcon(jogIcon(cor,dim));m._dim=dim}m.setTooltipContent(tip)}
+    vistos.add(p.nome);
+  }
+  for(const [k,m] of jogMk) if(!vistos.has(k)){jogL.removeLayer(m);jogMk.delete(k)}
+  pill();
+}
+/* pilula do topo: conexao do site + quantas pontes estao abertas agora */
+function pill(){
+  if(!ONLINE||conn!=='on') return;
+  const t=agoraSrv(),pontes=[...jog.values()].filter(p=>t-p.visto_em<PONTE_VIVA);
+  if(pontes.length) setLive(`● ao vivo · ${pontes.length} ${pontes.length>1?'pontes abertas':'ponte aberta'}`,'on');
+  else setLive('○ ninguém com a ponte aberta','idle');
+  $('live').title=pontes.length?'Com a ponte aberta: '+pontes.map(p=>p.nome).join(', '):'O site está conectado, mas nenhuma ponte mandou sinal no último minuto.';
+}
+setInterval(renderPlayers,5000);window.__jogOk=true;
+if(ONLINE) setInterval(acertaRelogioSrv,10*60000);
 
 /* walkable mask */
 const im=new Image();
