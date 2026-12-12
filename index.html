@@ -30,9 +30,22 @@ header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
 header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .live{display:inline-block;margin-top:8px!important;opacity:1!important;font-size:13px;font-weight:500;background:#0003;border-radius:99px;padding:2px 10px}
 .live.on{background:#0d7a3e}.live.err{background:#a8202a}.live.idle{background:#0005}
-.jog{width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px #000a;display:grid;place-items:center;transition:opacity .2s}
-.jog svg{width:18px;height:18px;fill:#fff}
-.jog.dim{opacity:.45;border-style:dashed}
+/* avatar do jogador: outfit do jogo (gerador de imagens do Taleon) + nome flutuando.
+   A imagem tem 64x64 e o personagem fica no quadrado de baixo a direita, como no cliente. */
+.av{position:relative;width:64px;height:64px;transition:opacity .2s;cursor:pointer}
+.av.dim{opacity:.45}
+.av-img{position:absolute;left:0;top:0;width:64px;height:64px;image-rendering:pixelated;pointer-events:none}
+.av-andando,.av.anda .av-parado{display:none}
+.av.anda .av-andando{display:block}
+.av.sem-anim.anda .av-parado{display:block}.av.sem-anim .av-andando{display:none}
+.av-nome{position:absolute;left:44px;top:8px;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:none;
+  font:700 12px/1 Rubik,system-ui,sans-serif;color:var(--c);letter-spacing:.2px;
+  text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+.av-bola{display:none;position:absolute;left:33px;top:37px;width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px #000a;place-items:center}
+.av-bola svg{width:18px;height:18px;fill:#fff}
+.av.sem-outfit .av-img{display:none!important}
+.av.sem-outfit .av-bola{display:grid}
+.av.sem-outfit .av-nome{top:34px}
 .leaflet-tooltip.nome{font:13px/1.3 Rubik,system-ui,sans-serif;padding:4px 9px;border-radius:8px;background:#15181d;color:#fff;border:0;box-shadow:0 2px 8px #0007}
 .leaflet-tooltip.nome::before{border-top-color:#15181d}
 .leaflet-tooltip.nome b{font-size:14px;font-weight:700}
@@ -196,7 +209,7 @@ async function startLive(){
   const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gte('recebido_em',since).order('recebido_em').limit(5000);
   if(error){setLive('erro ao ler o banco: '+error.message,'err');return}
   avisaAberto();await acertaRelogioSrv();
-  const jg=await sb.from('jogadores').select('nome,x,y,z,pos_em,visto_em');
+  const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
@@ -495,7 +508,10 @@ $('demo').onclick=()=>{
   const NOMES=['Caçador Ruivo','Druida da Lua','Paladino Torto'];
   demoReads.forEach((r,i)=>{r.id='d'+i;r.t=now;const k=r.m.match(/caçando o bicho (\d)/);r.who=k?NOMES[k[1]-1]:'exemplo'});
   /* um jogador de exemplo andando perto de cada bicho, onde fez o ultimo exiva */
-  jogDemo=secrets.map((s,k)=>{const r=[...demoReads].reverse().find(q=>q.who===NOMES[k]);return r?{nome:NOMES[k],x:r.x+3,y:r.y+2,z:7,pos_em:Infinity,visto_em:Infinity}:null}).filter(Boolean);
+  const LOOKS=[{type:134,head:0,body:94,legs:79,feet:79,addons:1,level:347,voc:9},        /* warrior, elite knight */
+               {type:148,head:79,body:82,legs:94,feet:114,addons:3,level:1530,voc:7},     /* druid (fem.), elder druid */
+               {type:129,head:95,body:116,legs:121,feet:115,addons:3,level:812,voc:8}];   /* hunter, royal paladin */
+  jogDemo=secrets.map((s,k)=>{const r=[...demoReads].reverse().find(q=>q.who===NOMES[k]);return r?{nome:NOMES[k],x:r.x+3,y:r.y+2,z:7,pos_em:Infinity,visto_em:Infinity,info:{dir:2,...LOOKS[k%3]}}:null}).filter(Boolean);
   demoOn=true;$('demoExit').hidden=false;rebuild();
   secretL.clearLayers();sel=-1;selB=-1;update();renderPlayers();
 };
@@ -511,39 +527,80 @@ const PONTE_VIVA=25e3,POS_VIVA=40e3;   /* sem sinal da ponte em 25 s = fechada; 
 const JOG_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#14b8a6','#eab308','#f97316','#a855f7','#ec4899','#84cc16'];
 const corDe=n=>{let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return JOG_COR[Math.abs(h)%JOG_COR.length]};
 const agoraSrv=()=>Date.now()-skew;
-const fromJog=w=>({nome:w.nome,x:w.x,y:w.y,z:w.z,pos_em:w.pos_em?Date.parse(w.pos_em):0,visto_em:Date.parse(w.visto_em)});
+const fromJog=w=>({nome:w.nome,x:w.x,y:w.y,z:w.z,pos_em:w.pos_em?Date.parse(w.pos_em):0,visto_em:Date.parse(w.visto_em),info:w.info&&typeof w.info==='object'?w.info:null});
 /* a hora vem do servidor: um relogio errado no PC de quem abre o site nao some com ninguem */
 async function acertaRelogioSrv(){try{const t0=Date.now(),{data,error}=await sb.rpc('agora');if(!error&&data){skew=(t0+Date.now())/2-Date.parse(data);skewOk=true}}catch(e){}}
 function acertaRelogio(tSrv){if(!skewOk&&Number.isFinite(tSrv)){skew=Math.min(skew,Date.now()-tSrv)}}
 const BONECO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.2"/><path d="M3.5 21.5c.6-4.8 4.2-7.6 8.5-7.6s7.9 2.8 8.5 7.6z"/></svg>';
-const jogIcon=(cor,dim)=>L.divIcon({className:'',html:`<div class="jog${dim?' dim':''}" style="--c:${cor}">${BONECO}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
-/* o boneco desliza ate a posicao nova no mesmo tempo que a ponte leva para mandar a
-   proxima (1,5 s), entao parece que esta andando ao vivo. Barco, teleporte ou troca
-   de andar: pula direto. Roda so no navegador de quem olha. */
+/* ---- outfit: imagem gerada pelo site do Taleon com os numeros lidos no jogo ---- */
+const OUTFIT_URL='https://outfits.taleon.online/';
+const VOC={0:'Sem vocação',1:'Knight',2:'Paladin',3:'Sorcerer',4:'Druid',5:'Monk',6:'Master Sorcerer',7:'Elder Druid',8:'Royal Paladin',9:'Elite Knight',15:'Exalted Monk'};
+/* direcao: o ZeroBot usa norte 0, leste 1, sul 2, oeste 3 (diagonais 4-7);
+   o gerador do Taleon usa 1 a 4 (3 = de frente, como no perfil do site) */
+const dirTaleon=d=>({0:1,1:2,2:3,3:4,4:4,5:2,6:4,7:2})[d]??3;
+const temOutfit=i=>!!(i&&i.type>0);
+const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
+const fmtLvl=n=>Number(n).toLocaleString('pt-BR');
+function criaAvatar(p){
+  const html=`<div class="av sem-outfit" style="--c:${corDe(p.nome)}"><div class="av-bola">${BONECO}</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div></div>`;
+  const m=L.marker(ll(p.x,p.y),{pane:'jog',icon:L.divIcon({className:'',html,iconSize:[64,64],iconAnchor:[48,52]}),keyboard:false,riseOnHover:true})
+    .bindTooltip('',{direction:'right',offset:[16,-12],className:'nome'}).addTo(jogL);
+  const el=m.getElement();
+  const av={el,nome:el.querySelector('.av-nome'),parado:el.querySelector('.av-parado'),andando:el.querySelector('.av-andando')};
+  /* se o gerador do Taleon nao responder, fica a bolinha colorida */
+  av.parado.onload=()=>el.classList.remove('sem-outfit');
+  av.parado.onerror=()=>el.classList.add('sem-outfit');
+  av.andando.onload=()=>el.classList.remove('sem-anim');
+  av.andando.onerror=()=>el.classList.add('sem-anim');
+  m._av=av;m._x=p.x;m._y=p.y;m._z=p.z;m._dirMov=null;
+  return m;
+}
+function atualizaAvatar(m,p){
+  m._p=p;
+  const a=m._av,i=p.info||{},dim=p.z!==Z;
+  a.el.classList.toggle('dim',dim);
+  if(a.nome.textContent!==p.nome) a.nome.textContent=p.nome;
+  if(temOutfit(i)){
+    const dir=m._dirMov??(i.dir!=null?dirTaleon(i.dir):3);
+    const u=urlOutfit(i,dir,false),ua=urlOutfit(i,dir,true);
+    if(a.parado.dataset.u!==u){a.parado.dataset.u=u;a.parado.src=u}
+    if(a.andando.dataset.u!==ua){a.andando.dataset.u=ua;a.andando.src=ua}
+  }else{a.el.classList.add('sem-outfit');a.parado.dataset.u='';a.andando.dataset.u=''}
+  const voc=i.voc!=null?(VOC[i.voc]||'Vocação '+i.voc):'',lvl=i.level>0?'Level '+fmtLvl(i.level):'';
+  const tip=`<b>${esc(p.nome)}</b>${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>andar ${fl(p.z)}${dim?' (outro andar)':''} · ${p.x}, ${p.y}</small>`;
+  if(m._tip!==tip){m._tip=tip;m.setTooltipContent(tip)}
+}
+/* o avatar desliza ate a posicao nova no mesmo tempo que a ponte leva para mandar a
+   proxima (1,5 s), andando (outfit animado) e virado para o lado do movimento.
+   Barco, teleporte ou troca de andar: pula direto. Roda so no navegador de quem olha. */
 const DESLIZE_MS=1500;
 function deslizar(m,p){
-  const dist=Math.max(Math.abs(m._x-p.x),Math.abs(m._y-p.y)),pulou=m._z!==p.z;
+  const dx=p.x-m._x,dy=p.y-m._y,dist=Math.max(Math.abs(dx),Math.abs(dy)),pulou=m._z!==p.z;
   m._x=p.x;m._y=p.y;m._z=p.z;
   if(!dist&&!pulou) return;
-  cancelAnimationFrame(m._raf);
+  cancelAnimationFrame(m._raf);clearTimeout(m._parar);
   const para=ll(p.x,p.y);
-  if(pulou||dist>40||document.hidden){m.setLatLng(para);return}
+  if(pulou||dist>40||document.hidden){m.setLatLng(para);m._dirMov=null;m._av.el.classList.remove('anda');return}
+  m._dirMov=Math.abs(dx)>=Math.abs(dy)?(dx>0?2:4):(dy>0?3:1);
+  m._av.el.classList.add('anda');
   const de=m.getLatLng(),t0=performance.now();
-  const passo=t=>{const k=Math.min(1,(t-t0)/DESLIZE_MS);m.setLatLng([de.lat+(para[0]-de.lat)*k,de.lng+(para[1]-de.lng)*k]);if(k<1)m._raf=requestAnimationFrame(passo)};
+  const passo=t=>{const k=Math.min(1,(t-t0)/DESLIZE_MS);m.setLatLng([de.lat+(para[0]-de.lat)*k,de.lng+(para[1]-de.lng)*k]);
+    if(k<1){m._raf=requestAnimationFrame(passo);return}
+    /* chegou: se nao vier posicao nova logo, para de andar e vira para onde o jogo diz */
+    m._parar=setTimeout(()=>{m._av.el.classList.remove('anda');m._dirMov=null;if(m._p)atualizaAvatar(m,m._p)},400)};
   m._raf=requestAnimationFrame(passo);
 }
 function renderPlayers(){
   const t=agoraSrv(),lista=demoOn?jogDemo:[...jog.values()],vistos=new Set();
   for(const p of lista){
     if(p.x==null||t-p.pos_em>POS_VIVA) continue;
-    const dim=p.z!==Z,cor=corDe(p.nome);
-    const tip=`<b>${esc(p.nome)}</b><small>${p.x}, ${p.y} · andar ${fl(p.z)}${dim?' (outro andar)':''}</small>`;
     let m=jogMk.get(p.nome);
-    if(!m){m=L.marker(ll(p.x,p.y),{pane:'jog',icon:jogIcon(cor,dim),keyboard:false,riseOnHover:true}).bindTooltip(tip,{direction:'top',offset:[0,-15],className:'nome'}).addTo(jogL);m._dim=dim;m._x=p.x;m._y=p.y;m._z=p.z;jogMk.set(p.nome,m)}
-    else{deslizar(m,p);if(m._dim!==dim){m.setIcon(jogIcon(cor,dim));m._dim=dim}m.setTooltipContent(tip)}
+    if(!m){m=criaAvatar(p);jogMk.set(p.nome,m)}
+    else deslizar(m,p);
+    atualizaAvatar(m,p);
     vistos.add(p.nome);
   }
-  for(const [k,m] of jogMk) if(!vistos.has(k)){jogL.removeLayer(m);jogMk.delete(k)}
+  for(const [k,m] of jogMk) if(!vistos.has(k)){cancelAnimationFrame(m._raf);clearTimeout(m._parar);jogL.removeLayer(m);jogMk.delete(k)}
   pill();
 }
 /* pilula do topo: conexao do site + quantas pontes estao abertas agora */
@@ -555,6 +612,15 @@ function pill(){
   $('live').title=pontes.length?'Com a ponte aberta: '+pontes.map(p=>p.nome).join(', '):'O site está conectado, mas nenhuma ponte mandou sinal no último minuto.';
 }
 setInterval(renderPlayers,3000);window.__jogOk=true;
+/* exemplo: os jogadores de mentira andam um pouco, para ver o outfit animado e virando */
+setInterval(()=>{if(!demoOn||!jogDemo.length||document.hidden)return;
+  for(const p of jogDemo){
+    if(Math.random()<.2) continue;                       /* as vezes fica parado */
+    if(p._d==null||Math.random()<.3) p._d=(Math.random()*4)|0;
+    const v=[[0,-1],[1,0],[0,1],[-1,0]][p._d],n=1+((Math.random()*2)|0);
+    p.x=Math.max(X0+5,Math.min(X0+W-5,p.x+v[0]*n));p.y=Math.max(Y0+5,Math.min(Y0+H-5,p.y+v[1]*n));p.info={...p.info,dir:p._d};
+  }
+  renderPlayers()},DESLIZE_MS);
 if(ONLINE) setInterval(acertaRelogioSrv,10*60000);
 /* avisa o banco que este site esta aberto: a ponte so manda posicao rapido quando tem alguem olhando */
 const ABA_ID=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,40);
