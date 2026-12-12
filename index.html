@@ -195,14 +195,14 @@ async function startLive(){
   const since=new Date(Date.now()-(JANELA>0?Math.min(JANELA,360):360)*60000).toISOString();
   const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gte('recebido_em',since).order('recebido_em').limit(5000);
   if(error){setLive('erro ao ler o banco: '+error.message,'err');return}
-  await acertaRelogioSrv();
+  avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('nome,x,y,z,pos_em,visto_em');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
   sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
-    all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},800);
+    all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},150);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
     const t=Date.parse(ev.new.feita_em);if(t>corte){corte=t;limparTela()}
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
@@ -507,7 +507,7 @@ $('reveal').onclick=()=>{secretL.clearLayers();secrets.forEach(s=>L.circleMarker
 map.createPane('jog').style.zIndex=470;
 const jogL=L.layerGroup().addTo(map),jogMk=new Map();
 let jog=new Map(),jogDemo=[],skew=0,skewOk=false,conn='';
-const PONTE_VIVA=70e3,POS_VIVA=90e3;   /* sem sinal da ponte em 70 s = fechada; posicao velha de 90 s some */
+const PONTE_VIVA=25e3,POS_VIVA=40e3;   /* sem sinal da ponte em 25 s = fechada; posicao velha de 40 s some */
 const JOG_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#14b8a6','#eab308','#f97316','#a855f7','#ec4899','#84cc16'];
 const corDe=n=>{let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return JOG_COR[Math.abs(h)%JOG_COR.length]};
 const agoraSrv=()=>Date.now()-skew;
@@ -517,6 +517,21 @@ async function acertaRelogioSrv(){try{const t0=Date.now(),{data,error}=await sb.
 function acertaRelogio(tSrv){if(!skewOk&&Number.isFinite(tSrv)){skew=Math.min(skew,Date.now()-tSrv)}}
 const BONECO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.2"/><path d="M3.5 21.5c.6-4.8 4.2-7.6 8.5-7.6s7.9 2.8 8.5 7.6z"/></svg>';
 const jogIcon=(cor,dim)=>L.divIcon({className:'',html:`<div class="jog${dim?' dim':''}" style="--c:${cor}">${BONECO}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
+/* o boneco desliza ate a posicao nova no mesmo tempo que a ponte leva para mandar a
+   proxima (1,5 s), entao parece que esta andando ao vivo. Barco, teleporte ou troca
+   de andar: pula direto. Roda so no navegador de quem olha. */
+const DESLIZE_MS=1500;
+function deslizar(m,p){
+  const dist=Math.max(Math.abs(m._x-p.x),Math.abs(m._y-p.y)),pulou=m._z!==p.z;
+  m._x=p.x;m._y=p.y;m._z=p.z;
+  if(!dist&&!pulou) return;
+  cancelAnimationFrame(m._raf);
+  const para=ll(p.x,p.y);
+  if(pulou||dist>40||document.hidden){m.setLatLng(para);return}
+  const de=m.getLatLng(),t0=performance.now();
+  const passo=t=>{const k=Math.min(1,(t-t0)/DESLIZE_MS);m.setLatLng([de.lat+(para[0]-de.lat)*k,de.lng+(para[1]-de.lng)*k]);if(k<1)m._raf=requestAnimationFrame(passo)};
+  m._raf=requestAnimationFrame(passo);
+}
 function renderPlayers(){
   const t=agoraSrv(),lista=demoOn?jogDemo:[...jog.values()],vistos=new Set();
   for(const p of lista){
@@ -524,8 +539,8 @@ function renderPlayers(){
     const dim=p.z!==Z,cor=corDe(p.nome);
     const tip=`<b>${esc(p.nome)}</b><small>${p.x}, ${p.y} · andar ${fl(p.z)}${dim?' (outro andar)':''}</small>`;
     let m=jogMk.get(p.nome);
-    if(!m){m=L.marker(ll(p.x,p.y),{pane:'jog',icon:jogIcon(cor,dim),keyboard:false,riseOnHover:true}).bindTooltip(tip,{direction:'top',offset:[0,-15],className:'nome'}).addTo(jogL);m._dim=dim;jogMk.set(p.nome,m)}
-    else{m.setLatLng(ll(p.x,p.y));if(m._dim!==dim){m.setIcon(jogIcon(cor,dim));m._dim=dim}m.setTooltipContent(tip)}
+    if(!m){m=L.marker(ll(p.x,p.y),{pane:'jog',icon:jogIcon(cor,dim),keyboard:false,riseOnHover:true}).bindTooltip(tip,{direction:'top',offset:[0,-15],className:'nome'}).addTo(jogL);m._dim=dim;m._x=p.x;m._y=p.y;m._z=p.z;jogMk.set(p.nome,m)}
+    else{deslizar(m,p);if(m._dim!==dim){m.setIcon(jogIcon(cor,dim));m._dim=dim}m.setTooltipContent(tip)}
     vistos.add(p.nome);
   }
   for(const [k,m] of jogMk) if(!vistos.has(k)){jogL.removeLayer(m);jogMk.delete(k)}
@@ -539,8 +554,13 @@ function pill(){
   else setLive('○ ninguém com a ponte aberta','idle');
   $('live').title=pontes.length?'Com a ponte aberta: '+pontes.map(p=>p.nome).join(', '):'O site está conectado, mas nenhuma ponte mandou sinal no último minuto.';
 }
-setInterval(renderPlayers,5000);window.__jogOk=true;
+setInterval(renderPlayers,3000);window.__jogOk=true;
 if(ONLINE) setInterval(acertaRelogioSrv,10*60000);
+/* avisa o banco que este site esta aberto: a ponte so manda posicao rapido quando tem alguem olhando */
+const ABA_ID=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,40);
+function avisaAberto(){if(ONLINE&&sb&&!document.hidden)sb.rpc('site_aberto',{p_id:ABA_ID}).then(()=>{},()=>{})}
+setInterval(avisaAberto,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){avisaAberto();renderPlayers()}});
 
 /* walkable mask */
 const im=new Image();
