@@ -545,7 +545,8 @@ function criaAvatar(p){
   const html=`<div class="av sem-outfit" style="--c:${corDe(p.nome)}"><div class="av-bola">${BONECO}</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div></div>`;
   const m=L.marker(ll(p.x,p.y),{pane:'jog',icon:L.divIcon({className:'',html,iconSize:[64,64],iconAnchor:[48,52]}),keyboard:false,riseOnHover:true})
     .bindTooltip('',{direction:'right',offset:[16,-12],className:'nome'}).addTo(jogL);
-  const el=m.getElement();
+  /* o Leaflet embrulha o html do icone numa div propria: as classes vao na .av de dentro */
+  const el=m.getElement().querySelector('.av');
   const av={el,nome:el.querySelector('.av-nome'),parado:el.querySelector('.av-parado'),andando:el.querySelector('.av-andando')};
   /* se o gerador do Taleon nao responder, fica a bolinha colorida */
   av.parado.onload=()=>el.classList.remove('sem-outfit');
