@@ -125,7 +125,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .av.anda .av-andando{display:block}
 .av.sem-anim.anda .av-parado{display:block}.av.sem-anim .av-andando{display:none}
 .av-nome{position:absolute;left:44px;top:8px;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:none;
-  font:700 12px/1 Rubik,system-ui,sans-serif;color:var(--c);letter-spacing:.2px;
+  font:700 12px/1 Rubik,system-ui,sans-serif;color:#00aa00;letter-spacing:.2px;
   text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
 .av-bola{display:none;position:absolute;left:33px;top:37px;width:30px;height:30px;border-radius:50%;background:var(--c);border:2px solid #fff;box-shadow:0 1px 4px #000a;place-items:center}
 .av-bola svg{width:18px;height:18px;fill:#fff}
@@ -318,7 +318,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.2</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.4</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -374,9 +374,12 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 .on-av.tem-img i{display:none}
 .on-t{flex:1;line-height:1.3}
 /* cor de cada jogador (a mesma do nome no mapa), escurecida no tema claro para ler bem */
-.cor-nome{color:light-dark(color-mix(in srgb,var(--c) 62%,#000),var(--c))}
+/* nome dos jogadores: verde, como o nome em cima do personagem no Tibia (mapa, cards, ranking, Armazem) */
+.cor-nome{color:light-dark(#008a00,#00aa00)}
+/* no chat cada um tem a sua cor */
+.msg .cor-nome{color:light-dark(color-mix(in srgb,var(--c) 62%,#000),var(--c))}
 /* jogador treinando (exercise/training weapon): roxo */
-.cor-nome.treinando,.av.treinando .av-nome{color:light-dark(#7b3fe4,#c08bff)}
+.cor-nome.treinando,.av.treinando .av-nome{color:light-dark(#7b3fe4,#b46cff)}
 .cor-nome .tr{font-weight:500;font-size:.9em}
 .on-t small{display:block;color:var(--mute);font-size:12.5px}
 .chat-sec{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
@@ -528,7 +531,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.3.2';
+const VERSAO='v1.3.4';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1136,7 +1139,8 @@ function renderBichos(){
     if(selB>=0){const b=bichos[n].bb,[pe,pd]=larguraPaineis();map.fitBounds([ll(b[0]-8,b[3]+8),ll(b[2]+8,b[1]-8)],{maxZoom:3,paddingTopLeft:[pe+20,20],paddingBottomRight:[pd+20,20]})}update(false)});
 }
 function renderList(){
-  $('list').innerHTML=reads.map((r,i)=>{const b=r.b>=0?bichos[r.b]:null;
+  /* mais recente em cima (o indice i continua sendo o da leitura, para o clique) */
+  $('list').innerHTML=reads.map((r,i)=>[r,i]).reverse().map(([r,i])=>{const b=r.b>=0?bichos[r.b]:null;
     return `<li data-i="${i}" class="${i===sel?'on':''} ${r.p?'':'bad'}"><i class="dot" style="background:${b?hex(b.col):'#777'}"></i><span class="t">${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?` · bicho ${r.b+1}`:r.p&&N?' · solta':''}<small>${r.t?ago(r.t)+' · ':''}${r.who?esc(r.who)+' · ':''}${r.x}, ${r.y}, ${r.z} · ${esc(r.m)}</small>${r.warn?`<small class="warn">Suspeita: ${esc(r.warn)}. A posição pode ter sido gravada errada.</small>`:''}</span><button aria-label="${ONLINE?'ocultar só para mim':'remover'}" title="${ONLINE?'Ocultar só no seu navegador (os amigos continuam vendo)':'remover'}" data-del="${i}">×</button></li>`}).join('')||'<li style="cursor:default"><span class="t"><small>Nenhuma leitura ainda.</small></span></li>';
   marks.clearLayers();
   reads.forEach((r,i)=>{
@@ -1223,7 +1227,8 @@ map.createPane('jog').style.zIndex=470;
 const jogL=L.layerGroup().addTo(map),jogMk=new Map();
 let jog=new Map(),jogDemo=[],skew=0,skewOk=false,conn='';
 const PONTE_VIVA=25e3,POS_VIVA=40e3;   /* sem sinal da ponte em 25 s = fechada; posicao velha de 40 s some */
-const JOG_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#14b8a6','#eab308','#f97316','#a855f7','#ec4899','#84cc16'];
+/* cores do chat e das bolinhas (sem roxo: roxo e so de quem esta treinando) */
+const JOG_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#14b8a6','#eab308','#f97316','#ec4899','#84cc16'];
 const corDe=n=>{let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return JOG_COR[Math.abs(h)%JOG_COR.length]};
 const agoraSrv=()=>Date.now()-skew;
 const fromJog=w=>({nome:w.nome,x:w.x,y:w.y,z:w.z,pos_em:w.pos_em?Date.parse(w.pos_em):0,visto_em:Date.parse(w.visto_em),info:w.info&&typeof w.info==='object'?w.info:null});
