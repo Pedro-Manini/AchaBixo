@@ -143,6 +143,7 @@ header>div:first-child{flex:none}
 /* ---- O Armazem ---- */
 .arm-btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:7px;border-color:#b993ff;color:#f1e8ff;
   background:linear-gradient(135deg,#7a4cff40,#00e5ff1c);box-shadow:0 0 12px #9a6bff59,inset 0 0 10px #9a6bff33;animation:armPulsa 3.4s ease-in-out infinite}
+.arm-btn span{position:relative;top:1px}   /* centraliza as maiusculas como no Highscores */
 .arm-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;filter:drop-shadow(0 0 4px #c9a6ff)}
 .arm-btn .brilho{position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 30%,#ffffff40 48%,#d7c2ff30 52%,transparent 70%);transform:translateX(-120%);animation:armBrilho 4.5s ease-in-out infinite}
 .arm-btn:hover{box-shadow:0 0 18px #b48cffa0,inset 0 0 12px #9a6bff55}
@@ -162,7 +163,7 @@ header>div:first-child{flex:none}
 .arm-quem{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .arm-quem .on-av{width:56px;height:56px}.arm-quem .on-av img{left:-16px;top:-21px;width:84px;height:84px}
 .arm-quem b{font-size:18px}.arm-quem small{display:block;color:var(--mute)}
-.arm-cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.arm-cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .arm-core{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .arm-core .t{flex:1;min-width:0;line-height:1.25}
 .arm-core .t b{display:block;font-size:13.5px}
@@ -176,6 +177,18 @@ header>div:first-child{flex:none}
 .orb b{font-size:20px;color:#fff;text-shadow:0 0 6px hsl(var(--h) 100% 70%)}
 .orb::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 30% 25%,#ffffffb0 0 8%,transparent 22%);pointer-events:none}
 @keyframes orbPulsa{0%,100%{box-shadow:0 0 10px hsl(var(--h) 90% 60% / .45),inset 0 0 8px hsl(var(--h) 100% 85% / .45)}50%{box-shadow:0 0 18px hsl(var(--h) 90% 65% / .8),inset 0 0 12px hsl(var(--h) 100% 90% / .6)}}
+.core-img{flex:none;width:64px;height:64px;display:grid;place-items:center}
+.core-img img{width:64px;height:64px;image-rendering:pixelated;filter:drop-shadow(0 2px 6px #6b8cff55)}
+.orb.carregando{opacity:.55}
+.arm-add{display:flex;gap:8px;margin:0 0 6px}
+.arm-add input{flex:1;min-width:0;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;font:inherit}
+.arm-add input[type=number]{flex:none;width:64px;text-align:center}
+.arm-add button{min-height:38px;background:linear-gradient(135deg,#7a4cff,#4b2fb3);color:#fff;border:0}
+.arm-pessoa{margin-top:16px}
+.arm-pessoa button{background:var(--ink);color:var(--bg)}
+.arm-erro{min-height:1.2em;margin:0 0 8px;color:#ff8a8a;font-size:13px}
+.arm-core .menos{flex:none;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%;background:transparent;color:var(--mute);border:1px solid var(--line);font-size:16px;line-height:1}
+.arm-core .menos:hover{color:#ff8a8a;border-color:#ff8a8a}
 .arm-acoes{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
 .arm-acoes .tirar{background:transparent;color:#ff8a8a;border:1px solid #ff8a8a77;min-height:34px;font-size:13.5px}
 .arm-acoes .tirar.confirma{background:#b3263a;color:#fff;border-color:#b3263a}
@@ -260,7 +273,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.2.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.0</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -467,7 +480,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.2.1';
+const VERSAO='v1.3.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -527,6 +540,8 @@ async function startLive(){
     if(ev.eventType==='DELETE'){if(ev.old&&ev.old.id!=null)tiraHunt(ev.old.id)}else if(ev.new)poeHunt(fromHunt(ev.new));
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'cacada'},ev=>{
     novoEvento(ev.new);
+  }).on('postgres_changes',{event:'*',schema:'public',table:'armazem_manuais'},()=>{
+    if(!$('armTela').hidden) carregaArmazem();
   }).on('postgres_changes',{event:'*',schema:'public',table:'armazem_removidos'},()=>{
     if(!$('armTela').hidden) carregaArmazem();
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'mensagens'},ev=>{
@@ -1747,43 +1762,96 @@ function coresDoLoot(loot){
     if(m) out.push({qtd:m[1]&&+m[1]<=100?+m[1]:1,monstro:m[2].toLowerCase()})}
   return out;
 }
-const matizDe=n=>{let h=11;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return 230+Math.abs(h)%110};   /* roxos, azuis e rosas */
+/* ---- imagem original do soul core: vem da TibiaWiki. A API dela diz o endereco certo de cada
+   arquivo ("Stone Devourer Soul Core.gif"); o endereco fica guardado neste navegador.
+   Bicho que nao tem imagem na wiki (ou se a wiki cair) fica com a esfera com o bicho dentro. ---- */
+const CORE_CACHE='ff-core-img-v1',CORE_REFAZ=3*86400e3;
+const coreImg=new Map(Object.entries(load(CORE_CACHE,{})));   /* monstro -> {u: endereco ou '', t} */
+let coreBuscando=null;
+const titulosCore=m=>{const a=nomeMonstro(m)+' Soul Core.gif',b=String(m).split(/\s+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ')+' Soul Core.gif';return a===b?[a]:[a,b]};
+async function buscaImagensCores(monstros){
+  const falta=[...new Set(monstros)].filter(m=>{const c=coreImg.get(m);return !c||(!c.u&&Date.now()-c.t>CORE_REFAZ)});
+  if(!falta.length) return false;
+  const tit=new Map();for(const m of falta)for(const t of titulosCore(m))tit.set('File:'+t,m);
+  const lista=[...tit.keys()],achou=new Map();let ok=true;
+  for(let k=0;k<lista.length;k+=50){
+    try{
+      const r=await fetch('https://tibia.fandom.com/api.php?action=query&prop=imageinfo&iiprop=url&format=json&origin=*&titles='+encodeURIComponent(lista.slice(k,k+50).join('|')));
+      const j=await r.json(),norm=new Map(((j.query&&j.query.normalized)||[]).map(n=>[n.to,n.from]));
+      for(const pg of Object.values((j.query&&j.query.pages)||{})){
+        const u=pg.imageinfo&&pg.imageinfo[0]&&pg.imageinfo[0].url;if(!u)continue;
+        const m=tit.get(norm.get(pg.title)||pg.title)||tit.get('File:'+pg.title.replace(/^File:/,''));if(m&&!achou.has(m))achou.set(m,u)}
+    }catch(e){ok=false}
+  }
+  if(!ok&&!achou.size) return false;   /* wiki fora do ar: tenta de novo na proxima vez */
+  for(const m of falta) coreImg.set(m,{u:achou.get(m)||'',t:Date.now()});
+  save(CORE_CACHE,Object.fromEntries(coreImg));return true;
+}
+const matizDe=n=>{let h=11;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return 230+Math.abs(h)%110};
 function orbHtml(monstro,ap){
-  const img=ap&&temOutfit(ap)?`<img src="${urlOutfit(ap,3,false)}" alt="" loading="lazy" onerror="this.outerHTML='<b>${esc(nomeMonstro(monstro).charAt(0))}</b>'">`:`<b>${esc(nomeMonstro(monstro).charAt(0))}</b>`;
-  return `<span class="orb" style="--h:${matizDe(monstro)}">${img}</span>`}
+  const c=coreImg.get(monstro),ini=esc(nomeMonstro(monstro).charAt(0));
+  if(c&&c.u) return `<span class="core-img"><img src="${esc(c.u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML='<span class=&quot;orb&quot;><b>${ini}</b></span>'"></span>`;
+  const img=ap&&temOutfit(ap)?`<img src="${urlOutfit(ap,3,false)}" alt="" loading="lazy" onerror="this.outerHTML='<b>${ini}</b>'">`:`<b>${ini}</b>`;
+  return `<span class="orb${c?'':' carregando'}" style="--h:${matizDe(monstro)}">${img}</span>`}
 function avatarArm(nome,info){const img=temOutfit(info)?`<img src="${urlOutfit(info,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
   return `<span class="on-av ${img?'tem-img':''}" style="--c:${corDe(nome)}">${img}<i></i></span>`}
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
 async function carregaArmazem(){
   if(!ONLINE||!sb){$('armCorpo').innerHTML='<p class="hint">O Armazém funciona no site online.</p>';return}
   if(!arm.dados) $('armCorpo').innerHTML='<p class="hint">abrindo o Armazém…</p>';
-  const [c,r,a,j]=await Promise.all([
+  const [c,r,a,j,mn]=await Promise.all([
     sb.from('cacada').select('jogador,monstro,loot,quando').eq('tipo','abate').eq('papel','loot').ilike('loot','%soul core%').order('quando',{ascending:false}).limit(5000),
     sb.from('armazem_removidos').select('nome,removido_em'),
     sb.from('aparencias').select('monstro,aparencia'),
-    sb.from('jogadores').select('nome,info')]);
+    sb.from('jogadores').select('nome,info'),
+    sb.from('armazem_manuais').select('jogador,monstro,qtd,criado_em').limit(5000)]);
   if(c.error){$('armCorpo').innerHTML=`<p class="hint">Não consegui abrir o Armazém: ${esc(c.error.message)}</p>`;return}
   const ap=new Map((a.data||[]).map(x=>[x.monstro,x.aparencia])),info=new Map((j.data||[]).map(x=>[x.nome,x.info]));
   const removidos=new Map((r.data||[]).map(x=>[x.nome,x.removido_em]));
-  const jogs=new Map();
-  for(const row of c.data) for(const k of coresDoLoot(row.loot)){
-    let J=jogs.get(row.jogador);if(!J){J={nome:row.jogador,cores:new Map(),total:0,ultimo:0};jogs.set(row.jogador,J)}
-    const t=Date.parse(row.quando);let C=J.cores.get(k.monstro);if(!C){C={monstro:k.monstro,qtd:0,ultimo:0};J.cores.set(k.monstro,C)}
-    C.qtd+=k.qtd;C.ultimo=Math.max(C.ultimo,t);J.total+=k.qtd;J.ultimo=Math.max(J.ultimo,t)}
-  arm.dados={jogs,ap,info,removidos,semSql:!!(r.error||a.error)};
+  const jogs=new Map(),soma=(nome,monstro,qtd,t,manual)=>{
+    let J=jogs.get(nome);if(!J){J={nome,cores:new Map(),total:0,ultimo:0};jogs.set(nome,J)}
+    let C=J.cores.get(monstro);if(!C){C={monstro,qtd:0,manual:0,ultimo:0};J.cores.set(monstro,C)}
+    C.qtd+=qtd;if(manual)C.manual+=qtd;C.ultimo=Math.max(C.ultimo,t);J.total+=qtd;J.ultimo=Math.max(J.ultimo,t)};
+  for(const row of c.data) for(const k of coresDoLoot(row.loot)) soma(row.jogador,k.monstro,k.qtd,Date.parse(row.quando),false);
+  for(const row of (mn.data||[])) soma(row.jogador,row.monstro,row.qtd,Date.parse(row.criado_em),true);
+  for(const n of arm.extras||[]) if(!jogs.has(n)) jogs.set(n,{nome:n,cores:new Map(),total:0,ultimo:0});   /* pessoa nova, ainda sem nenhum */
+  arm.dados={jogs,ap,info,removidos,semSql:!!(r.error||a.error),semManual:!!mn.error};
   desenhaArmazem();
+  /* imagens originais: busca as que faltam e redesenha quando chegarem */
+  const todos=[];for(const J of jogs.values())for(const m of J.cores.keys())todos.push(m);
+  buscaImagensCores(todos).then(mudou=>{if(mudou&&!$('armTela').hidden)desenhaArmazem()});
+}
+function sugestoesBichos(){
+  const D=arm.dados,s=new Set();if(!D)return [];
+  for(const m of D.ap.keys())s.add(m);for(const J of D.jogs.values())for(const m of J.cores.keys())s.add(m);
+  for(const e of eventos)s.add(String(e.monstro||'').toLowerCase());
+  return [...s].filter(Boolean).map(nomeMonstro).sort();
 }
 function desenhaArmazem(){
   const D=arm.dados;if(!D)return;const el=$('armCorpo');
   $('armVoltar').hidden=arm.vista==='lista';
   if(arm.vista==='quem'){
-    const J=D.jogs.get(arm.quem);if(!J||D.removidos.has(arm.quem)){arm.vista='lista';return desenhaArmazem()}
+    const J=D.jogs.get(arm.quem)||{nome:arm.quem,cores:new Map(),total:0,ultimo:0};
+    if(D.removidos.has(arm.quem)){arm.vista='lista';return desenhaArmazem()}
     const cores=[...J.cores.values()].sort((p,q)=>q.ultimo-p.ultimo);
-    $('armSub').textContent=`${J.total} ${J.total>1?'soul cores':'soul core'} de ${J.nome}`;
-    el.innerHTML=`<div class="arm-quem">${avatarArm(J.nome,D.info.get(J.nome))}<span><b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(J.ultimo)}</small></span></div>
-      <div class="arm-cores">${cores.map(C=>`<div class="arm-core">${orbHtml(C.monstro,D.ap.get(C.monstro))}<span class="t"><b>${esc(nomeMonstro(C.monstro))} Soul Core</b><small>último em ${dataCurta(C.ultimo)}</small></span>${C.qtd>1?`<span class="qtd">×${C.qtd}</span>`:''}</div>`).join('')}</div>
+    $('armSub').textContent=J.total?`${J.total} ${J.total>1?'soul cores':'soul core'} de ${J.nome}`:`Soul cores de ${J.nome}`;
+    el.innerHTML=`<div class="arm-quem">${avatarArm(J.nome,D.info.get(J.nome))}<span><b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${cores.length?`${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(J.ultimo)}`:'nenhum soul core ainda'}</small></span></div>
+      <form class="arm-add" id="armAdd" autocomplete="off"><input id="armAddNome" list="armBichos" maxlength="40" placeholder="nome da criatura (ex.: Dragon Lord)" aria-label="nome da criatura" required><input id="armAddQtd" type="number" min="1" max="50" value="1" aria-label="quantidade" title="quantidade"><button>Adicionar</button><datalist id="armBichos">${sugestoesBichos().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>
+      <p class="arm-erro" id="armAddErro" role="alert"></p>
+      <div class="arm-cores">${cores.map(C=>`<div class="arm-core">${orbHtml(C.monstro,D.ap.get(C.monstro))}<span class="t"><b>${esc(nomeMonstro(C.monstro))} Soul Core</b><small>${C.manual===C.qtd?'colocado à mão':C.manual?`${C.manual} à mão · último em ${dataCurta(C.ultimo)}`:`último em ${dataCurta(C.ultimo)}`}</small></span>${C.qtd>1?`<span class="qtd">×${C.qtd}</span>`:''}${C.manual?`<button class="menos" data-m="${esc(C.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nomeMonstro(C.monstro))} Soul Core colocado à mão">−</button>`:''}</div>`).join('')}</div>
       <div class="arm-acoes"><button class="tirar" id="armTirar">Tirar ${esc(J.nome)} do Armazém</button></div>
-      ${D.semSql?'<p class="arm-rodape">Para tirar alguém e ver as imagens dos bichos, rode o SQL novo no Supabase.</p>':''}`;
+      ${D.semSql||D.semManual?'<p class="arm-rodape">Para colocar soul cores à mão, tirar alguém e ver as imagens dos bichos, rode o SQL novo no Supabase.</p>':''}`;
+    $('armAdd').onsubmit=async ev=>{ev.preventDefault();
+      const nome=$('armAddNome').value.replace(/\s+soul\s+cores?\s*$/i,'').trim(),qtd=Math.max(1,Math.min(50,parseInt($('armAddQtd').value,10)||1));
+      if(!nome){$('armAddErro').textContent='Digite o nome da criatura.';return}
+      $('armAdd').querySelector('button').disabled=true;
+      const {error}=await sb.rpc('armazem_adicionar',{p_jogador:J.nome,p_monstro:nome,p_qtd:qtd});
+      $('armAdd').querySelector('button').disabled=false;
+      if(error){$('armAddErro').textContent=/armazem_adicionar/.test(error.message)?'Colocar à mão precisa do SQL novo no Supabase.':error.message;return}
+      toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(nome)} Soul Core no Armazém de ${J.nome}`);carregaArmazem()};
+    el.querySelectorAll('.menos').forEach(b=>b.onclick=async()=>{
+      const {error}=await sb.rpc('armazem_tirar_um',{p_jogador:J.nome,p_monstro:b.dataset.m});
+      if(error){toast(error.message);return}carregaArmazem()});
     $('armTirar').onclick=async()=>{
       if(Date.now()>arm.confirma){arm.confirma=Date.now()+4000;$('armTirar').textContent='Clique de novo para tirar de vez';$('armTirar').classList.add('confirma');return}
       const {error}=await sb.rpc('armazem_remover',{p_nome:J.nome});
@@ -1792,11 +1860,16 @@ function desenhaArmazem(){
     return;
   }
   $('armSub').textContent='Os soul cores que o grupo já dropou';
-  const lista=[...D.jogs.values()].filter(J=>!D.removidos.has(J.nome)).sort((p,q)=>q.total-p.total||q.ultimo-p.ultimo);
+  const lista=[...D.jogs.values()].filter(J=>!D.removidos.has(J.nome)&&J.total>0).sort((p,q)=>q.total-p.total||q.ultimo-p.ultimo);
   el.innerHTML=(lista.length?`<div class="arm-jogs">${lista.map(J=>`<button class="arm-jog" data-nome="${esc(J.nome)}">${avatarArm(J.nome,D.info.get(J.nome))}<b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${J.total} ${J.total>1?'soul cores':'soul core'}</small></button>`).join('')}</div>`
       :'<p class="hint">O Armazém ainda está vazio. Quando alguém do grupo fragar um endemoniado e cair soul core no loot, a pessoa aparece aqui.</p>')
-    +`<p class="arm-rodape">Os soul cores vêm do loot de quem levou o loot do endemoniado (precisa do AchaBixoLogger e da ponte ligados).${D.removidos.size?` · <a href="#" id="armVerRem">${D.removidos.size} ${D.removidos.size>1?'pessoas tiradas':'pessoa tirada'}</a>`:''}</p><div id="armRem"></div>`;
+    +`<form class="arm-add arm-pessoa" id="armPessoa" autocomplete="off"><input id="armPessoaNome" list="armNicks" maxlength="30" placeholder="colocar soul cores de outra pessoa: nick" aria-label="nick da pessoa"><button>Abrir</button><datalist id="armNicks">${[...new Set([...D.info.keys(),...jog.keys()])].filter(n=>!D.jogs.has(n)||!D.jogs.get(n).total).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>`
+    +`<p class="arm-rodape">Os soul cores vêm do loot de quem levou o loot do endemoniado (precisa do AchaBixoLogger e da ponte ligados), mais os colocados à mão. Imagens da TibiaWiki.${D.removidos.size?` · <a href="#" id="armVerRem">${D.removidos.size} ${D.removidos.size>1?'pessoas tiradas':'pessoa tirada'}</a>`:''}</p><div id="armRem"></div>`;
   el.querySelectorAll('.arm-jog').forEach(b=>b.onclick=()=>{arm.vista='quem';arm.quem=b.dataset.nome;arm.confirma=0;desenhaArmazem();el.scrollTop=0});
+  $('armPessoa').onsubmit=ev=>{ev.preventDefault();const n=$('armPessoaNome').value.trim().slice(0,30);if(!n)return;
+    if(D.removidos.has(n)){toast(`${n} foi tirado do Armazém: devolva pelo link do rodapé`);return}
+    if(!D.jogs.has(n)){(arm.extras=arm.extras||[]).push(n);D.jogs.set(n,{nome:n,cores:new Map(),total:0,ultimo:0})}
+    arm.vista='quem';arm.quem=n;arm.confirma=0;desenhaArmazem();el.scrollTop=0;setTimeout(()=>$('armAddNome')&&$('armAddNome').focus(),0)};
   const vr=$('armVerRem');if(vr)vr.onclick=ev=>{ev.preventDefault();
     $('armRem').innerHTML=[...D.removidos.keys()].map(n=>`<div class="arm-rem"><span>${esc(n)}</span><button data-nome="${esc(n)}">Devolver ao Armazém</button></div>`).join('');
     $('armRem').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const {error}=await sb.rpc('armazem_restaurar',{p_nome:b.dataset.nome});if(error){toast(error.message);return}toast(`${b.dataset.nome} voltou ao Armazém`);carregaArmazem()})};
