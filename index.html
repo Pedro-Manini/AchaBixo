@@ -260,7 +260,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.2.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.2.1</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -467,7 +467,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.2.0';
+const VERSAO='v1.2.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1592,11 +1592,22 @@ function limpaMortosESumidos(){
 }
 const evLayer=L.layerGroup().addTo(map);
 /* quem abateu (todos do grupo que participaram) e o loot (de quem levou, se o script dele leu) */
+/* O Taleon manda cada item do loot como "{37109|5 slivers}" (codigo do item + nome). Tira o codigo
+   em todos os formatos que ja chegaram no banco: "{37109|5 slivers}", "{37109 5 slivers}" e o
+   "37109 5 slivers" (sem chaves) que o logger antigo gravou. */
+function limpaLoot(texto){
+  let s=String(texto||'').replace(/\{\s*\d+\s*[|:\s]\s*([^}]*)\}/g,'$1').replace(/[{}]/g,'').trim();
+  const itens=s.split(/\s*,\s*/).filter(Boolean);
+  /* sem chaves: todo item comeca com um numero, e o codigo vem antes da quantidade ou do "a/an" */
+  const comCodigo=itens.length&&itens.every(i=>/^\d+\s/.test(i))&&itens.some(i=>/^\d+\s+(?:\d+|an?)\s/i.test(i)||/^\d{4,}\s/.test(i));
+  if(comCodigo) s=itens.map(i=>i.replace(/^\d+\s+/,'')).join(', ');
+  return s;
+}
 function abatidoPor(q){const n=[...new Set(q.quem.filter(e=>e.tipo==='abate').map(e=>e.jogador))];return n.length?n.join(', '):'ninguém do grupo'}
 function lootDe(q){const l=q.quem.find(e=>e.tipo==='abate'&&e.papel==='loot');
   if(!l) return q.quem.some(e=>e.tipo==='abate')?'ficou com alguém de fora do grupo':'';
   /* o Taleon manda os itens como "{48984 stone devourer soul core}": tira o codigo e as chaves */
-  const t=String(l.loot||'').replace(/\{\s*\d+\s+([^}]*)\}/g,'$1').replace(/[{}]/g,'').trim();
+  const t=limpaLoot(l.loot);
   return t?(/^nothing\.?$/i.test(t)?'nada':t):'não informado'}
 function nomesDe(q){const l=lootDe(q);return `abatido por: ${abatidoPor(q)}${l?' · loot: '+l:''}`}
 function desenhaEventos(){
@@ -1728,12 +1739,12 @@ document.querySelectorAll('.rank-abas button').forEach(b=>b.onclick=()=>{rankPer
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidden)fechaRanking()});
 /* ---- O Armazem: soul cores que o grupo dropou (tirados do loot de quem fragou o endemoniado) ---- */
 const arm={dados:null,vista:'lista',quem:null,confirma:0};
-const limpaItens=t=>String(t||'').replace(/\{\s*\d+\s+([^}]*)\}/g,'$1').replace(/[{}]/g,'');
+const limpaItens=limpaLoot;
 /* "2 stone devourer soul cores", "a mummy soul core" -> {qtd, monstro} */
 function coresDoLoot(loot){
   const out=[];for(const it of limpaItens(loot).split(/\s*,\s*/)){
-    const m=it.trim().replace(/\.$/,'').match(/^(?:(\d+)\s+|an?\s+)?(.+?)\s+soul\s+cores?$/i);
-    if(m) out.push({qtd:m[1]?+m[1]:1,monstro:m[2].toLowerCase()})}
+    const m=it.trim().replace(/\s*\([^)]*\)\s*$/,'').replace(/\.$/,'').match(/^(?:(\d+)\s+|an?\s+)?(.+?)\s+soul\s+cores?$/i);
+    if(m) out.push({qtd:m[1]&&+m[1]<=100?+m[1]:1,monstro:m[2].toLowerCase()})}
   return out;
 }
 const matizDe=n=>{let h=11;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return 230+Math.abs(h)%110};   /* roxos, azuis e rosas */
