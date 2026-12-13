@@ -115,6 +115,19 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 #rankLista .frags small{color:var(--mute);font-size:12px}
 .rank-rodape{padding:0 18px 14px;color:var(--mute);font-size:12.5px}
 /* ---- avistados e mortos no mapa ---- */
+.ev-wrap{position:relative;width:26px;height:26px}
+.ev-nome{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);white-space:nowrap;font:700 12px/1 Rubik,system-ui,sans-serif;color:#ff6bf0;pointer-events:none;
+  text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+.ev-nome.morto{color:#ddd}
+#areas button i.olho{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;outline:2px solid #fff;animation:pulsa 1.6s infinite}
+#areas button span small.avist{display:block;color:light-dark(#a1008f,#ff8af3);font-weight:500}
+/* avisos que descem do topo */
+#avisos{position:fixed;z-index:16000;left:50%;top:96px;transform:translateX(-50%);pointer-events:none}
+.aviso{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;background:#15181d;color:#fff;border:2px solid var(--c,#ff00e6);border-radius:12px;padding:8px 16px;font-size:14.5px;box-shadow:0 8px 24px #000a;max-width:min(560px,92vw);
+  transform:translateY(-140%);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s}
+.aviso.on{transform:translateY(0);opacity:1}
+.aviso .ic{font-size:20px}
+.aviso small{display:block;opacity:.7;font-size:12px}
 .ev-mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;border:2px solid #fff;box-shadow:0 1px 6px #000c}
 .ev-mk.avistado{background:#ff00e6;animation:pulsa 1.6s infinite}
 .ev-mk.morto{background:#222;font-size:14px}
@@ -131,7 +144,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .hunts-svg.editavel .h-box{pointer-events:visiblePainted;cursor:pointer}
 .hunts-svg.editavel .h-box:hover{fill:rgba(255,177,26,.18);stroke:#fff}
 .hunts-svg .h-box.sel{stroke:#fff;fill:rgba(255,177,26,.22)}
-#editBanner{position:absolute;z-index:620;left:50%;top:10px;transform:translateX(-50%);background:#e3a01f;color:#15181d;font-size:13px;font-weight:500;padding:5px 12px;border-radius:8px;box-shadow:0 2px 8px #0006;max-width:calc(100% - 140px);text-align:center}
+#editBanner{position:absolute;z-index:620;left:calc(50% + (var(--esq) - var(--dir)) / 2);top:10px;transform:translateX(-50%);background:#e3a01f;color:#15181d;font-size:13px;font-weight:500;padding:5px 12px;border-radius:8px;box-shadow:0 2px 8px #0006;max-width:calc(100% - 140px);text-align:center}
 #editBanner[hidden]{display:none}
 #map.desenhando{cursor:crosshair;user-select:none;-webkit-user-select:none}
 #huntForm{position:absolute;z-index:640;width:260px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 6px 24px #0008;display:grid;gap:8px}
@@ -154,6 +167,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
     <p class="rank-rodape">Conta para todo mundo que participou: quem levou o loot e quem atacou ou apanhou do bicho no último minuto antes dele morrer. Ver um endemoniado morrer sem participar não conta. Hoje, semana e mês zeram sozinhos (horário de Brasília).</p>
   </div>
 </div>
+<div id="avisos" aria-live="polite"></div>
 <header>
   <div>
     <h1>AchaBixo!</h1>
@@ -171,13 +185,23 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 </header>
 
 <style>
-main{--esq:320px;--dir:380px;display:grid;grid-template-columns:var(--esq) minmax(0,1fr) var(--dir);height:calc(100vh - 92px);min-height:560px}
+/* o mapa ocupa tudo; os paineis ficam por cima dele, translucidos (da para ver o mapa atras) */
+main{--esq:320px;--dir:380px;position:relative;height:calc(100vh - 92px);min-height:560px;overflow:hidden}
 main.sem-social{--esq:0px}
-main.sem-social #social{visibility:hidden;border:0;padding:0}
 main.sem-direita{--dir:0px}
-main.sem-direita #painel{visibility:hidden;border:0;padding:0}
+#map{position:absolute;inset:0;z-index:0}
+#social,#painel{position:absolute;top:0;bottom:0;z-index:2;transition:transform .22s ease,visibility .22s;
+  background:color-mix(in srgb,var(--panel) 74%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#social{left:0;width:320px}
+#painel{right:0;width:380px}
+main.sem-social #social{transform:translateX(-100%);visibility:hidden}
+main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
+#social li button,#areas button,#list li,#chat,#nick,#chatTxt{background:color-mix(in srgb,var(--bg) 82%,transparent)!important}
+/* controles do mapa acompanham os paineis abertos */
+#main .leaflet-left{left:var(--esq);transition:left .22s}
+#main .leaflet-right{right:var(--dir);transition:right .22s}
 /* ---- social hub (esquerda) ---- */
-#social{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;padding:16px;overflow:hidden}
+#social{border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;padding:16px;overflow:hidden}
 #social h2{font-size:17px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
 #social h2 .conta{font-size:13px;font-weight:500;color:var(--mute)}
 .on-sec{flex:0 1 auto;max-height:42%;display:flex;flex-direction:column;min-height:0}
@@ -203,11 +227,11 @@ main.sem-direita #painel{visibility:hidden;border:0;padding:0}
 .chat-envio{display:flex;gap:8px;margin-top:8px}
 .chat-envio button{flex:none}
 #chatErro{margin:4px 0 0;min-height:1.2em}
-#socialBtn{position:absolute;z-index:600;left:0;top:50%;transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:0 8px 8px 0;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
+#socialBtn{position:absolute;z-index:600;left:var(--esq);transition:left .22s;top:50%;transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:0 8px 8px 0;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
 #socialBtn:hover,#direitaBtn:hover{background:#000}
-#direitaBtn{position:absolute;z-index:600;right:0;top:50%;transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:8px 0 0 8px;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
+#direitaBtn{position:absolute;z-index:600;right:var(--dir);transition:right .22s;top:50%;transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:8px 0 0 8px;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
 /* camera seguindo um jogador */
-#seguindo{position:absolute;z-index:615;left:50%;bottom:40px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#15181d;color:#fff;border:2px solid var(--c,#e3a01f);border-radius:99px;padding:4px 6px 4px 14px;font-size:14px;box-shadow:0 2px 10px #0008;white-space:nowrap}
+#seguindo{position:absolute;z-index:615;left:calc(50% + (var(--esq) - var(--dir)) / 2);bottom:40px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#15181d;color:#fff;border:2px solid var(--c,#e3a01f);border-radius:99px;padding:4px 6px 4px 14px;font-size:14px;box-shadow:0 2px 10px #0008;white-space:nowrap}
 #seguindo[hidden]{display:none}
 #seguindo b{color:var(--c,#e3a01f)}
 #seguindo small{opacity:.7;font-size:12px}
@@ -215,12 +239,12 @@ main.sem-direita #painel{visibility:hidden;border:0;padding:0}
 #online li button.seguindo{border-color:var(--c);box-shadow:inset 4px 0 0 var(--c)}
 #huntForm label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;font-size:14px}
 #huntForm select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
-#toast{position:absolute;z-index:630;left:50%;top:52px;transform:translateX(-50%);background:#15181d;color:#fff;border-radius:8px;padding:6px 14px;font-size:14px;box-shadow:0 2px 10px #0008;pointer-events:none;transition:opacity .3s}
+#toast{position:absolute;z-index:630;left:calc(50% + (var(--esq) - var(--dir)) / 2);top:52px;transform:translateX(-50%);background:#15181d;color:#fff;border-radius:8px;padding:6px 14px;font-size:14px;box-shadow:0 2px 10px #0008;pointer-events:none;transition:opacity .3s}
 #toast[hidden]{display:none}
-#map{background:#0b0d10;position:relative}
+#map{background:#0b0d10}
 .px{image-rendering:pixelated;image-rendering:crisp-edges}
-#coord{position:absolute;z-index:500;left:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;padding:4px 10px;border-radius:6px;font-size:13px;pointer-events:none}
-#floor{position:absolute;z-index:500;left:10px;top:84px;display:grid;gap:4px;justify-items:center;background:rgba(0,0,0,.72);color:#fff;border-radius:8px;padding:6px}
+#coord{position:absolute;z-index:500;left:calc(var(--esq) + 10px);bottom:10px;background:rgba(0,0,0,.72);color:#fff;padding:4px 10px;border-radius:6px;font-size:13px;pointer-events:none}
+#floor{position:absolute;z-index:500;left:calc(var(--esq) + 10px);transition:left .22s;top:84px;display:grid;gap:4px;justify-items:center;background:rgba(0,0,0,.72);color:#fff;border-radius:8px;padding:6px}
 #floor button{min-height:36px;width:36px;padding:0;background:#fff;color:#15181d;font-size:20px;line-height:1}
 #floor b{font-size:15px;padding:2px 0}
 #floor small{font-size:11px;opacity:.8}
@@ -251,8 +275,10 @@ aside h2{font-size:17px;font-weight:700;margin-bottom:8px}
 details summary{cursor:pointer;font-weight:700}
 .rules{display:grid;grid-template-columns:1fr 90px;gap:6px 10px;align-items:center;margin-top:10px;font-size:14px}
 .note{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
-@media(max-width:860px){main,main.sem-social{grid-template-columns:1fr;height:auto}#map{height:62vh}aside{border-left:0;border-top:1px solid var(--line)}
-  #social{order:3;border-right:0;border-top:1px solid var(--line);height:80vh}main.sem-social #social{visibility:visible;padding:16px}#socialBtn,#direitaBtn{display:none}}
+@media(max-width:860px){main,main.sem-social,main.sem-direita{--esq:0px;--dir:0px;display:flex;flex-direction:column;height:auto;overflow:visible}
+  #map{position:relative;height:62vh}#social,#painel{position:static;width:auto;transform:none!important;visibility:visible!important;backdrop-filter:none;background:var(--panel)}
+  aside{border-left:0;border-top:1px solid var(--line)}#painel{order:2}
+  #social{order:3;border-right:0;border-top:1px solid var(--line);height:80vh}#socialBtn,#direitaBtn{display:none}}
 </style>
 <main id="main">
   <aside id="social" aria-label="Social">
@@ -335,7 +361,10 @@ let R=Object.assign({},DEF,load('ff-rules',{}));
 /* ===== dados: ao vivo (Supabase) ou local (este navegador) ===== */
 const SUPA_URL='https://msgnyftdzvnaidkotrgz.supabase.co',SUPA_KEY='sb_publishable_Jl-zfoAHcG0Q9sLQ_D8bJg_tZDdgPdr';   /* preenchido na versao hospedada */
 const ONLINE=!!(SUPA_URL&&SUPA_KEY&&window.supabase);
-let JANELA=+load('ff-janela',ONLINE?90:0);if(!(JANELA>=0))JANELA=ONLINE?90:0;
+/* janela padrao: 60 min. Um endemoniado dura no maximo 1 hora, entao um exiva de mais de
+   1 hora atras com certeza aponta para um bicho que ja nao existe (morreu ou voltou ao normal). */
+if(load('ff-janela-v2',null)===null){if(+load('ff-janela',60)===90)save('ff-janela',60);save('ff-janela-v2',1)}
+let JANELA=+load('ff-janela',ONLINE?60:0);if(!(JANELA>=0))JANELA=ONLINE?60:0;
 const lineTime=m=>{const r=String(m).match(/(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d)/);const t=r?Date.parse(r[1]+'T'+r[2]):NaN;return Number.isFinite(t)?t:null};
 let uid=0;
 let all=ONLINE?[]:load('ff-reads',[]).map(r=>({id:'l'+(uid++),x:r.x,y:r.y,z:r.z,m:r.m,t:r.t||lineTime(r.m)||Date.now(),who:'',p:null}));
@@ -343,10 +372,16 @@ let hidden=new Set(load('ff-hidden',[]));
 let demoOn=false,demoReads=[];
 let reads=[];
 let corte=-Infinity;   /* hora (do servidor) da ultima limpeza da sessao */
+/* Todos os sites tem que fazer exatamente a mesma conta com as mesmas leituras:
+   - a janela de tempo usa a hora do SERVIDOR (o relogio do PC de cada um pode estar errado);
+   - as leituras ficam sempre na mesma ordem (hora + id), senao empates no calculo podiam
+     sair diferentes em cada navegador e uma area "piscava" para alguns. */
+const agoraJanela=()=>typeof agoraSrv==='function'?agoraSrv():Date.now();
+const ordemLeitura=(a,b)=>(a.t-b.t)||(String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0);
 function rebuild(){
   if(demoOn){reads=demoReads;return}
-  const lim=Math.max(JANELA>0?Date.now()-JANELA*60000:-Infinity,corte);
-  reads=all.filter(r=>!hidden.has(r.id)&&r.t>=lim&&r.t>corte);
+  const lim=Math.max(JANELA>0?agoraJanela()-JANELA*60000:-Infinity,corte);
+  reads=all.filter(r=>!hidden.has(r.id)&&r.t>=lim&&r.t>corte).sort(ordemLeitura);
 }
 let sb=null,liveTimer=null;
 function setLive(txt,cls){const el=$('live');el.textContent=txt;el.className='live'+(cls?' '+cls:'')}
@@ -354,9 +389,8 @@ const fromRow=w=>({id:'s'+w.id,x:w.x,y:w.y,z:w.z,m:w.mensagem,t:Date.parse(w.rec
 async function startLive(){
   setLive('conectando…');
   sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
-  const since=new Date(Date.now()-(JANELA>0?Math.min(JANELA,360):360)*60000).toISOString();
-  const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gte('recebido_em',since).order('recebido_em').limit(5000);
-  if(error){setLive('erro ao ler o banco: '+error.message,'err');return}
+  const data=await leExivas();
+  if(!data){setLive('erro ao ler o banco','err');return}
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
@@ -376,8 +410,35 @@ async function startLive(){
     novaMensagem(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
     if(ev.new&&ev.new.nome){const p=fromJog(ev.new);jog.set(p.nome,p);acertaRelogio(p.visto_em);renderPlayers()}
-  }).subscribe(st=>{conn=st==='SUBSCRIBED'?'on':st;if(st==='SUBSCRIBED')pill();else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setLive('conexão caiu, tentando de novo…','err');else if(st==='CLOSED')setLive('desconectado','err')});
+  }).subscribe(st=>{conn=st==='SUBSCRIBED'?'on':st;
+    /* voltou depois de cair: busca o que chegou enquanto estava sem conexao */
+    if(st==='SUBSCRIBED'){if(jaConectou)ressincroniza('reconectou');jaConectou=true;pill()}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){setLive('conexão caiu, tentando de novo…','err');setTimeout(()=>{if(conn!=='on')ressincroniza('sem ao vivo')},15000)}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setLive('conexão caiu, tentando de novo…','err');else if(st==='CLOSED')setLive('desconectado','err')});
 }
+async function leExivas(){
+  const since=new Date(agoraJanela()-(JANELA>0?Math.min(Math.max(JANELA,90),360):360)*60000).toISOString();
+  const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gte('recebido_em',since).order('recebido_em',{ascending:false}).limit(5000);
+  return error?null:data.reverse();
+}
+/* Ressincroniza tudo com o banco. O ao vivo so entrega o que acontece enquanto a conexao
+   esta de pe: se ela cai (aba em segundo plano, PC dormiu, internet piscou), o que chegou
+   nesse meio tempo nunca vinha, e aquele navegador ficava com menos leituras que os outros. */
+let jaConectou=false,ressincEm=0;
+async function ressincroniza(motivo){
+  if(!ONLINE||!sb||Date.now()-ressincEm<5000) return;ressincEm=Date.now();
+  const data=await leExivas();if(!data) return;
+  const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
+  if(!lp.error&&lp.data.length) corte=Math.max(corte,Date.parse(lp.data[0].feita_em));
+  const jg=await sb.from('jogadores').select('*');if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
+  carregaHunts();carregaCacada();carregaChat();
+  const antes=all.length;all=data.map(fromRow);rebuild();update();renderPlayers();
+  if(motivo&&all.length>antes) console.log(`AchaBixo: ressincronizei (${motivo}): +${all.length-antes} leituras`);
+}
+/* rede de seguranca: confere com o banco a cada 3 min e quando a aba volta a ficar visivel */
+let escondidaDesde=0;
+setInterval(()=>{if(!document.hidden)ressincroniza('periodico')},180000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)escondidaDesde=Date.now();else if(escondidaDesde&&Date.now()-escondidaDesde>30000)ressincroniza('aba voltou')});
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`há ${m} min`:`há ${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`};
 let sel=-1,secrets=[],walk=null,N=0;
 
@@ -667,17 +728,21 @@ function renderBichos(){
   const el=$('areas');
   if(!N){el.innerHTML='<p class="hint">Adicione leituras ou gere um exemplo.</p>';return}
   let h=bichos.map((b,n)=>{const weak=b.land>WEAK;
-    return `<button data-b="${n}" class="${selB===n?'on':''}"><i style="background:${hex(b.col)}"></i><span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small>${(()=>{const hs=huntsDoBicho(b);return hs.length?`<small class="hb">em: ${hs.map(esc).join(', ')}</small>`:''})()}</span><em>${b.reads.length} leituras</em></button>`}).join('');
+    return `<button data-b="${n}" class="${selB===n?'on':''}">${b.avistado?`<i class="olho" style="background:${hex(b.col)}" title="avistado">👁</i>`:`<i style="background:${hex(b.col)}"></i>`}<span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small>${b.avistado?`<small class="avist">👁 ${esc(b.avistado.monstro)} · visto por ${esc(b.avistado.jogador)} às ${horaDe(b.avistado.t)}</small>`:''}${(()=>{const hs=huntsDoBicho(b);return hs.length?`<small class="hb">em: ${hs.map(esc).join(', ')}</small>`:''})()}</span><em>${b.reads.length} leituras</em></button>`}).join('');
   if(!bichos.length) h='<p class="hint">Ainda não achei nenhum bicho. Preciso de pelo menos 2 leituras que se cruzem (Unknown junta com qualquer dificuldade).</p>';
+  const ocultas=ONLINE?all.filter(r=>hidden.has(r.id)&&r.t>corte).length:0;
+  if(ocultas) h+=`<p class="hint warn">Você ocultou ${ocultas} ${ocultas>1?'leituras':'leitura'} (só no seu navegador): seus bichos podem ficar diferentes dos dos amigos. <a href="#" id="mostraOcultas">Mostrar de novo</a></p>`;
+  if(JANELA!==60&&ONLINE) h+=`<p class="hint warn">Sua janela de tempo está em ${JANELA||'sem limite de'} min (o padrão é 60): seus bichos podem ficar diferentes dos dos amigos.</p>`;
   if(loose.length) h+=`<p class="hint">${loose.length} ${loose.length>1?'leituras soltas':'leitura solta'}: não ${loose.length>1?'batem':'bate'} com nenhum bicho.</p>`;
   if(sel>=0) h='<p class="hint">O mapa está mostrando a fatia da leitura selecionada. Clique nela de novo, ou num bicho, para voltar.</p>'+h;
   el.innerHTML=h;
+  const mo=$('mostraOcultas');if(mo)mo.onclick=e=>{e.preventDefault();hidden.clear();save('ff-hidden',[]);rebuild();update()};
   el.querySelectorAll('button[data-b]').forEach(bt=>bt.onclick=()=>{const n=+bt.dataset.b;sel=-1;selB=selB===n?-1:n;
-    if(selB>=0){const b=bichos[n].bb;map.fitBounds([ll(b[0]-8,b[3]+8),ll(b[2]+8,b[1]-8)],{maxZoom:3})}update(false)});
+    if(selB>=0){const b=bichos[n].bb,[pe,pd]=larguraPaineis();map.fitBounds([ll(b[0]-8,b[3]+8),ll(b[2]+8,b[1]-8)],{maxZoom:3,paddingTopLeft:[pe+20,20],paddingBottomRight:[pd+20,20]})}update(false)});
 }
 function renderList(){
   $('list').innerHTML=reads.map((r,i)=>{const b=r.b>=0?bichos[r.b]:null;
-    return `<li data-i="${i}" class="${i===sel?'on':''} ${r.p?'':'bad'}"><i class="dot" style="background:${b?hex(b.col):'#777'}"></i><span class="t">${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?` · bicho ${r.b+1}`:r.p&&N?' · solta':''}<small>${r.t?ago(r.t)+' · ':''}${r.who?esc(r.who)+' · ':''}${r.x}, ${r.y}, ${r.z} · ${esc(r.m)}</small>${r.warn?`<small class="warn">Suspeita: ${esc(r.warn)}. A posição pode ter sido gravada errada.</small>`:''}</span><button aria-label="${ONLINE?'ocultar':'remover'}" title="${ONLINE?'ocultar desta tela':'remover'}" data-del="${i}">×</button></li>`}).join('')||'<li style="cursor:default"><span class="t"><small>Nenhuma leitura ainda.</small></span></li>';
+    return `<li data-i="${i}" class="${i===sel?'on':''} ${r.p?'':'bad'}"><i class="dot" style="background:${b?hex(b.col):'#777'}"></i><span class="t">${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?` · bicho ${r.b+1}`:r.p&&N?' · solta':''}<small>${r.t?ago(r.t)+' · ':''}${r.who?esc(r.who)+' · ':''}${r.x}, ${r.y}, ${r.z} · ${esc(r.m)}</small>${r.warn?`<small class="warn">Suspeita: ${esc(r.warn)}. A posição pode ter sido gravada errada.</small>`:''}</span><button aria-label="${ONLINE?'ocultar só para mim':'remover'}" title="${ONLINE?'Ocultar só no seu navegador (os amigos continuam vendo)':'remover'}" data-del="${i}">×</button></li>`}).join('')||'<li style="cursor:default"><span class="t"><small>Nenhuma leitura ainda.</small></span></li>';
   marks.clearLayers();
   reads.forEach((r,i)=>{
     const on=i===sel,b=r.b>=0?bichos[r.b]:null,dim=selB>=0&&r.b!==selB,go=ev=>{L.DomEvent.stopPropagation(ev);pick(i)};
@@ -869,13 +934,16 @@ $('online').addEventListener('click',e=>{
 /* ===== camera presa num jogador: o mapa anda junto com ele (e troca de andar com ele).
    Para parar: arrastar o mapa, Esc, o botao "Parar" ou clicar de novo no card. ===== */
 let seguindo=null;
+/* centro do mapa que deixa um ponto no meio da parte visivel (entre os paineis abertos) */
+function larguraPaineis(){const mm=$('main'),cs=getComputedStyle(mm);return [parseFloat(cs.getPropertyValue('--esq'))||0,parseFloat(cs.getPropertyValue('--dir'))||0]}
+function centroVisivel(latlng,z){z=z??map.getZoom();const[e,d]=larguraPaineis();return map.unproject(map.project(L.latLng(latlng),z).subtract([(e-d)/2,0]),z)}
 function jogadorAtual(nome){return (demoOn?jogDemo:[...jog.values()]).find(q=>q.nome===nome)}
 function seguir(nome){
   const p=jogadorAtual(nome);if(!p||p.x==null)return;
   seguindo=nome;$('seguindoNome').textContent=nome;$('seguindo').style.setProperty('--c',corDe(nome));$('seguindo').hidden=false;
   if(p.z!==Z) setFloor(p.z);
   const m=jogMk.get(nome);
-  map.setView(m?m.getLatLng():ll(p.x,p.y),Math.max(map.getZoom(),2),{animate:true});
+  const z=Math.max(map.getZoom(),2);map.setView(centroVisivel(m?m.getLatLng():ll(p.x,p.y),z),z,{animate:true});
   onlineHtml='';renderOnline();
 }
 function pararSeguir(){if(!seguindo)return;seguindo=null;$('seguindo').hidden=true;onlineHtml='';renderOnline()}
@@ -884,7 +952,7 @@ L.DomEvent.disableClickPropagation($('seguindo'));
 map.on('dragstart',pararSeguir);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&seguindo&&!editando)pararSeguir()});
 /* chamado a cada passo do deslize do avatar */
-function cameraSegue(nome,latlng){if(seguindo===nome)map.panTo(latlng,{animate:false})}
+function cameraSegue(nome,latlng){if(seguindo===nome)map.panTo(centroVisivel(latlng),{animate:false})}
 /* ===== social: chat com todos ===== */
 let msgs=[],chatHtml='';
 const diaDe=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
@@ -1008,7 +1076,7 @@ function setHuntsOn(v){huntsOn=v;save('ff-hunts',v);$('btnOlho').classList.toggl
   renderHunts()}
 /* hunts onde a area provavel de um bicho cai (para o card do bicho) */
 function huntsDoBicho(b){
-  if(!huntsOn||!hunts.length||!b.cells) return [];
+  if(!hunts.length||!b.cells) return [];   /* vale mesmo com as hunts escondidas no mapa */
   const [a,c,d,e]=b.bb,cont=[];
   for(const q of hunts){if(q.x2<a||q.x1>d||q.y2<c||q.y1>e)continue;let n=0;
     for(const i of b.cells){const x=celX(i),y=celY(i);if(x>=q.x1&&x<=q.x2&&y>=q.y1&&y<=q.y2)n++}
@@ -1108,13 +1176,30 @@ async function carregaCacada(){
 }
 let eventoTimer=null;
 function novoEvento(w){
-  const e=fromEvento(w);if(eventos.some(q=>q.id===e.id))return;eventos.push(e);
-  if(e.tipo!=='avistado'){clearTimeout(eventoTimer);eventoTimer=setTimeout(()=>{rebuild();update()},300)}else desenhaEventos();
+  const e=fromEvento(w);if(eventos.some(q=>q.id===e.id))return;
+  const jaVisto=eventos.some(q=>q.criatura===e.criatura&&q.tipo==='avistado'),jaMorto=eventos.some(q=>q.criatura===e.criatura&&q.tipo!=='avistado');
+  eventos.push(e);
+  if(Date.now()-e.t<10*60e3){   /* so avisa de coisa recente */
+    if(e.tipo==='avistado'&&!jaVisto&&!jaMorto){const perto=pertoDe(e.x,e.y);
+      avisar('👁',`<b>${esc(e.jogador)}</b> achou um <b>${esc(e.monstro)}</b> endemoniado!`,`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(e.z)} · clique para ver`,'#ff00e6',e)}
+    if(e.tipo!=='avistado'&&!jaMorto) setTimeout(()=>{   /* espera os outros participantes reportarem */
+      const q={...e,quem:eventos.filter(o=>o.criatura===e.criatura&&o.tipo!=='avistado')};
+      avisar('☠',`<b>${esc(e.monstro)}</b> endemoniado morreu`,esc(nomesDe(q)),'#9aa3ae',e)},2500);
+  }
+  if(e.tipo!=='avistado'){clearTimeout(eventoTimer);eventoTimer=setTimeout(()=>{rebuild();update()},300)}else{desenhaEventos();renderBichos()}
   if(e.tipo==='abate'&&!$('rankTela').hidden) carregaRanking();
 }
 /* Um bicho que morreu nao existe mais: as leituras que apontavam para ele (lancadas antes
    da morte) saem da conta. As lancadas depois continuam: se havia outro endemoniado perto,
    ele aparece de novo com elas. Retorna true se tirou alguma leitura. */
+/* bicho cuja area possivel passa a ate 10 quadrados de (x,y); -1 se nenhum */
+function bichoPerto(x,y){
+  let alvo=-1,melhor=11;
+  bichos.forEach((B,n)=>{const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;if(!cs||distMinBB(x,y,bb)>10)return;
+    let d=1e9;for(const i of cs){const k=Math.max(Math.abs(celX(i)-x),Math.abs(celY(i)-y));if(k<d){d=k;if(!d)break}}
+    if(d<melhor){melhor=d;alvo=n}});
+  return alvo;
+}
 function aplicaMortes(){
   mortosRecentes=[];
   if(demoOn||!eventos.length||!bichos.length) return false;
@@ -1125,11 +1210,7 @@ function aplicaMortes(){
     if(!q)porCriatura.set(e.criatura,{...e,quem:[e]});else q.quem.push(e)}
   const tirar=new Set();
   for(const m of porCriatura.values()){
-    let alvo=-1,melhor=11;
-    bichos.forEach((B,n)=>{const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;
-      if(distMinBB(m.x,m.y,bb)>10)return;
-      let d=1e9;for(const i of cs){const k=Math.max(Math.abs(celX(i)-m.x),Math.abs(celY(i)-m.y));if(k<d){d=k;if(!d)break}}
-      if(d<melhor){melhor=d;alvo=n}});
+    const alvo=bichoPerto(m.x,m.y);
     m.bicho=alvo;mortosRecentes.push(m);
     if(alvo<0) continue;
     for(const i of bichos[alvo].reads){const r=reads[i];if(!(r.t>m.t+30000))tirar.add(r.id)}
@@ -1150,17 +1231,36 @@ function desenhaEventos(){
     if(e.tipo==='avistado'){if(agora-e.t>AVISTADO_MOSTRA_MS)continue;const q=vivos.get(e.criatura);if(!q||q.t<e.t)vivos.set(e.criatura,e)}
     else{if(agora-e.t>MORTO_MOSTRA_MS)continue;const q=mortos.get(e.criatura);if(!q)mortos.set(e.criatura,{...e,quem:[e]});else q.quem.push(e)}
   }
+  /* avistado dentro da area de um bicho: o card dele vira um olho */
+  bichos.forEach(B=>B.avistado=null);
+  for(const [c,e] of vivos){if(mortos.has(c))continue;const n=bichoPerto(e.x,e.y);if(n>=0&&(!bichos[n].avistado||bichos[n].avistado.t<e.t))bichos[n].avistado=e}
   for(const [c,e] of vivos){if(mortos.has(c))continue;
-    L.marker(ll(e.x,e.y),{pane:'pts',icon:L.divIcon({className:'',html:'<div class="ev-mk avistado">👁</div>',iconSize:[26,26],iconAnchor:[13,13]}),opacity:e.z===Z?1:.5})
+    L.marker(ll(e.x,e.y),{pane:'pts',icon:L.divIcon({className:'',html:`<div class="ev-wrap"><div class="ev-nome">${esc(e.monstro)}</div><div class="ev-mk avistado">👁</div></div>`,iconSize:[26,26],iconAnchor:[13,13]}),opacity:e.z===Z?1:.5})
       .bindTooltip(`<b>Endemoniado avistado</b><small>${esc(e.monstro)} · por ${esc(e.jogador)} ${ago(e.t)}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}</small>`,{direction:'top',offset:[0,-12],className:'nome'}).addTo(evLayer)}
   for(const q of mortos.values()){
-    L.marker(ll(q.x,q.y),{pane:'pts',icon:L.divIcon({className:'',html:'<div class="ev-mk morto">☠</div>',iconSize:[26,26],iconAnchor:[13,13]}),opacity:q.z===Z?1:.5})
+    L.marker(ll(q.x,q.y),{pane:'pts',icon:L.divIcon({className:'',html:`<div class="ev-wrap"><div class="ev-nome morto">${esc(q.monstro)}</div><div class="ev-mk morto">☠</div></div>`,iconSize:[26,26],iconAnchor:[13,13]}),opacity:q.z===Z?1:.5})
       .bindTooltip(`<b>${esc(q.monstro)} endemoniado morreu</b><small>${esc(nomesDe(q))}</small><small>${ago(q.t)} · ${q.x}, ${q.y} · andar ${fl(q.z)}</small>`,{direction:'top',offset:[0,-12],className:'nome'}).addTo(evLayer)}
   /* painel: mortes recentes */
   const ms=[...mortos.values()].sort((a,b)=>b.t-a.t).slice(0,6);
   $('mortes').innerHTML=ms.length?`<p class="hint" style="margin-top:10px"><b>☠ Mortes recentes</b>${ms.map(q=>`<br>${esc(q.monstro)} ${ago(q.t)} (${esc(nomesDe(q))})`).join('')}${mortosRecentes.some(m=>m.tirou)?'<br>As leituras de antes da morte saíram da conta.':''}</p>`:'';
 }
 setInterval(desenhaEventos,60000);window.__evOk=true;
+/* ---- avisos (banner que desce do topo), um de cada vez, com pelo menos 3 s entre eles ---- */
+const filaAvisos=[];let avisoAte=0,avisoRodando=false;
+function avisar(icone,titulo,sub,cor,ev){filaAvisos.push({icone,titulo,sub,cor,ev});if(!avisoRodando)proximoAviso()}
+function proximoAviso(){
+  const a=filaAvisos.shift();if(!a){avisoRodando=false;return}avisoRodando=true;
+  const espera=Math.max(0,avisoAte-Date.now());
+  setTimeout(()=>{
+    avisoAte=Date.now()+3000;
+    const el=document.createElement('div');el.className='aviso';el.style.setProperty('--c',a.cor);el.setAttribute('role','status');
+    el.innerHTML=`<span class="ic">${a.icone}</span><span>${a.titulo}<small>${a.sub}</small></span>`;
+    el.onclick=()=>{if(a.ev){if(a.ev.z!==Z)setFloor(a.ev.z);const z=Math.max(map.getZoom(),2);map.setView(centroVisivel(ll(a.ev.x,a.ev.y),z),z)}el.classList.remove('on');setTimeout(()=>el.remove(),400)};
+    $('avisos').appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
+    const dura=filaAvisos.length?3000:5500;   /* se tem mais na fila, troca depois dos 3 s minimos */
+    setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.remove(),400);proximoAviso()},dura);
+  },espera);
+}
 /* ---- Highscores ---- */
 let rankPeriodo=load('ff-rank','semana');
 async function carregaRanking(){
