@@ -34,6 +34,7 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
 .entrada input{flex:1;font-size:18px;padding:12px 14px;border-radius:10px;border:2px solid #fff6;background:#0004;color:#fff;text-align:center}
 .entrada input::placeholder{color:#fffa}
 .entrada button{min-height:50px;padding:0 22px;border-radius:10px;background:#fff;color:#10233a;font-weight:700;font-size:17px}
+.entrada input.senha{-webkit-text-security:disc;text-security:disc}
 .entrada-erro{min-height:1.4em;margin:0;color:#ffd0d0;font-weight:500}
 .entrada-box.treme{animation:treme .35s}
 @keyframes treme{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
@@ -41,29 +42,30 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
 <div id="entrada" class="entrada">
   <form id="entrar" class="entrada-box" autocomplete="off">
     <h1 class="entrada-logo">AchaBixo!</h1>
-    <p class="entrada-sub">Até porque exivar com amigos é mais fácil</p>
     <div class="entrada-linha">
-      <input id="senha" type="password" placeholder="senha" aria-label="senha" autofocus>
+      <input id="senha" type="text" class="senha" name="ab-chave" placeholder="senha" aria-label="senha" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore autofocus>
       <button>Entrar</button>
     </div>
     <p id="senhaErro" class="entrada-erro" role="alert"></p>
   </form>
 </div>
 <script>
-/* senha simples so para afastar curiosos (nao e seguranca de verdade). Lembra neste navegador. */
+/* senha simples so para afastar curiosos (nao e seguranca de verdade). Pede sempre que abre a pagina.
+   O campo e de texto com os caracteres escondidos por CSS: assim o navegador nao oferece salvar a senha. */
 (function(){
   const tela=document.getElementById('entrada');
-  try{if(localStorage.getItem('ff-entrou')==='1'){tela.hidden=true;return}}catch(e){}
+  try{localStorage.removeItem('ff-entrou')}catch(e){}
   document.getElementById('entrar').addEventListener('submit',e=>{
     e.preventDefault();const box=e.currentTarget,inp=document.getElementById('senha');
-    if(inp.value.trim().toLowerCase()==='bixo'){try{localStorage.setItem('ff-entrou','1')}catch(e){}tela.hidden=true;window.dispatchEvent(new Event('resize'))}
+    if(inp.value.trim().toLowerCase()==='bixo'){inp.value='';tela.hidden=true;window.dispatchEvent(new Event('resize'))}
     else{document.getElementById('senhaErro').textContent='Senha errada';box.classList.remove('treme');void box.offsetWidth;box.classList.add('treme');inp.select()}
   });
 })();
 </script>
 
 <style>
-header{background:var(--sea);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;justify-content:space-between}
+header{position:relative;background:var(--sea);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;justify-content:space-between}
+#versao{position:absolute;top:3px;right:8px;font-size:10px;line-height:1;opacity:.45;letter-spacing:.02em;user-select:none;pointer-events:auto}
 header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
 header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .live{display:inline-block;margin-top:8px!important;opacity:1!important;font-size:13px;font-weight:500;background:#0003;border-radius:99px;padding:2px 10px}
@@ -89,6 +91,25 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .leaflet-tooltip.nome b{font-size:14px;font-weight:700}
 .leaflet-tooltip.nome small{display:block;opacity:.75;font-size:12px}
 .stats{display:flex;gap:22px;align-items:center}
+/* carrossel de avisos recentes (24 h) no header: mesmo visual do banner, em miniatura */
+header>div:first-child{flex:none}
+.recentes{flex:1 1 280px;min-width:0;max-width:820px;display:flex;align-items:center;gap:6px;align-self:center}
+.rec-trilho{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding:2px 0}
+.rec-trilho::-webkit-scrollbar{display:none}
+.rec-trilho.mais-dir{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+.rec-trilho.mais-esq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}
+.rec-trilho.mais-esq.mais-dir{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
+.rec-seta{flex:none;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%;background:#0004;color:#fff;border:1px solid #fff6;font-size:18px;line-height:1;display:grid;place-items:center}
+.rec-seta:disabled{opacity:.25;cursor:default}
+.rec-seta[hidden]{display:none}
+.rec-card{flex:none;scroll-snap-align:start;width:236px;display:flex;align-items:center;gap:8px;text-align:start;cursor:pointer;background:#15181d;color:#fff;border:1.5px solid var(--c,#ff00e6);border-radius:10px;padding:5px 10px;min-height:0;font-size:12px;font-weight:400;line-height:1.35}
+.rec-card:hover{background:#1e232a}
+.rec-card .ic{font-size:16px;flex:none}
+.rec-card span{min-width:0;flex:1}
+.rec-card b.tt{display:flex;justify-content:space-between;gap:6px;font-size:12.5px}
+.rec-card b.tt em{font-style:normal;font-weight:400;opacity:.6;font-size:11px;white-space:nowrap}
+.rec-card small{display:block;opacity:.8;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-vazio{font-size:12.5px;opacity:.7;padding:6px 4px;white-space:normal;line-height:1.3}
 .limpar{background:transparent;color:#fff;border:1px solid #fff9;min-height:36px;font-size:14px;white-space:nowrap}
 .limpar:hover{background:#fff2}.limpar.confirma{background:#a8202a;border-color:#a8202a}.limpar:disabled{opacity:.6;cursor:default}
 .stats div{display:grid}
@@ -146,6 +167,21 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .hunts-svg .h-box.sel{stroke:#fff;fill:rgba(255,177,26,.22)}
 #editBanner{position:absolute;z-index:620;left:calc(50% + (var(--esq) - var(--dir)) / 2);top:10px;transform:translateX(-50%);background:#e3a01f;color:#15181d;font-size:13px;font-weight:500;padding:5px 12px;border-radius:8px;box-shadow:0 2px 8px #0006;max-width:calc(100% - 140px);text-align:center}
 #editBanner[hidden]{display:none}
+/* modo desenho: painel do pincel e o canvas por cima do mapa */
+#desPainel{position:absolute;z-index:620;left:calc(50% + (var(--esq) - var(--dir)) / 2);top:10px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  max-width:calc(100% - var(--esq) - var(--dir) - 24px);background:#15181dee;color:#fff;border:1px solid #fff3;border-radius:12px;padding:6px 12px;box-shadow:0 4px 16px #0008;font-size:13px}
+#desPainel[hidden]{display:none}
+.des-t{font-weight:700}
+.des-cores,.des-largs{display:flex;gap:6px;align-items:center}
+.des-cor{width:24px;height:24px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff4;background:var(--c)}
+.des-cor.on{border-color:#fff;box-shadow:0 0 0 2px var(--c)}
+.des-larg{width:30px;height:30px;min-height:0;padding:0;border-radius:8px;border:1px solid #fff3;background:transparent;display:grid;place-items:center}
+.des-larg.on{background:#fff2;border-color:#fff}
+.des-larg i{display:block;border-radius:50%;background:#fff}
+.des-sep{width:1px;height:22px;background:#fff3}
+.des-dica{font-size:11.5px;opacity:.65}
+#desCanvas{position:absolute;inset:0;z-index:480;pointer-events:none}
+#map.modo-desenho{cursor:crosshair}
 #map.desenhando{cursor:crosshair;user-select:none;-webkit-user-select:none}
 #huntForm{position:absolute;z-index:640;width:260px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 6px 24px #0008;display:grid;gap:8px}
 #huntForm[hidden]{display:none}
@@ -169,13 +205,20 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.0.0</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
     <p id="live" class="live">modo local</p>
   </div>
+  <section id="recentes" class="recentes" aria-label="Endemoniados nas últimas 24 horas">
+    <button id="recEsq" class="rec-seta" aria-label="Mais recentes" title="Mais recentes">‹</button>
+    <div id="recTrilho" class="rec-trilho"></div>
+    <button id="recDir" class="rec-seta" aria-label="Mais antigos" title="Mais antigos">›</button>
+  </section>
   <div class="stats">
-    <button id="btnLapis" class="icone" title="Desenhar e editar hunts no mapa" aria-label="Desenhar e editar hunts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
+    <button id="btnDesenho" class="icone" title="Modo desenho: rabisque no mapa para mostrar um caminho (some em 15 s)" aria-label="Modo desenho" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
+    <button id="btnMarcador" class="icone" title="Desenhar e editar hunts no mapa" aria-label="Desenhar e editar hunts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
     <button id="btnOlho" class="icone" title="Mostrar/esconder as hunts no mapa" aria-label="Mostrar ou esconder as hunts" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="olho-aberto"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="olho-fechado"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
     <button id="limpar" class="limpar" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
     <button id="btnRank" class="limpar rank-btn" title="Ranking de quem mais matou endemoniados">🏆 Highscores</button>
@@ -191,12 +234,12 @@ main.sem-social{--esq:0px}
 main.sem-direita{--dir:0px}
 #map{position:absolute;inset:0;z-index:0}
 #social,#painel{position:absolute;top:0;bottom:0;z-index:2;transition:transform .22s ease,visibility .22s;
-  background:color-mix(in srgb,var(--panel) 74%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  background:color-mix(in srgb,var(--panel) 58%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #social{left:0;width:320px}
 #painel{right:0;width:380px}
 main.sem-social #social{transform:translateX(-100%);visibility:hidden}
 main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
-#social li button,#areas button,#list li,#chat,#nick,#chatTxt{background:color-mix(in srgb,var(--bg) 82%,transparent)!important}
+#social li button,#areas button,#list li,#chat,#nick,#chatTxt{background:color-mix(in srgb,var(--bg) 68%,transparent)!important}
 /* controles do mapa acompanham os paineis abertos */
 #main .leaflet-left{left:var(--esq);transition:left .22s}
 #main .leaflet-right{right:var(--dir);transition:right .22s}
@@ -298,7 +341,13 @@ details summary{cursor:pointer;font-weight:700}
       <p id="chatErro" class="hint"></p>
     </section>
   </aside>
-  <div id="map"><div id="editBanner" hidden>Editando hunts: arraste no mapa para criar um quadrado · clique numa hunt para renomear ou apagar · Esc para sair</div>
+  <div id="map"><div id="desPainel" hidden role="toolbar" aria-label="Pincel do desenho">
+    <span class="des-t">✏️ Desenho</span>
+    <span class="des-cores" id="desCores"></span>
+    <span class="des-sep"></span>
+    <span class="des-largs" id="desLargs"></span>
+    <span class="des-dica">arraste para desenhar · botão direito move o mapa · some em 15 s · Esc sai</span>
+  </div><div id="editBanner" hidden>Editando hunts: arraste no mapa para criar um quadrado · clique numa hunt para renomear ou apagar · Esc para sair</div>
     <form id="huntForm" hidden autocomplete="off"><b id="huntTitulo">Nova hunt</b><small id="huntInfo"></small><input id="huntNome" maxlength="40" placeholder="nome da hunt" aria-label="nome da hunt"><label>Andar <select id="huntAndar" aria-label="andar da hunt"></select></label><p id="huntErro" class="hint"></p><div class="row"><button id="huntSalvar">Salvar</button><button type="button" id="huntApagar" class="perigo" hidden>Apagar</button><button type="button" id="huntCancelar" class="ghost">Cancelar</button></div></form>
     <button id="direitaBtn" title="Mostrar/esconder o painel de bichos e leituras" aria-label="Mostrar ou esconder o painel da direita">›</button>
     <div id="seguindo" hidden role="status"><span>📷 Seguindo <b id="seguindoNome"></b> <small>· arraste o mapa ou aperte Esc para parar</small></span><button type="button" id="pararSeguir">Parar</button></div>
@@ -347,6 +396,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
+const VERSAO='v1.0.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -410,7 +460,7 @@ async function startLive(){
     novaMensagem(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
     if(ev.new&&ev.new.nome){const p=fromJog(ev.new);jog.set(p.nome,p);acertaRelogio(p.visto_em);renderPlayers()}
-  }).subscribe(st=>{conn=st==='SUBSCRIBED'?'on':st;
+  }).subscribe(st=>{conn=st==='SUBSCRIBED'?'on':st;if(st==='SUBSCRIBED')ligaCanalDesenho();
     /* voltou depois de cair: busca o que chegou enquanto estava sem conexao */
     if(st==='SUBSCRIBED'){if(jaConectou)ressincroniza('reconectou');jaConectou=true;pill()}
     else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){setLive('conexão caiu, tentando de novo…','err');setTimeout(()=>{if(conn!=='on')ressincroniza('sem ao vivo')},15000)}
@@ -493,6 +543,126 @@ const marks=L.layerGroup().addTo(map),secretL=L.layerGroup().addTo(map);
 map.fitBounds(bounds);
 const ll=(x,y)=>[-(y-Y0)-.5,x-X0+.5];
 const toXY=e=>[Math.floor(e.latlng.lng)+X0,Math.floor(-e.latlng.lat)+Y0];
+/* ===== modo desenho: rabiscos para explicar um caminho. Vao para todo mundo ao vivo
+   (broadcast do Supabase, nao fica salvo no banco) e somem sozinhos: 10 s inteiros e depois
+   vao se apagando do comeco para o fim ate fechar 15 s. ===== */
+const DES_VIDA=15000,DES_APAGA=5000,DES_BORDA=.18,DES_MAX=300;
+const DES_CORES=['#ffe600','#ff2d2d','#00e5ff','#39ff14','#ff00e6','#ffffff'];
+const DES_LARGS=[3,6,11];
+let desenhoOn=false,desCor=load('ff-des-cor','#ffe600'),desLarg=+load('ff-des-larg',6);
+if(!DES_CORES.includes(desCor))desCor=DES_CORES[0];if(!DES_LARGS.includes(desLarg))desLarg=6;
+const tracos=new Map();let desSeq=0,meuTraco=null,desEnviados=0,desEnvioT=null,desPan=null,desRaf=0,canalDes=null;
+const desCanvas=document.createElement('canvas');desCanvas.id='desCanvas';$('map').appendChild(desCanvas);
+const desCtx=desCanvas.getContext('2d');
+function desTamanho(){const r=$('map').getBoundingClientRect(),d=window.devicePixelRatio||1;
+  desCanvas.width=Math.max(1,Math.round(r.width*d));desCanvas.height=Math.max(1,Math.round(r.height*d));desPinta()}
+/* coordenadas do jogo (com fracao) <-> pixels do mapa */
+const desDoEvento=ev=>{const p=map.mouseEventToLatLng(ev);return [Math.round((p.lng+X0)*10)/10,Math.round((Y0-p.lat)*10)/10]};
+const desPx=(x,y)=>map.latLngToContainerPoint([Y0-y,x-X0]);
+function desAlfaDe(T,agora){   /* quanto do traco ja foi apagado (0 = nada, 1 = tudo) */
+  if(!T.fimT) return 0;return Math.min(1,Math.max(0,(agora-(T.fimT+DES_VIDA-DES_APAGA))/DES_APAGA))}
+function desPinta(){
+  desRaf=0;const d=window.devicePixelRatio||1,agora=Date.now();
+  desCtx.setTransform(1,0,0,1,0,0);desCtx.clearRect(0,0,desCanvas.width,desCanvas.height);desCtx.setTransform(d,0,0,d,0,0);
+  desCtx.lineCap='round';desCtx.lineJoin='round';
+  for(const [id,T] of tracos){
+    /* traco de outra pessoa que parou de chegar (aba fechou no meio): conta como terminado */
+    if(!T.fimT&&T!==meuTraco&&agora-T.ultimo>8000) T.fimT=T.ultimo;
+    const p=desAlfaDe(T,agora);if(p>=1){tracos.delete(id);continue}
+    const base=T.z===Z?1:.35,pts=T.pts.map(([x,y])=>desPx(x,y));
+    desCtx.strokeStyle=T.cor;desCtx.lineWidth=T.larg;
+    desCtx.shadowColor='#000a';desCtx.shadowBlur=3;
+    if(p<=0){   /* inteiro: um caminho so (juntas certinhas) */
+      desCtx.globalAlpha=base;desCtx.beginPath();desCtx.moveTo(pts[0].x,pts[0].y);
+      if(pts.length===1)desCtx.lineTo(pts[0].x+.01,pts[0].y);for(let k=1;k<pts.length;k++)desCtx.lineTo(pts[k].x,pts[k].y);desCtx.stroke();continue}
+    /* apagando: cada pedaco some conforme a frente de apagar passa por ele (pelo comprimento) */
+    const acum=[0];for(let k=1;k<pts.length;k++)acum.push(acum[k-1]+Math.hypot(pts[k].x-pts[k-1].x,pts[k].y-pts[k-1].y));
+    const tot=acum[acum.length-1]||1,frente=p*(1+DES_BORDA)-DES_BORDA;
+    for(let k=1;k<pts.length;k++){const u=(acum[k-1]+acum[k])/2/tot,a=Math.min(1,Math.max(0,(u-frente)/DES_BORDA));if(a<=0)continue;
+      desCtx.globalAlpha=a*base;desCtx.beginPath();desCtx.moveTo(pts[k-1].x,pts[k-1].y);desCtx.lineTo(pts[k].x,pts[k].y);desCtx.stroke()}
+    if(pts.length===1){desCtx.globalAlpha=(1-p)*base;desCtx.beginPath();desCtx.moveTo(pts[0].x,pts[0].y);desCtx.lineTo(pts[0].x+.01,pts[0].y);desCtx.stroke()}
+  }
+  desCtx.globalAlpha=1;desCtx.shadowBlur=0;
+  if(tracos.size) desRaf=requestAnimationFrame(desPinta);
+}
+const desPede=()=>{if(!desRaf)desRaf=requestAnimationFrame(desPinta)};
+map.on('move zoom resize viewreset',desPede);map.on('resize',desTamanho);window.addEventListener('resize',desTamanho);
+/* ---- ao vivo: manda os pontos novos a cada 80 ms ---- */
+function ligaCanalDesenho(){
+  if(canalDes||!sb) return;
+  canalDes=sb.channel('achabixo-desenhos',{config:{broadcast:{self:false}}})
+    .on('broadcast',{event:'traco'},({payload})=>recebeTraco(payload)).subscribe();
+}
+function enviaTraco(fim){
+  clearTimeout(desEnvioT);desEnvioT=null;const T=meuTraco;if(!T||!canalDes)return;
+  const novos=T.pts.slice(desEnviados);if(!novos.length&&!fim)return;
+  canalDes.send({type:'broadcast',event:'traco',payload:{id:T.id,cor:T.cor,larg:T.larg,z:T.z,ini:desEnviados,pts:novos,fim:!!fim}});
+  desEnviados=T.pts.length;
+}
+function recebeTraco(q){
+  if(!q||typeof q.id!=='string'||q.id.length>80||!/^#[0-9a-f]{6}$/i.test(q.cor)||!Array.isArray(q.pts)||q.pts.length>600) return;
+  const larg=Math.min(20,Math.max(1,+q.larg||6)),z=Math.min(15,Math.max(0,q.z|0));
+  const pts=q.pts.filter(p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&p[0]>=X0&&p[0]<=X0+W&&p[1]>=Y0&&p[1]<=Y0+H).map(p=>[+p[0],+p[1]]);
+  let T=tracos.get(q.id);
+  if(!T){if(tracos.size>=DES_MAX)return;T={id:q.id,cor:q.cor,larg,z,pts:[],fimT:0,ultimo:Date.now()};tracos.set(q.id,T)}
+  if(T.pts.length<3000)T.pts.push(...pts);T.ultimo=Date.now();if(q.fim){if(!T.fimReal){T.fimReal=true;T.fimT=Date.now()}}else if(!T.fimReal)T.fimT=0;
+  if(T.pts.length)desPede();else if(T.fimT)tracos.delete(q.id);
+}
+/* ---- mouse/dedo: arrastar desenha; botao direito (ou do meio) arrasta o mapa ---- */
+const desIgnora=t=>t.closest&&t.closest('button,input,textarea,select,a,.leaflet-control,#desPainel,#editBanner,#seguindo,#coord,#floor');
+$('map').addEventListener('pointerdown',ev=>{
+  if(!desenhoOn||desIgnora(ev.target)) return;
+  if(ev.button===1||ev.button===2){desPan={x:ev.clientX,y:ev.clientY,id:ev.pointerId};$('map').setPointerCapture(ev.pointerId);ev.preventDefault();return}
+  if(ev.button!==0) return;
+  ev.preventDefault();ev.stopPropagation();$('map').setPointerCapture(ev.pointerId);
+  meuTraco={id:ABA_ID.slice(0,24)+'-'+(++desSeq),cor:desCor,larg:desLarg,z:Z,pts:[desDoEvento(ev)],fimT:0,ultimo:Date.now(),px:[ev.clientX,ev.clientY],pid:ev.pointerId};
+  tracos.set(meuTraco.id,meuTraco);desEnviados=0;enviaTraco(false);desPede();
+},true);
+$('map').addEventListener('pointermove',ev=>{
+  if(desPan&&ev.pointerId===desPan.id){map.panBy([desPan.x-ev.clientX,desPan.y-ev.clientY],{animate:false});desPan.x=ev.clientX;desPan.y=ev.clientY;return}
+  const T=meuTraco;if(!T||ev.pointerId!==T.pid) return;
+  if(Math.hypot(ev.clientX-T.px[0],ev.clientY-T.px[1])<3) return;
+  T.px=[ev.clientX,ev.clientY];if(T.pts.length<3000)T.pts.push(desDoEvento(ev));T.ultimo=Date.now();desPede();
+  if(!desEnvioT)desEnvioT=setTimeout(()=>enviaTraco(false),80);
+},true);
+function desSolta(ev){
+  if(desPan&&ev.pointerId===desPan.id){desPan=null;return}
+  const T=meuTraco;if(!T||ev.pointerId!==T.pid) return;
+  T.fimT=Date.now();enviaTraco(true);meuTraco=null;desPede();
+}
+$('map').addEventListener('pointerup',desSolta,true);$('map').addEventListener('pointercancel',desSolta,true);
+$('map').addEventListener('contextmenu',ev=>{if(desenhoOn)ev.preventDefault()});
+/* ---- painel do pincel ---- */
+function desPainel(){
+  $('desCores').innerHTML=DES_CORES.map(c=>`<button class="des-cor${c===desCor?' on':''}" style="--c:${c}" data-cor="${c}" aria-label="cor ${c}" title="cor"></button>`).join('');
+  $('desLargs').innerHTML=DES_LARGS.map((l,k)=>`<button class="des-larg${l===desLarg?' on':''}" data-larg="${l}" title="${['fino','médio','grosso'][k]}" aria-label="traço ${['fino','médio','grosso'][k]}"><i style="width:${l+2}px;height:${l+2}px"></i></button>`).join('');
+  $('desCores').querySelectorAll('button').forEach(b=>b.onclick=()=>{desCor=b.dataset.cor;save('ff-des-cor',desCor);desPainel()});
+  $('desLargs').querySelectorAll('button').forEach(b=>b.onclick=()=>{desLarg=+b.dataset.larg;save('ff-des-larg',desLarg);desPainel()});
+}
+function setDesenho(v){
+  desenhoOn=v;$('btnDesenho').classList.toggle('ativo',v);$('btnDesenho').setAttribute('aria-pressed',String(v));
+  $('desPainel').hidden=!v;$('map').classList.toggle('modo-desenho',v);
+  if(v){if(editando)setEditando(false);if(mira)poeMira(null);desPainel();map.dragging.disable();map.boxZoom.disable();map.doubleClickZoom.disable()}
+  else{if(meuTraco){meuTraco.fimT=Date.now();enviaTraco(true);meuTraco=null}desPan=null;map.dragging.enable();map.boxZoom.enable();map.doubleClickZoom.enable()}
+}
+$('btnDesenho').onclick=()=>setDesenho(!desenhoOn);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&desenhoOn&&!e.target.closest('input,textarea'))setDesenho(false)});
+desTamanho();
+
+/* mira: clicar num sqm marca ele com um quadrado e duas linhas cruzando o mapa.
+   Clicar no mesmo sqm de novo (ou Esc) tira a mira. */
+map.createPane('mira').style.zIndex=455;map.getPane('mira').style.pointerEvents='none';
+const miraL=L.layerGroup().addTo(map);let mira=null;
+function poeMira(x,y){
+  miraL.clearLayers();mira=x==null?null:{x,y};if(!mira)return;
+  const cx=x-X0,cy=y-Y0,o={pane:'mira',interactive:false,color:'#2b2b2b',opacity:.8,weight:1};
+  L.polyline([[-cy-.5,0],[-cy-.5,W]],o).addTo(miraL);
+  L.polyline([[0,cx+.5],[-H,cx+.5]],o).addTo(miraL);
+  L.rectangle([[-cy-1,cx],[-cy,cx+1]],{...o,weight:2,opacity:.95,fill:false}).addTo(miraL);
+}
+map.on('click',e=>{if(editando||desenhoOn)return;const[x,y]=toXY(e);
+  if(x<X0||y<Y0||x>=X0+W||y>=Y0+H)return;poeMira(mira&&mira.x===x&&mira.y===y?null:x,y)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mira&&!e.target.closest('input,textarea'))poeMira(null)});
 map.on('mousemove',e=>{const[x,y]=toXY(e);$('coord').textContent=(x>=X0&&x<X0+W&&y>=Y0&&y<Y0+H)?`${x}, ${y}, ${Z} · andar ${fl(Z)}`:'fora do mapa'});
 
 /* ===== contorno: transforma um conjunto de quadrados num poligono ===== */
@@ -756,7 +926,7 @@ function update(full=true){
   $('busy').style.display='block';
   clearTimeout(timer);
   timer=setTimeout(()=>{
-    if(full){triangulate();if(aplicaMortes())triangulate();if(selB>=bichos.length)selB=-1}
+    if(full){triangulate();limpaMortosESumidos();if(selB>=bichos.length)selB=-1}
     desenhaEventos();
     draw();renderList();renderBichos();
     $('sN').textContent=N;$('sBest').textContent=N?bichos.length:'—';
@@ -1083,11 +1253,11 @@ function huntsDoBicho(b){
     if(n)cont.push([n,q.nome])}
   cont.sort((p,q)=>q[0]-p[0]);return [...new Set(cont.map(c=>c[1]))].slice(0,3);
 }
-/* ---- edicao: lapis liga, arrastar cria, clicar numa hunt renomeia/apaga ---- */
+/* ---- edicao: marcador liga, arrastar cria, clicar numa hunt renomeia/apaga ---- */
 function setEditando(v){
-  editando=v;$('btnLapis').classList.toggle('ativo',v);$('btnLapis').setAttribute('aria-pressed',String(v));
+  editando=v;$('btnMarcador').classList.toggle('ativo',v);$('btnMarcador').setAttribute('aria-pressed',String(v));
   $('editBanner').hidden=!v;huntsSvg.classList.toggle('editavel',v);$('map').classList.toggle('desenhando',v);
-  if(v){if(!huntsOn)setHuntsOn(true);map.dragging.disable();map.boxZoom.disable();map.doubleClickZoom.disable()}
+  if(v){if(desenhoOn)setDesenho(false);if(!huntsOn)setHuntsOn(true);map.dragging.disable();map.boxZoom.disable();map.doubleClickZoom.disable()}
   else{map.dragging.enable();map.boxZoom.enable();map.doubleClickZoom.enable();cancelaDesenho();fechaForm()}
 }
 let desenho=null;   /* {x0,y0,rect} enquanto arrasta */
@@ -1160,14 +1330,14 @@ $('huntApagar').onclick=async()=>{
   if(ONLINE&&sb){const {error}=await sb.rpc('apagar_hunt',{p_id:q.id});if(error){$('huntErro').textContent=error.message;return}}
   tiraHunt(q.id);fechaForm();
 };
-$('btnLapis').onclick=()=>setEditando(!editando);
+$('btnMarcador').onclick=()=>setEditando(!editando);
 $('btnOlho').onclick=()=>setHuntsOn(!huntsOn);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('huntForm').hidden){if(desenho)cancelaDesenho();else setEditando(false)}});
 setHuntsOn(huntsOn);window.__huntsOk=true;
 
 /* ===== cacada: endemoniados avistados e mortos (do AchaBixoLogger, pela ponte) ===== */
-let eventos=[],mortosRecentes=[];
-const EVENTO_JANELA_MS=6*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
+let eventos=[],mortosRecentes=[],sumidos=[];
+const EVENTO_JANELA_MS=24*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
 /* o jogo manda o nome em minusculas ("mummy"): mostra "Mummy", "Dragon Lord", "Lord of the Elements" */
 const nomeMonstro=n=>String(n||'').trim().split(/\s+/).map((w,i)=>i&&/^(of|the|a|an|and)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
 const fromEvento=w=>({id:w.id,tipo:w.tipo,criatura:+w.criatura,monstro:nomeMonstro(w.monstro),x:w.x,y:w.y,z:w.z,jogador:w.jogador,papel:w.papel,loot:w.loot||'',t:Date.parse(w.quando)});
@@ -1193,44 +1363,76 @@ function novoEvento(w){
 }
 /* Um bicho que morreu nao existe mais: as leituras que apontavam para ele (lancadas antes
    da morte) saem da conta. As lancadas depois continuam: se havia outro endemoniado perto,
-   ele aparece de novo com elas. Retorna true se tirou alguma leitura. */
-/* bicho cuja area possivel passa a ate 10 quadrados de (x,y); -1 se nenhum */
+   ele aparece de novo com elas. */
+const RAIO_MORTE=30;   /* bicho cuja area possivel passa a ate 30 quadrados de onde ele morreu */
+function distArea(x,y,B){
+  const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;if(!cs)return 1e9;
+  if(distMinBB(x,y,bb)>RAIO_MORTE) return distMinBB(x,y,bb);
+  let d=1e9;for(const i of cs){const k=Math.max(Math.abs(celX(i)-x),Math.abs(celY(i)-y));if(k<d){d=k;if(!d)break}}
+  return d;
+}
+/* Bicho que sumiu: o exiva aponta para o endemoniado mais perto de quem lancou. Se um exiva
+   MAIS NOVO que todas as leituras do bicho diz "far"/"very far"/"to the" e a zona de exclusao
+   dele cobre a area inteira do bicho, ali nao tem mais bicho (morreu pela mao de outro ou
+   sumiu). As leituras dele de antes desse exiva saem da conta. */
+const SUMIU_FOLGA=30000;
+function exivaQueApaga(B){
+  const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;if(!cs||!Number.isFinite(B.t))return null;
+  let achou=null;
+  reads.forEach((r,i)=>{
+    if(!r.p||B.membros&&B.membros.has(i)||!(r.t>B.t+SUMIU_FOLGA)) return;
+    const rr=raioExclusao(r.p);if(rr<0||distMaxBB(r.x,r.y,bb)>rr) return;   /* zona nao cobre a area toda */
+    if(!achou||r.t<achou.t) achou=r;
+  });
+  return achou;
+}
+/* bicho cuja area possivel passa a ate 10 quadrados de (x,y); -1 se nenhum (para o 👁) */
 function bichoPerto(x,y){
   let alvo=-1,melhor=11;
-  bichos.forEach((B,n)=>{const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;if(!cs||distMinBB(x,y,bb)>10)return;
-    let d=1e9;for(const i of cs){const k=Math.max(Math.abs(celX(i)-x),Math.abs(celY(i)-y));if(k<d){d=k;if(!d)break}}
-    if(d<melhor){melhor=d;alvo=n}});
+  bichos.forEach((B,n)=>{const bb=B.bbPossivel||B.bb;if(!bb||distMinBB(x,y,bb)>10)return;const d=distArea(x,y,B);if(d<melhor){melhor=d;alvo=n}});
   return alvo;
 }
-function aplicaMortes(){
-  mortosRecentes=[];
-  if(demoOn||!eventos.length||!bichos.length) return false;
+function limpaMortosESumidos(){
+  mortosRecentes=[];sumidos=[];
+  if(demoOn) return false;
   const lim=Math.max(JANELA>0?Date.now()-JANELA*60000:-Infinity,corte);
   /* uma morte por criatura (varios amigos podem reportar a mesma) */
   const porCriatura=new Map();
   for(const e of eventos){if(e.tipo==='avistado'||e.t<lim)continue;const q=porCriatura.get(e.criatura);
-    if(!q)porCriatura.set(e.criatura,{...e,quem:[e]});else q.quem.push(e)}
-  const tirar=new Set();
-  for(const m of porCriatura.values()){
-    const alvo=bichoPerto(m.x,m.y);
-    m.bicho=alvo;mortosRecentes.push(m);
-    if(alvo<0) continue;
-    for(const i of bichos[alvo].reads){const r=reads[i];if(!(r.t>m.t+30000))tirar.add(r.id)}
+    if(!q)porCriatura.set(e.criatura,{...e,quem:[e],bicho:-1});else q.quem.push(e)}
+  const mortes=[...porCriatura.values()];mortosRecentes=mortes;
+  let mexeu=false;
+  /* repete: tirar leituras pode juntar as que sobraram num bicho novo no mesmo lugar */
+  for(let passo=0;passo<4&&bichos.length;passo++){
+    const tirar=new Set();
+    for(const m of mortes) bichos.forEach((B,n)=>{
+      if(distArea(m.x,m.y,B)>RAIO_MORTE) return;
+      let tirou=false;for(const i of B.reads){const r=reads[i];if(!(r.t>m.t+30000)){tirar.add(r.id);tirou=true}}
+      if(tirou){m.tirou=true;if(m.bicho<0&&!passo)m.bicho=n}
+    });
+    bichos.forEach(B=>{
+      if(B.reads.some(i=>tirar.has(reads[i].id))) return;
+      const r=exivaQueApaga(B);if(!r) return;
+      for(const i of B.reads) if(reads[i].t<r.t) tirar.add(reads[i].id);
+      if(!sumidos.some(u=>Math.max(Math.abs(u.x-B.x),Math.abs(u.y-B.y))<=RAIO_MORTE)) sumidos.push({x:B.x,y:B.y,diff:B.diff,quem:r.who,t:r.t});
+    });
+    if(!tirar.size) break;
+    reads=reads.filter(r=>!tirar.has(r.id));mexeu=true;
+    triangulate();
   }
-  if(!tirar.size) return false;
-  reads=reads.filter(r=>!tirar.has(r.id));
-  mortosRecentes.forEach(m=>m.tirou=true);
-  return true;
+  return mexeu;
 }
 const evLayer=L.layerGroup().addTo(map);
 /* quem abateu (todos do grupo que participaram) e o loot (de quem levou, se o script dele leu) */
 function abatidoPor(q){const n=[...new Set(q.quem.filter(e=>e.tipo==='abate').map(e=>e.jogador))];return n.length?n.join(', '):'ninguém do grupo'}
 function lootDe(q){const l=q.quem.find(e=>e.tipo==='abate'&&e.papel==='loot');
   if(!l) return q.quem.some(e=>e.tipo==='abate')?'ficou com alguém de fora do grupo':'';
-  return l.loot?(l.loot.toLowerCase()==='nothing'?'nada':l.loot):'não informado'}
+  /* o Taleon manda os itens como "{48984 stone devourer soul core}": tira o codigo e as chaves */
+  const t=String(l.loot||'').replace(/\{\s*\d+\s+([^}]*)\}/g,'$1').replace(/[{}]/g,'').trim();
+  return t?(/^nothing\.?$/i.test(t)?'nada':t):'não informado'}
 function nomesDe(q){const l=lootDe(q);return `abatido por: ${abatidoPor(q)}${l?' · loot: '+l:''}`}
 function desenhaEventos(){
-  evLayer.clearLayers();
+  evLayer.clearLayers();if(window.__recOk)renderRecentes();
   const agora=Date.now(),vivos=new Map(),mortos=new Map();
   for(const e of eventos){
     if(e.t<corte) continue;
@@ -1246,11 +1448,42 @@ function desenhaEventos(){
   for(const q of mortos.values()){
     L.marker(ll(q.x,q.y),{pane:'pts',icon:L.divIcon({className:'',html:`<div class="ev-wrap"><div class="ev-nome morto">${esc(q.monstro)}</div><div class="ev-mk morto">☠</div></div>`,iconSize:[26,26],iconAnchor:[13,13]}),opacity:q.z===Z?1:.5})
       .bindTooltip(`<b>${esc(q.monstro)} endemoniado morreu</b><small>${esc(nomesDe(q))}</small><small>${ago(q.t)} · ${q.x}, ${q.y} · andar ${fl(q.z)}</small>`,{direction:'top',offset:[0,-12],className:'nome'}).addTo(evLayer)}
-  /* painel: mortes recentes */
-  const ms=[...mortos.values()].sort((a,b)=>b.t-a.t).slice(0,6);
-  $('mortes').innerHTML=ms.length?`<p class="hint" style="margin-top:10px"><b>☠ Mortes recentes</b>${ms.map(q=>`<br>${esc(q.monstro)} ${ago(q.t)} (${esc(nomesDe(q))})`).join('')}${mortosRecentes.some(m=>m.tirou)?'<br>As leituras de antes da morte saíram da conta.':''}</p>`:'';
+  /* painel: so o aviso de area que sumiu (as mortes ficam no carrossel do header) */
+  $('mortes').innerHTML='';
+  if(sumidos.length) $('mortes').innerHTML+=`<p class="hint" style="margin-top:6px"><b>💨 ${sumidos.length>1?sumidos.length+' áreas sumiram':'Uma área sumiu'}</b>${sumidos.map(u=>`<br>perto de ${u.x}, ${u.y}: ${esc(u.quem||'alguém')} exivou ${ago(u.t)} e ele não está mais lá`).join('')}</p>`;
 }
 setInterval(desenhaEventos,60000);window.__evOk=true;
+/* ---- carrossel do header: os avisos (👁 e ☠) das ultimas 24 h, do mais novo para o mais velho ---- */
+const RECENTES_MS=24*3600e3;
+function irParaEvento(e){if(e.z!==Z)setFloor(e.z);const z=Math.max(map.getZoom(),2);map.setView(centroVisivel(ll(e.x,e.y),z),z)}
+let recHtml='',recItens=[];
+function renderRecentes(){
+  const agora=Date.now(),itens=[],mortos=new Map();
+  for(const e of eventos){if(agora-e.t>RECENTES_MS||e.tipo==='avistado')continue;const q=mortos.get(e.criatura);if(!q)mortos.set(e.criatura,{...e,quem:[e]});else{q.quem.push(e);if(e.t<q.t){q.t=e.t}}}
+  const vistos=new Map();
+  for(const e of eventos){if(agora-e.t>RECENTES_MS||e.tipo!=='avistado')continue;if(!vistos.has(e.criatura)||vistos.get(e.criatura).t>e.t)vistos.set(e.criatura,e)}
+  for(const e of vistos.values()) itens.push({tipo:'visto',e,t:e.t});
+  for(const q of mortos.values()) itens.push({tipo:'morto',e:q,t:q.t});
+  itens.sort((a,b)=>b.t-a.t);
+  const html=itens.map((it,k)=>{const e=it.e;
+    if(it.tipo==='visto'){const perto=pertoDe(e.x,e.y);
+      return `<button class="rec-card" data-k="${k}" style="--c:#ff00e6" title="${esc(e.jogador)} achou um ${esc(e.monstro)} endemoniado"><span class="ic">👁</span><span><b class="tt">Endemoniado achado<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Por: <b>${esc(e.jogador)}</b>${perto?' · '+esc(perto):''} · andar ${fl(e.z)}</small></span></button>`}
+    const l=lootDe(e);
+    return `<button class="rec-card" data-k="${k}" style="--c:#e8b923" title="${esc(e.monstro)} · abatido por ${esc(abatidoPor(e))}${l?' · loot: '+esc(l):''}"><span class="ic">☠</span><span><b class="tt">Endemoniado morto<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Abatido por: <b>${esc(abatidoPor(e))}</b></small>${l?`<small>Loot: ${esc(l)}</small>`:''}</span></button>`}).join('')
+    ||'<span class="rec-vazio">Nenhum endemoniado achado ou morto nas últimas 24 h</span>';
+  recItens=itens;
+  if(html!==recHtml){const tr=$('recTrilho'),sl=tr.scrollLeft;recHtml=html;tr.innerHTML=html;tr.scrollLeft=sl;
+    tr.querySelectorAll('.rec-card').forEach(b=>b.onclick=()=>irParaEvento(recItens[+b.dataset.k].e))}
+  setasRecentes();
+}
+function setasRecentes(){const tr=$('recTrilho'),max=tr.scrollWidth-tr.clientWidth;
+  $('recEsq').hidden=$('recDir').hidden=max<=2;$('recEsq').disabled=tr.scrollLeft<=2;$('recDir').disabled=tr.scrollLeft>=max-2;
+  tr.classList.toggle('mais-esq',max>2&&tr.scrollLeft>2);tr.classList.toggle('mais-dir',max>2&&tr.scrollLeft<max-2)}
+$('recEsq').onclick=()=>$('recTrilho').scrollBy({left:-244,behavior:'smooth'});
+$('recDir').onclick=()=>$('recTrilho').scrollBy({left:244,behavior:'smooth'});
+$('recTrilho').addEventListener('scroll',setasRecentes,{passive:true});
+$('recTrilho').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('recTrilho').scrollLeft+=e.deltaY}},{passive:false});
+window.addEventListener('resize',setasRecentes);window.__recOk=true;renderRecentes();
 /* ---- avisos (banner que desce do topo), um de cada vez, com pelo menos 3 s entre eles ---- */
 const filaAvisos=[];let avisoAte=0,avisoRodando=false;
 function avisar(icone,titulo,sub,cor,ev){filaAvisos.push({icone,titulo,sub,cor,ev});if(!avisoRodando)proximoAviso()}
@@ -1261,7 +1494,7 @@ function proximoAviso(){
     avisoAte=Date.now()+3000;
     const el=document.createElement('div');el.className='aviso';el.style.setProperty('--c',a.cor);el.setAttribute('role','status');
     el.innerHTML=`<span class="ic">${a.icone}</span><span>${a.titulo}<small>${a.sub}</small></span>`;
-    el.onclick=()=>{if(a.ev){if(a.ev.z!==Z)setFloor(a.ev.z);const z=Math.max(map.getZoom(),2);map.setView(centroVisivel(ll(a.ev.x,a.ev.y),z),z)}el.classList.remove('on');setTimeout(()=>el.remove(),400)};
+    el.onclick=()=>{if(a.ev)irParaEvento(a.ev);el.classList.remove('on');setTimeout(()=>el.remove(),400)};
     $('avisos').appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
     const dura=filaAvisos.length?3000:5500;   /* se tem mais na fila, troca depois dos 3 s minimos */
     setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.remove(),400);proximoAviso()},dura);
