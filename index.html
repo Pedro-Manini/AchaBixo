@@ -133,9 +133,11 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 </header>
 
 <style>
-main{display:grid;grid-template-columns:320px minmax(0,1fr) 380px;height:calc(100vh - 92px);min-height:560px}
-main.sem-social{grid-template-columns:0 minmax(0,1fr) 380px}
+main{--esq:320px;--dir:380px;display:grid;grid-template-columns:var(--esq) minmax(0,1fr) var(--dir);height:calc(100vh - 92px);min-height:560px}
+main.sem-social{--esq:0px}
 main.sem-social #social{visibility:hidden;border:0;padding:0}
+main.sem-direita{--dir:0px}
+main.sem-direita #painel{visibility:hidden;border:0;padding:0}
 /* ---- social hub (esquerda) ---- */
 #social{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;padding:16px;overflow:hidden}
 #social h2{font-size:17px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
@@ -164,7 +166,19 @@ main.sem-social #social{visibility:hidden;border:0;padding:0}
 .chat-envio button{flex:none}
 #chatErro{margin:4px 0 0;min-height:1.2em}
 #socialBtn{position:absolute;z-index:600;left:0;top:50%;transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:0 8px 8px 0;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
-#socialBtn:hover{background:#000}
+#socialBtn:hover,#direitaBtn:hover{background:#000}
+#direitaBtn{position:absolute;z-index:600;right:0;top:50%;transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:8px 0 0 8px;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
+/* camera seguindo um jogador */
+#seguindo{position:absolute;z-index:615;left:50%;bottom:40px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#15181d;color:#fff;border:2px solid var(--c,#e3a01f);border-radius:99px;padding:4px 6px 4px 14px;font-size:14px;box-shadow:0 2px 10px #0008;white-space:nowrap}
+#seguindo[hidden]{display:none}
+#seguindo b{color:var(--c,#e3a01f)}
+#seguindo small{opacity:.7;font-size:12px}
+#seguindo button{min-height:30px;padding:0 12px;border-radius:99px;background:#fff;color:#15181d;font-size:13px}
+#online li button.seguindo{border-color:var(--c);box-shadow:inset 4px 0 0 var(--c)}
+#huntForm label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;font-size:14px}
+#huntForm select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
+#toast{position:absolute;z-index:630;left:50%;top:52px;transform:translateX(-50%);background:#15181d;color:#fff;border-radius:8px;padding:6px 14px;font-size:14px;box-shadow:0 2px 10px #0008;pointer-events:none;transition:opacity .3s}
+#toast[hidden]{display:none}
 #map{background:#0b0d10;position:relative}
 .px{image-rendering:pixelated;image-rendering:crisp-edges}
 #coord{position:absolute;z-index:500;left:10px;bottom:10px;background:rgba(0,0,0,.72);color:#fff;padding:4px 10px;border-radius:6px;font-size:13px;pointer-events:none}
@@ -200,7 +214,7 @@ details summary{cursor:pointer;font-weight:700}
 .rules{display:grid;grid-template-columns:1fr 90px;gap:6px 10px;align-items:center;margin-top:10px;font-size:14px}
 .note{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:860px){main,main.sem-social{grid-template-columns:1fr;height:auto}#map{height:62vh}aside{border-left:0;border-top:1px solid var(--line)}
-  #social{order:3;border-right:0;border-top:1px solid var(--line);height:80vh}main.sem-social #social{visibility:visible;padding:16px}#socialBtn{display:none}}
+  #social{order:3;border-right:0;border-top:1px solid var(--line);height:80vh}main.sem-social #social{visibility:visible;padding:16px}#socialBtn,#direitaBtn{display:none}}
 </style>
 <main id="main">
   <aside id="social" aria-label="Social">
@@ -221,9 +235,12 @@ details summary{cursor:pointer;font-weight:700}
     </section>
   </aside>
   <div id="map"><div id="editBanner" hidden>Editando hunts: arraste no mapa para criar um quadrado · clique numa hunt para renomear ou apagar · Esc para sair</div>
-    <form id="huntForm" hidden autocomplete="off"><b id="huntTitulo">Nova hunt</b><small id="huntInfo"></small><input id="huntNome" maxlength="40" placeholder="nome da hunt" aria-label="nome da hunt"><p id="huntErro" class="hint"></p><div class="row"><button id="huntSalvar">Salvar</button><button type="button" id="huntApagar" class="perigo" hidden>Apagar</button><button type="button" id="huntCancelar" class="ghost">Cancelar</button></div></form>
+    <form id="huntForm" hidden autocomplete="off"><b id="huntTitulo">Nova hunt</b><small id="huntInfo"></small><input id="huntNome" maxlength="40" placeholder="nome da hunt" aria-label="nome da hunt"><label>Andar <select id="huntAndar" aria-label="andar da hunt"></select></label><p id="huntErro" class="hint"></p><div class="row"><button id="huntSalvar">Salvar</button><button type="button" id="huntApagar" class="perigo" hidden>Apagar</button><button type="button" id="huntCancelar" class="ghost">Cancelar</button></div></form>
+    <button id="direitaBtn" title="Mostrar/esconder o painel de bichos e leituras" aria-label="Mostrar ou esconder o painel da direita">›</button>
+    <div id="seguindo" hidden role="status"><span>📷 Seguindo <b id="seguindoNome"></b> <small>· arraste o mapa ou aperte Esc para parar</small></span><button type="button" id="pararSeguir">Parar</button></div>
+    <div id="toast" hidden></div>
     <button id="socialBtn" title="Mostrar/esconder o painel social" aria-label="Mostrar ou esconder o painel social">‹</button><div id="coord">passe o mouse no mapa</div><div id="busy">calculando…</div><div id="floor"><button id="fUp" aria-label="subir andar" title="Subir andar (PageUp)">+</button><b id="fZ">0</b><small>andar</small><button id="fDn" aria-label="descer andar" title="Descer andar (PageDown)">−</button></div></div>
-  <aside>
+  <aside id="painel">
     <section>
       <h2>Bichos encontrados</h2>
       <p class="hint" style="margin:0">Cada bicho aparece no mapa como uma forma com a sua cor, a mesma em todos os andares. A forma é a área onde as leituras dele se cruzam. Borda tracejada = área ainda grande, faltam leituras. Contorno pontilhado = o bicho ainda pode estar ali, mas é menos provável. Clique num bicho para destacar só ele.</p>
@@ -479,8 +496,8 @@ function atualizaBicho(B){
 }
 /* corta do bicho os quadrados que nao passam no teste; se nao sobrar nada, nao corta */
 function cortar(B,manter){
-  const novo=[];for(const i of B.cells){if(manter(celX(i),celY(i)))novo.push(i)}
-  if(!novo.length) return false;
+  const novo=[];let anda=!walk;for(const i of B.cells){if(manter(celX(i),celY(i))){novo.push(i);if(!anda&&walk[i])anda=true}}
+  if(!novo.length||!anda) return false;   /* nao deixa sobrar so mar/vazio */
   if(novo.length!==B.cells.length){B.cells=novo;atualizaBicho(B);B.refinado=true}
   return true;
 }
@@ -728,7 +745,7 @@ function criaAvatar(p){
   av.parado.onerror=()=>el.classList.add('sem-outfit');
   av.andando.onload=()=>el.classList.remove('sem-anim');
   av.andando.onerror=()=>el.classList.add('sem-anim');
-  m._av=av;m._x=p.x;m._y=p.y;m._z=p.z;m._dirMov=null;
+  m._av=av;m._x=p.x;m._y=p.y;m._z=p.z;m._dirMov=null;m._nome=p.nome;
   return m;
 }
 function atualizaAvatar(m,p){
@@ -756,11 +773,11 @@ function deslizar(m,p){
   if(!dist&&!pulou) return;
   cancelAnimationFrame(m._raf);clearTimeout(m._parar);
   const para=ll(p.x,p.y);
-  if(pulou||dist>40||document.hidden){m.setLatLng(para);m._dirMov=null;m._av.el.classList.remove('anda');return}
+  if(pulou||dist>40||document.hidden){m.setLatLng(para);m._dirMov=null;m._av.el.classList.remove('anda');cameraSegue(m._nome,para);return}
   m._dirMov=Math.abs(dx)>=Math.abs(dy)?(dx>0?2:4):(dy>0?3:1);
   m._av.el.classList.add('anda');
   const de=m.getLatLng(),t0=performance.now();
-  const passo=t=>{const k=Math.min(1,(t-t0)/DESLIZE_MS);m.setLatLng([de.lat+(para[0]-de.lat)*k,de.lng+(para[1]-de.lng)*k]);
+  const passo=t=>{const k=Math.min(1,(t-t0)/DESLIZE_MS),pos=[de.lat+(para[0]-de.lat)*k,de.lng+(para[1]-de.lng)*k];m.setLatLng(pos);cameraSegue(m._nome,pos);
     if(k<1){m._raf=requestAnimationFrame(passo);return}
     /* chegou: se nao vier posicao nova logo, para de andar e vira para onde o jogo diz */
     m._parar=setTimeout(()=>{m._av.el.classList.remove('anda');m._dirMov=null;if(m._p)atualizaAvatar(m,m._p)},400)};
@@ -777,6 +794,9 @@ function renderPlayers(){
     vistos.add(p.nome);
   }
   for(const [k,m] of jogMk) if(!vistos.has(k)){cancelAnimationFrame(m._raf);clearTimeout(m._parar);jogL.removeLayer(m);jogMk.delete(k)}
+  if(seguindo){const p=lista.find(q=>q.nome===seguindo);
+    if(!p||!vistos.has(seguindo)){const n=seguindo;pararSeguir();toast(`${n} saiu do mapa: parei de seguir`)}
+    else if(p.z!==Z) setTimeout(()=>{if(seguindo===p.nome&&p.z!==Z)setFloor(p.z)},0);}
   pill();renderOnline();
 }
 /* ===== social: jogadores online ===== */
@@ -791,7 +811,7 @@ function renderOnline(){
     const img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
     const onde=temPos?`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(p.z)} · ${p.x}, ${p.y}`:'sem posição (script do ZeroBot desligado?)';
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
-    return `<li><button data-nome="${esc(p.nome)}" ${temPos?'':'disabled'} title="${temPos?'Mostrar no mapa':''}" style="--c:${corDe(p.nome)}"><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="on-t"><b class="cor-nome">${esc(p.nome)}</b>${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>${onde}</small></span></button></li>`;
+    return `<li><button data-nome="${esc(p.nome)}" class="${seguindo===p.nome?'seguindo':''}" ${temPos?'':'disabled'} title="${temPos?(seguindo===p.nome?'Parar de seguir':'Seguir no mapa (a câmera anda junto)'):''}" style="--c:${corDe(p.nome)}"><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="on-t"><b class="cor-nome">${esc(p.nome)}</b>${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>${onde}</small></span></button></li>`;
   }).join('');
   if(!lista.length) h=`<p class="hint" style="margin:0">${ONLINE||demoOn?'Ninguém com a ponte aberta agora.':'Os jogadores aparecem aqui no site online.'}</p>`;
   if(h!==onlineHtml){onlineHtml=h;$('online').innerHTML=h}
@@ -800,11 +820,29 @@ function renderOnline(){
 }
 $('online').addEventListener('click',e=>{
   const bt=e.target.closest('button[data-nome]');if(!bt)return;
-  const nome=bt.dataset.nome,p=(demoOn?jogDemo:[...jog.values()]).find(q=>q.nome===nome);if(!p||p.x==null)return;
-  if(p.z!==Z) setFloor(p.z);
-  map.setView(ll(p.x,p.y),Math.max(map.getZoom(),2));
-  const m=jogMk.get(nome);if(m)setTimeout(()=>m.openTooltip(),350);
+  const nome=bt.dataset.nome;
+  if(seguindo===nome){pararSeguir();return}   /* clicar de novo no mesmo card para de seguir */
+  seguir(nome);
 });
+/* ===== camera presa num jogador: o mapa anda junto com ele (e troca de andar com ele).
+   Para parar: arrastar o mapa, Esc, o botao "Parar" ou clicar de novo no card. ===== */
+let seguindo=null;
+function jogadorAtual(nome){return (demoOn?jogDemo:[...jog.values()]).find(q=>q.nome===nome)}
+function seguir(nome){
+  const p=jogadorAtual(nome);if(!p||p.x==null)return;
+  seguindo=nome;$('seguindoNome').textContent=nome;$('seguindo').style.setProperty('--c',corDe(nome));$('seguindo').hidden=false;
+  if(p.z!==Z) setFloor(p.z);
+  const m=jogMk.get(nome);
+  map.setView(m?m.getLatLng():ll(p.x,p.y),Math.max(map.getZoom(),2),{animate:true});
+  onlineHtml='';renderOnline();
+}
+function pararSeguir(){if(!seguindo)return;seguindo=null;$('seguindo').hidden=true;onlineHtml='';renderOnline()}
+$('pararSeguir').onclick=e=>{e.stopPropagation();pararSeguir()};
+L.DomEvent.disableClickPropagation($('seguindo'));
+map.on('dragstart',pararSeguir);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&seguindo&&!editando)pararSeguir()});
+/* chamado a cada passo do deslize do avatar */
+function cameraSegue(nome,latlng){if(seguindo===nome)map.panTo(latlng,{animate:false})}
 /* ===== social: chat com todos ===== */
 let msgs=[],chatHtml='';
 const diaDe=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
@@ -854,6 +892,13 @@ function social(aberto){$('main').classList.toggle('sem-social',!aberto);$('soci
 $('socialBtn').onclick=e=>{e.stopPropagation();social($('main').classList.contains('sem-social'))};
 L.DomEvent.disableClickPropagation($('socialBtn'));
 social(load('ff-social',true));
+/* painel da direita retratil, igual ao social */
+function direita(aberto){$('main').classList.toggle('sem-direita',!aberto);$('direitaBtn').textContent=aberto?'›':'‹';save('ff-direita',aberto);setTimeout(()=>map.invalidateSize(),50)}
+$('direitaBtn').onclick=e=>{e.stopPropagation();direita($('main').classList.contains('sem-direita'))};
+L.DomEvent.disableClickPropagation($('direitaBtn'));
+direita(load('ff-direita',true));
+let toastT=null;
+function toast(txt){const t=$('toast');t.textContent=txt;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3000)}
 renderChat();
 /* pilula do topo: conexao do site + quantas pontes estao abertas agora */
 function pill(){
@@ -897,8 +942,8 @@ async function carregaHunts(){
 }
 function poeHunt(h){const i=hunts.findIndex(q=>q.id===h.id);if(i>=0)hunts[i]=h;else hunts.push(h);renderHunts();renderBichos()}
 function tiraHunt(id){hunts=hunts.filter(q=>q.id!==id);if(huntSel&&huntSel.id===id)fechaForm();renderHunts();renderBichos()}
-/* andares: as hunts da superficie (andar 0 e acima) aparecem nos andares de cima, as do subsolo nos de baixo */
-const mesmaCamada=z=>(z<=7)===(Z<=7);
+/* cada hunt aparece so no andar dela (da para mudar o andar ao editar) */
+const mesmaCamada=z=>z===Z;
 /* nome em 1 ou 2 linhas, do tamanho que cabe no quadrado (em quadrados do mapa) */
 function linhasDe(nome){const n=nome.trim();if(n.length<=11||!n.includes(' '))return [n];let melhor=null;
   for(let i=0;i<n.length;i++)if(n[i]===' '){const a=n.slice(0,i),b=n.slice(i+1),d=Math.max(a.length,b.length);if(!melhor||d<melhor[0])melhor=[d,a,b]}return [melhor[1],melhor[2]]}
@@ -939,31 +984,42 @@ let desenho=null;   /* {x0,y0,rect} enquanto arrasta */
 function cancelaDesenho(){if(desenho&&desenho.rect)map.removeLayer(desenho.rect);desenho=null}
 const xyLim=e=>{const[x,y]=toXY(e);return [Math.max(X0,Math.min(X0+W-1,x)),Math.max(Y0,Math.min(Y0+H-1,y))]};
 const llRect=(x1,y1,x2,y2)=>[[-(Math.max(y1,y2)+1-Y0),Math.min(x1,x2)-X0],[-(Math.min(y1,y2)-Y0),Math.max(x1,x2)+1-X0]];
+/* No modo edicao: arrastar desenha um quadrado novo (mesmo comecando em cima de uma hunt);
+   clicar sem arrastar numa hunt abre a edicao dela. */
 map.on('mousedown',e=>{
   if(!editando||e.originalEvent.button!==0) return;
-  if(e.originalEvent.target.closest&&e.originalEvent.target.closest('.h-box,#huntForm')) return;
+  const alvo=e.originalEvent.target;
+  if(alvo.closest&&alvo.closest('#huntForm,#editBanner,#seguindo,button')) return;
   e.originalEvent.preventDefault();
   fechaForm();const[x,y]=xyLim(e);
-  desenho={x0:x,y0:y,x1:x,y1:y,rect:L.rectangle(llRect(x,y,x,y),{pane:'hunts',color:'#fff',weight:2,dashArray:'6 4',fillColor:'#e3a01f',fillOpacity:.2,interactive:false}).addTo(map)};
+  const box=alvo.closest&&alvo.closest('.h-box');
+  desenho={x0:x,y0:y,x1:x,y1:y,px:e.containerPoint,arrastou:false,rect:null,hunt:box?hunts.find(h=>String(h.id)===box.dataset.id):null};
 });
-map.on('mousemove',e=>{if(!desenho)return;const[x,y]=xyLim(e);desenho.x1=x;desenho.y1=y;desenho.rect.setBounds(llRect(desenho.x0,desenho.y0,x,y))});
-map.on('mouseup',e=>{
-  if(!desenho) return;const d=desenho;
+map.on('mousemove',e=>{
+  if(!desenho||desenho.fim)return;const[x,y]=xyLim(e);desenho.x1=x;desenho.y1=y;
+  if(!desenho.arrastou&&e.containerPoint.distanceTo(desenho.px)<5) return;
+  desenho.arrastou=true;
+  if(!desenho.rect) desenho.rect=L.rectangle(llRect(desenho.x0,desenho.y0,x,y),{pane:'hunts',color:'#fff',weight:2,dashArray:'6 4',fillColor:'#e3a01f',fillOpacity:.2,interactive:false}).addTo(map);
+  else desenho.rect.setBounds(llRect(desenho.x0,desenho.y0,x,y));
+});
+function terminaDesenho(pt){
+  if(!desenho||desenho.fim) return;const d=desenho;d.fim=true;
+  if(!d.arrastou){desenho=null;if(d.hunt)abreForm(d.hunt,pt);return}
   const x1=Math.min(d.x0,d.x1),x2=Math.max(d.x0,d.x1),y1=Math.min(d.y0,d.y1),y2=Math.max(d.y0,d.y1);
-  if(x2-x1<3||y2-y1<3){cancelaDesenho();return}
-  abreForm({id:null,nome:'',x1,y1,x2,y2,z:Z},e.containerPoint);
-});
-huntsSvg.addEventListener('mousedown',ev=>{
-  const r=ev.target.closest('.h-box');if(!r||!editando)return;ev.stopPropagation();ev.preventDefault();
-  const q=hunts.find(h=>String(h.id)===r.dataset.id);if(!q)return;
-  const rc=$('map').getBoundingClientRect();abreForm(q,L.point(ev.clientX-rc.left,ev.clientY-rc.top));
-});
+  if(x2-x1<3||y2-y1<3){cancelaDesenho();toast('Quadrado pequeno demais: arraste mais');return}
+  abreForm({id:null,nome:'',x1,y1,x2,y2,z:Z},pt);
+}
+map.on('mouseup',e=>terminaDesenho(e.containerPoint));
+/* soltou o mouse fora do mapa (em cima de um painel): termina do mesmo jeito */
+document.addEventListener('mouseup',e=>{if(!desenho||desenho.fim)return;const rc=$('map').getBoundingClientRect();
+  terminaDesenho(L.point(Math.max(0,Math.min(rc.width,e.clientX-rc.left)),Math.max(0,Math.min(rc.height,e.clientY-rc.top))))});
 let confirmaApagar=0;
 function abreForm(q,pt){
   huntSel=q;confirmaApagar=0;const f=$('huntForm');
   $('huntTitulo').textContent=q.id==null?'Nova hunt':'Editar hunt';
-  $('huntInfo').textContent=`${q.x1}, ${q.y1} até ${q.x2}, ${q.y2} · ${q.z<=7?'superfície':'subsolo'}${q.autor?' · criada por '+q.autor:''}`;
+  $('huntInfo').textContent=`${q.x1}, ${q.y1} até ${q.x2}, ${q.y2}${q.autor?' · criada por '+q.autor:''}`;
   $('huntNome').value=q.nome||'';$('huntErro').textContent='';
+  $('huntAndar').innerHTML=Array.from({length:16},(_,z)=>`<option value="${z}" ${z===q.z?'selected':''}>${fl(z)}${z===7?' (térreo)':''}</option>`).join('');
   $('huntApagar').hidden=q.id==null;$('huntApagar').textContent='Apagar';
   f.hidden=false;const mw=$('map').clientWidth,mh=$('map').clientHeight;
   f.style.left=Math.max(8,Math.min(mw-f.offsetWidth-8,pt.x+12))+'px';f.style.top=Math.max(8,Math.min(mh-f.offsetHeight-8,pt.y+12))+'px';
@@ -977,15 +1033,16 @@ $('huntForm').addEventListener('submit',async e=>{
   e.preventDefault();const q=huntSel;if(!q)return;
   const nome=$('huntNome').value.trim().replace(/\s+/g,' ');
   if(!nome){$('huntErro').textContent='Dê um nome para a hunt.';return}
-  const autor=load('ff-nick','')||null;
+  const autor=load('ff-nick','')||null,z=+$('huntAndar').value;
   if(ONLINE&&sb){
     $('huntSalvar').disabled=true;
-    const {data,error}=await sb.rpc('salvar_hunt',{p_id:q.id,p_nome:nome,p_x1:q.x1,p_y1:q.y1,p_x2:q.x2,p_y2:q.y2,p_z:q.z,p_autor:autor});
+    const {data,error}=await sb.rpc('salvar_hunt',{p_id:q.id,p_nome:nome,p_x1:q.x1,p_y1:q.y1,p_x2:q.x2,p_y2:q.y2,p_z:z,p_autor:autor});
     $('huntSalvar').disabled=false;
     if(error){$('huntErro').textContent=/salvar_hunt/.test(error.message)?'As hunts precisam do SQL novo no Supabase.':error.message;return}
-    poeHunt({...q,id:data,nome,autor:q.autor||autor||''});
-  }else poeHunt({...q,id:q.id??-(Date.now()),nome,autor:q.autor||autor||''});
+    poeHunt({...q,id:data,nome,z,autor:q.autor||autor||''});
+  }else poeHunt({...q,id:q.id??-(Date.now()),nome,z,autor:q.autor||autor||''});
   fechaForm();
+  if(z!==Z) toast(`"${nome}" foi para o andar ${fl(z)}`);
 });
 $('huntApagar').onclick=async()=>{
   const q=huntSel;if(!q||q.id==null)return;
@@ -995,7 +1052,7 @@ $('huntApagar').onclick=async()=>{
 };
 $('btnLapis').onclick=()=>setEditando(!editando);
 $('btnOlho').onclick=()=>setHuntsOn(!huntsOn);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('huntForm').hidden)setEditando(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('huntForm').hidden){if(desenho)cancelaDesenho();else setEditando(false)}});
 setHuntsOn(huntsOn);window.__huntsOk=true;
 
 /* walkable mask */
