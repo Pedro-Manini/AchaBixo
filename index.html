@@ -92,6 +92,33 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .limpar{background:transparent;color:#fff;border:1px solid #fff9;min-height:36px;font-size:14px;white-space:nowrap}
 .limpar:hover{background:#fff2}.limpar.confirma{background:#a8202a;border-color:#a8202a}.limpar:disabled{opacity:.6;cursor:default}
 .stats div{display:grid}
+.rank-btn{border-color:#ffd24a;color:#ffe9a6}
+/* ---- Highscores ---- */
+.rank{position:fixed;inset:0;z-index:15000;background:#000a;display:grid;place-items:center;padding:20px}
+.rank[hidden]{display:none}
+.rank-box{width:min(560px,100%);max-height:min(720px,100%);display:flex;flex-direction:column;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px #000a;overflow:hidden}
+.rank-top{background:linear-gradient(135deg,#3f7ab5,#1d3d63);color:#fff;padding:16px 18px;display:flex;align-items:start;gap:12px}
+.rank-top h2{font-size:24px;font-weight:800;margin:0}
+.rank-top p{margin:4px 0 0;opacity:.85;font-size:13px}
+.rank-top .fechar{margin-left:auto;background:#fff2;color:#fff;min-height:34px;width:34px;padding:0;font-size:20px}
+.rank-abas{display:flex;gap:6px;padding:12px 18px 0}
+.rank-abas button{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:34px;font-size:14px}
+.rank-abas button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#rankLista{list-style:none;margin:0;padding:12px 18px 16px;overflow-y:auto;display:grid;gap:6px}
+#rankLista li{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 14px 6px 8px}
+#rankLista li.top1{border-color:#e8b923;box-shadow:inset 4px 0 0 #e8b923}
+#rankLista .pos{flex:none;width:34px;text-align:center;font-size:20px;font-weight:800;color:var(--mute)}
+#rankLista .nome{flex:1;line-height:1.3}
+#rankLista .nome small{display:block;color:var(--mute);font-size:12.5px}
+#rankLista .frags{text-align:end;line-height:1.1}
+#rankLista .frags b{display:block;font-size:26px;font-weight:800}
+#rankLista .frags small{color:var(--mute);font-size:12px}
+.rank-rodape{padding:0 18px 14px;color:var(--mute);font-size:12.5px}
+/* ---- avistados e mortos no mapa ---- */
+.ev-mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;border:2px solid #fff;box-shadow:0 1px 6px #000c}
+.ev-mk.avistado{background:#ff00e6;animation:pulsa 1.6s infinite}
+.ev-mk.morto{background:#222;font-size:14px}
+@keyframes pulsa{0%{box-shadow:0 0 0 0 #ff00e6aa}70%{box-shadow:0 0 0 14px #ff00e600}100%{box-shadow:0 0 0 0 #ff00e600}}
 .icone{background:transparent;color:#fff;border:1px solid #fff9;min-height:36px;width:40px;padding:0;display:grid;place-items:center}
 .icone svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .icone:hover{background:#fff2}.icone.ativo{background:#fff;color:var(--sea);border-color:#fff}
@@ -117,6 +144,16 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .stats b{font-size:26px;line-height:1.1;font-weight:700}
 .stats span{font-size:13px;opacity:.85}
 </style>
+<div id="rankTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="rankTitulo">
+  <div class="rank-box">
+    <div class="rank-top"><div><h2 id="rankTitulo">🏆 Highscores</h2><p>Quem mais matou endemoniados</p></div><button class="fechar" id="rankFechar" aria-label="Fechar">×</button></div>
+    <div class="rank-abas" role="tablist">
+      <button data-p="dia" role="tab">Hoje</button><button data-p="semana" role="tab">Semana</button><button data-p="mes" role="tab">Mês</button><button data-p="sempre" role="tab">Sempre</button>
+    </div>
+    <ul id="rankLista"></ul>
+    <p class="rank-rodape">Conta para todo mundo que participou: quem levou o loot e quem atacou ou apanhou do bicho no último minuto antes dele morrer. Ver um endemoniado morrer sem participar não conta. Hoje, semana e mês zeram sozinhos (horário de Brasília).</p>
+  </div>
+</div>
 <header>
   <div>
     <h1>AchaBixo!</h1>
@@ -127,6 +164,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
     <button id="btnLapis" class="icone" title="Desenhar e editar hunts no mapa" aria-label="Desenhar e editar hunts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
     <button id="btnOlho" class="icone" title="Mostrar/esconder as hunts no mapa" aria-label="Mostrar ou esconder as hunts" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="olho-aberto"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="olho-fechado"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
     <button id="limpar" class="limpar" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
+    <button id="btnRank" class="limpar rank-btn" title="Ranking de quem mais matou endemoniados">🏆 Highscores</button>
     <div><b id="sN">0</b><span>leituras</span></div>
     <div><b id="sBest">—</b><span>bichos encontrados</span></div>
   </div>
@@ -245,6 +283,7 @@ details summary{cursor:pointer;font-weight:700}
       <h2>Bichos encontrados</h2>
       <p class="hint" style="margin:0">Cada bicho aparece no mapa como uma forma com a sua cor, a mesma em todos os andares. A forma é a área onde as leituras dele se cruzam. Borda tracejada = área ainda grande, faltam leituras. Contorno pontilhado = o bicho ainda pode estar ali, mas é menos provável. Clique num bicho para destacar só ele.</p>
       <div id="areas" style="margin-top:10px"></div>
+      <div id="mortes"></div>
     </section>
 
     <section>
@@ -321,7 +360,7 @@ async function startLive(){
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaChat();carregaHunts();
+  carregaChat();carregaHunts();carregaCacada();
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -331,6 +370,8 @@ async function startLive(){
     const t=Date.parse(ev.new.feita_em);if(t>corte){corte=t;limparTela()}
   }).on('postgres_changes',{event:'*',schema:'public',table:'hunts'},ev=>{
     if(ev.eventType==='DELETE'){if(ev.old&&ev.old.id!=null)tiraHunt(ev.old.id)}else if(ev.new)poeHunt(fromHunt(ev.new));
+  }).on('postgres_changes',{event:'INSERT',schema:'public',table:'cacada'},ev=>{
+    novoEvento(ev.new);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'mensagens'},ev=>{
     novaMensagem(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
@@ -379,7 +420,7 @@ const map=L.map('map',{crs:L.CRS.Simple,minZoom:-3,maxZoom:4,zoomSnap:.5,attribu
 const bounds=[[-H,0],[0,W]];
 const base=L.imageOverlay('floor7.png',bounds,{className:'px'}).addTo(map);
 const fl=z=>{const d=7-z;return d>0?'+'+d:d<0?'−'+(-d):'0'};
-function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setUrl('floor'+Z+'.png');$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts()}
+function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setUrl('floor'+Z+'.png');$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts();if(window.__evOk)desenhaEventos()}
 $('fUp').onclick=e=>{e.stopPropagation();setFloor(Z-1)};$('fDn').onclick=e=>{e.stopPropagation();setFloor(Z+1)};
 L.DomEvent.disableClickPropagation($('floor'));
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='PageUp'){e.preventDefault();setFloor(Z-1)}if(e.key==='PageDown'){e.preventDefault();setFloor(Z+1)}});
@@ -650,7 +691,8 @@ function update(full=true){
   $('busy').style.display='block';
   clearTimeout(timer);
   timer=setTimeout(()=>{
-    if(full){triangulate();if(selB>=bichos.length)selB=-1}
+    if(full){triangulate();if(aplicaMortes())triangulate();if(selB>=bichos.length)selB=-1}
+    desenhaEventos();
     draw();renderList();renderBichos();
     $('sN').textContent=N;$('sBest').textContent=N?bichos.length:'—';
     $('busy').style.display='none';
@@ -1054,6 +1096,92 @@ $('btnLapis').onclick=()=>setEditando(!editando);
 $('btnOlho').onclick=()=>setHuntsOn(!huntsOn);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('huntForm').hidden){if(desenho)cancelaDesenho();else setEditando(false)}});
 setHuntsOn(huntsOn);window.__huntsOk=true;
+
+/* ===== cacada: endemoniados avistados e mortos (do AchaBixoLogger, pela ponte) ===== */
+let eventos=[],mortosRecentes=[];
+const EVENTO_JANELA_MS=6*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
+const fromEvento=w=>({id:w.id,tipo:w.tipo,criatura:+w.criatura,monstro:w.monstro,x:w.x,y:w.y,z:w.z,jogador:w.jogador,papel:w.papel,t:Date.parse(w.quando)});
+async function carregaCacada(){
+  const {data,error}=await sb.from('cacada').select('*').gte('quando',new Date(Date.now()-EVENTO_JANELA_MS).toISOString()).order('quando').limit(3000);
+  if(error) return;   /* sem o SQL novo: o resto do site funciona igual */
+  eventos=data.map(fromEvento);update();
+}
+let eventoTimer=null;
+function novoEvento(w){
+  const e=fromEvento(w);if(eventos.some(q=>q.id===e.id))return;eventos.push(e);
+  if(e.tipo!=='avistado'){clearTimeout(eventoTimer);eventoTimer=setTimeout(()=>{rebuild();update()},300)}else desenhaEventos();
+  if(e.tipo==='abate'&&!$('rankTela').hidden) carregaRanking();
+}
+/* Um bicho que morreu nao existe mais: as leituras que apontavam para ele (lancadas antes
+   da morte) saem da conta. As lancadas depois continuam: se havia outro endemoniado perto,
+   ele aparece de novo com elas. Retorna true se tirou alguma leitura. */
+function aplicaMortes(){
+  mortosRecentes=[];
+  if(demoOn||!eventos.length||!bichos.length) return false;
+  const lim=Math.max(JANELA>0?Date.now()-JANELA*60000:-Infinity,corte);
+  /* uma morte por criatura (varios amigos podem reportar a mesma) */
+  const porCriatura=new Map();
+  for(const e of eventos){if(e.tipo==='avistado'||e.t<lim)continue;const q=porCriatura.get(e.criatura);
+    if(!q)porCriatura.set(e.criatura,{...e,quem:[e]});else q.quem.push(e)}
+  const tirar=new Set();
+  for(const m of porCriatura.values()){
+    let alvo=-1,melhor=11;
+    bichos.forEach((B,n)=>{const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;
+      if(distMinBB(m.x,m.y,bb)>10)return;
+      let d=1e9;for(const i of cs){const k=Math.max(Math.abs(celX(i)-m.x),Math.abs(celY(i)-m.y));if(k<d){d=k;if(!d)break}}
+      if(d<melhor){melhor=d;alvo=n}});
+    m.bicho=alvo;mortosRecentes.push(m);
+    if(alvo<0) continue;
+    for(const i of bichos[alvo].reads){const r=reads[i];if(!(r.t>m.t+30000))tirar.add(r.id)}
+  }
+  if(!tirar.size) return false;
+  reads=reads.filter(r=>!tirar.has(r.id));
+  mortosRecentes.forEach(m=>m.tirou=true);
+  return true;
+}
+const evLayer=L.layerGroup().addTo(map);
+function nomesDe(q){const loot=q.quem.filter(e=>e.tipo==='abate'&&e.papel==='loot').map(e=>e.jogador),aj=q.quem.filter(e=>e.tipo==='abate'&&e.papel!=='loot').map(e=>e.jogador);
+  return [loot.length?`loot: ${[...new Set(loot)].join(', ')}`:'',aj.length?`ajudou: ${[...new Set(aj)].join(', ')}`:''].filter(Boolean).join(' · ')||'ninguém do grupo participou'}
+function desenhaEventos(){
+  evLayer.clearLayers();
+  const agora=Date.now(),vivos=new Map(),mortos=new Map();
+  for(const e of eventos){
+    if(e.t<corte) continue;
+    if(e.tipo==='avistado'){if(agora-e.t>AVISTADO_MOSTRA_MS)continue;const q=vivos.get(e.criatura);if(!q||q.t<e.t)vivos.set(e.criatura,e)}
+    else{if(agora-e.t>MORTO_MOSTRA_MS)continue;const q=mortos.get(e.criatura);if(!q)mortos.set(e.criatura,{...e,quem:[e]});else q.quem.push(e)}
+  }
+  for(const [c,e] of vivos){if(mortos.has(c))continue;
+    L.marker(ll(e.x,e.y),{pane:'pts',icon:L.divIcon({className:'',html:'<div class="ev-mk avistado">👁</div>',iconSize:[26,26],iconAnchor:[13,13]}),opacity:e.z===Z?1:.5})
+      .bindTooltip(`<b>Endemoniado avistado</b><small>${esc(e.monstro)} · por ${esc(e.jogador)} ${ago(e.t)}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}</small>`,{direction:'top',offset:[0,-12],className:'nome'}).addTo(evLayer)}
+  for(const q of mortos.values()){
+    L.marker(ll(q.x,q.y),{pane:'pts',icon:L.divIcon({className:'',html:'<div class="ev-mk morto">☠</div>',iconSize:[26,26],iconAnchor:[13,13]}),opacity:q.z===Z?1:.5})
+      .bindTooltip(`<b>${esc(q.monstro)} endemoniado morreu</b><small>${esc(nomesDe(q))}</small><small>${ago(q.t)} · ${q.x}, ${q.y} · andar ${fl(q.z)}</small>`,{direction:'top',offset:[0,-12],className:'nome'}).addTo(evLayer)}
+  /* painel: mortes recentes */
+  const ms=[...mortos.values()].sort((a,b)=>b.t-a.t).slice(0,6);
+  $('mortes').innerHTML=ms.length?`<p class="hint" style="margin-top:10px"><b>☠ Mortes recentes</b>${ms.map(q=>`<br>${esc(q.monstro)} ${ago(q.t)} (${esc(nomesDe(q))})`).join('')}${mortosRecentes.some(m=>m.tirou)?'<br>As leituras de antes da morte saíram da conta.':''}</p>`:'';
+}
+setInterval(desenhaEventos,60000);window.__evOk=true;
+/* ---- Highscores ---- */
+let rankPeriodo=load('ff-rank','semana');
+async function carregaRanking(){
+  const el=$('rankLista');
+  document.querySelectorAll('.rank-abas button').forEach(b=>b.classList.toggle('on',b.dataset.p===rankPeriodo));
+  if(!ONLINE||!sb){el.innerHTML='<p class="hint">O ranking funciona no site online.</p>';return}
+  el.innerHTML='<p class="hint">carregando…</p>';
+  const {data,error}=await sb.rpc('ranking',{p_periodo:rankPeriodo});
+  if(error){el.innerHTML=`<p class="hint">${/ranking/.test(error.message)?'O ranking precisa do SQL novo no Supabase.':esc(error.message)}</p>`;return}
+  if(!data.length){el.innerHTML=`<p class="hint">Ninguém matou endemoniado ${({dia:'hoje',semana:'nesta semana',mes:'neste mês'})[rankPeriodo]||'ainda'}. Bora caçar!</p>`;return}
+  const med=['🥇','🥈','🥉'];
+  el.innerHTML=data.map((r,k)=>{const i=r.info||{},img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
+    const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
+    return `<li class="${k===0?'top1':''}" style="--c:${corDe(r.jogador)}"><span class="pos">${med[k]||k+1}</span><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="nome"><b class="cor-nome">${esc(r.jogador)}</b><small>${[voc,lvl].filter(Boolean).join(' · ')||'&nbsp;'}</small></span><span class="frags"><b>${r.abates}</b><small>${r.abates==1?'bicho':'bichos'}${r.com_loot?` · ${r.com_loot} com loot`:''}</small></span></li>`}).join('');
+}
+function abreRanking(){$('rankTela').hidden=false;carregaRanking();$('rankFechar').focus()}
+function fechaRanking(){$('rankTela').hidden=true;$('btnRank').focus()}
+$('btnRank').onclick=abreRanking;$('rankFechar').onclick=fechaRanking;
+$('rankTela').addEventListener('click',e=>{if(e.target===$('rankTela'))fechaRanking()});
+document.querySelectorAll('.rank-abas button').forEach(b=>b.onclick=()=>{rankPeriodo=b.dataset.p;save('ff-rank',rankPeriodo);carregaRanking()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidden)fechaRanking()});
 
 /* walkable mask */
 const im=new Image();
