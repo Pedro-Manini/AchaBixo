@@ -6,7 +6,7 @@
 <title>AchaBixo!</title>
 <meta name="claude:search" content="AchaBixo: ferramenta de mapa para triangular leituras do feitiço Find Fiend (exiva) no Taleon, um servidor de Tibia. Você informa de onde cada exiva foi lançado e a mensagem recebida, e o mapa do andar térreo mostra em vermelho os quadrados onde todas as leituras se cruzam. Parece um mapa de jogo pixelado com um painel lateral de leituras, áreas prováveis e regras ajustáveis.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Rubik:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171c);--panel:light-dark(#f3f4f6,#1c2027);--ink:light-dark(#15181d,#eef0f3);--mute:light-dark(#5b626d,#9aa3ae);--line:light-dark(#dde0e5,#2c323b);--red:#ff00e6;--orange:#00e5ff;--part:#8a5cff;--teal:#0e9f9f;--sea:#336699}
@@ -35,6 +35,7 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
 .entrada input::placeholder{color:#fffa}
 .entrada button{min-height:50px;padding:0 22px;border-radius:10px;background:#fff;color:#10233a;font-weight:700;font-size:17px}
 .entrada input.senha{-webkit-text-security:disc;text-security:disc}
+.entrada input.senha:focus::placeholder{color:transparent}
 .entrada-erro{min-height:1.4em;margin:0;color:#ffd0d0;font-weight:500}
 .entrada-box.treme{animation:treme .35s}
 @keyframes treme{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
@@ -161,7 +162,7 @@ header>div:first-child{flex:none}
    cima do mapa, em coordenadas do mapa: aumenta e diminui junto com o zoom, como se fosse parte da imagem */
 .hunts-svg{pointer-events:none;overflow:visible}
 .hunts-svg .h-box{fill:rgba(16,26,46,.22);stroke:#e3a01f;stroke-width:2}
-.hunts-svg .h-nome{font-family:'Pixelify Sans',monospace;font-weight:700;fill:#ffb11a;stroke:#000;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.hunts-svg .h-nome{font-family:Rubik,'Segoe UI',system-ui,sans-serif;font-weight:700;letter-spacing:.01em;fill:#ffc23d;stroke:#0b0d10;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .hunts-svg.editavel .h-box{pointer-events:visiblePainted;cursor:pointer}
 .hunts-svg.editavel .h-box:hover{fill:rgba(255,177,26,.18);stroke:#fff}
 .hunts-svg .h-box.sel{stroke:#fff;fill:rgba(255,177,26,.22)}
@@ -180,7 +181,7 @@ header>div:first-child{flex:none}
 .des-larg i{display:block;border-radius:50%;background:#fff}
 .des-sep{width:1px;height:22px;background:#fff3}
 .des-dica{font-size:11.5px;opacity:.65}
-#desCanvas{position:absolute;inset:0;z-index:480;pointer-events:none}
+#desCanvas{position:absolute;left:0;top:0;width:100%;height:100%;z-index:480;pointer-events:none}
 #map.modo-desenho{cursor:crosshair}
 #map.desenhando{cursor:crosshair;user-select:none;-webkit-user-select:none}
 #huntForm{position:absolute;z-index:640;width:260px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px;box-shadow:0 6px 24px #0008;display:grid;gap:8px}
@@ -205,7 +206,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.0.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.1.0</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -218,7 +219,7 @@ header>div:first-child{flex:none}
   </section>
   <div class="stats">
     <button id="btnDesenho" class="icone" title="Modo desenho: rabisque no mapa para mostrar um caminho (some em 15 s)" aria-label="Modo desenho" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
-    <button id="btnMarcador" class="icone" title="Desenhar e editar hunts no mapa" aria-label="Desenhar e editar hunts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l-6 6v3h9l3-3"/><path d="M22 12l-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg></button>
+    <button id="btnMarcador" class="icone" title="Desenhar e editar hunts no mapa" aria-label="Desenhar e editar hunts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6.3-7-11.8a7 7 0 0 1 14 0c0 5.5-7 11.8-7 11.8z"/><circle cx="12" cy="9.7" r="2.6"/></svg></button>
     <button id="btnOlho" class="icone" title="Mostrar/esconder as hunts no mapa" aria-label="Mostrar ou esconder as hunts" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="olho-aberto"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="olho-fechado"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
     <button id="limpar" class="limpar" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
     <button id="btnRank" class="limpar rank-btn" title="Ranking de quem mais matou endemoniados">🏆 Highscores</button>
@@ -287,8 +288,15 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 #map{background:#0b0d10}
 .px{image-rendering:pixelated;image-rendering:crisp-edges}
 #coord{position:absolute;z-index:500;left:calc(var(--esq) + 10px);bottom:10px;background:rgba(0,0,0,.72);color:#fff;padding:4px 10px;border-radius:6px;font-size:13px;pointer-events:none}
-#floor{position:absolute;z-index:500;left:calc(var(--esq) + 10px);transition:left .22s;top:84px;display:grid;gap:4px;justify-items:center;background:rgba(0,0,0,.72);color:#fff;border-radius:8px;padding:6px}
+#floor{position:absolute;z-index:500;left:calc(var(--esq) + 10px);transition:left .22s;top:106px;width:48px;box-sizing:border-box;display:grid;gap:4px;justify-items:center;background:rgba(0,0,0,.72);color:#fff;border-radius:8px;padding:6px}
 #floor button{min-height:36px;width:36px;padding:0;background:#fff;color:#15181d;font-size:20px;line-height:1}
+/* zoom do Leaflet com o mesmo visual da caixa de andares, uma em cima da outra */
+#map .leaflet-control-zoom{border:0!important;background:rgba(0,0,0,.72);border-radius:8px;padding:6px;display:grid;gap:4px;margin:10px 0 0 10px;width:48px;box-sizing:border-box;box-shadow:none}
+#map .leaflet-control-zoom a{width:36px;height:36px;line-height:34px;border:0!important;border-radius:6px!important;background:#fff;color:#15181d;font:400 22px/34px system-ui,sans-serif;text-align:center}
+#map .leaflet-control-zoom a:hover{background:#e8ecf1}
+#map .leaflet-control-zoom a.leaflet-disabled{background:#fff8;color:#15181d88}
+/* o mapa em pedacos (canvas): nitido em qualquer zoom; na transicao fica um leve desfoque */
+.tile-andar{image-rendering:auto}
 #floor b{font-size:15px;padding:2px 0}
 #floor small{font-size:11px;opacity:.8}
 #busy{position:absolute;z-index:500;right:10px;top:10px;background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:6px;font-size:13px;display:none}
@@ -396,7 +404,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.0.0';
+const VERSAO='v1.1.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -527,11 +535,65 @@ function phrase(p){
 }
 
 /* map */
-const map=L.map('map',{crs:L.CRS.Simple,minZoom:-3,maxZoom:4,zoomSnap:.5,attributionControl:false});
+const map=L.map('map',{crs:L.CRS.Simple,minZoom:-3,maxZoom:4,zoomSnap:.5,scrollWheelZoom:false,attributionControl:false});
 const bounds=[[-H,0],[0,W]];
-const base=L.imageOverlay('floor7.png',bounds,{className:'px'}).addTo(map);
+/* Antes o andar era UMA imagem de 2560x2560 esticada: no zoom 4 virava uma imagem de 40960 px,
+   que o navegador demorava para redesenhar (o "embacado" depois do zoom, e o travamento ao voltar
+   do alt+tab). Agora o mapa e feito de pedacos de 256 px (como o TibiaRoute), desenhados na hora a
+   partir da imagem do andar: so os pedacos visiveis existem, sempre nitidos (pixel art). */
+const imgsAndar=new Map();
+function imgAndar(z){
+  let p=imgsAndar.get(z);if(p) return p;
+  p=new Promise(ok=>{const im=new Image();im.onload=()=>{(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>ok(im))};im.onerror=()=>ok(null);im.src='floor'+z+'.png'});
+  imgsAndar.set(z,p);
+  if(imgsAndar.size>5){for(const k of imgsAndar.keys()){if(Math.abs(k-Z)>1){imgsAndar.delete(k);break}}}
+  return p;
+}
+const CamadaAndar=L.GridLayer.extend({
+  options:{tileSize:256,minNativeZoom:-3,maxNativeZoom:4,keepBuffer:3,updateWhenZooming:true,className:'camada-andar'},
+  setAndar(z){this._andar=z;imgAndar(z).then(im=>{if(this._andar!==z)return;this._img=im;this._redesenha()});
+    for(const v of [z-1,z+1]) if(v>=0&&v<=15) setTimeout(()=>imgAndar(v),1500)},   /* ja deixa os vizinhos prontos */
+  _redesenha(){if(!this._tiles)return;for(const k in this._tiles){const t=this._tiles[k];this._pinta(t.el,t.coords)}},
+  createTile(c){const t=document.createElement('canvas');t.className='tile-andar';const d=Math.min(2,window.devicePixelRatio||1);
+    t.width=t.height=Math.round(256*d);this._pinta(t,c);return t},
+  _pinta(t,c){const g=t.getContext('2d');g.clearRect(0,0,t.width,t.height);const im=this._img;if(!im)return;
+    const s=Math.pow(2,c.z),lado=256/s,sx=c.x*lado,sy=c.y*lado;
+    if(sx>=W||sy>=H||sx+lado<=0||sy+lado<=0) return;
+    /* recorta a parte que cai dentro da imagem (sem pedir fora dela) */
+    const ax=Math.max(0,sx),ay=Math.max(0,sy),bx=Math.min(W,sx+lado),by=Math.min(H,sy+lado),k=t.width/lado;
+    g.imageSmoothingEnabled=s<1;if(s<1)g.imageSmoothingQuality='high';
+    g.drawImage(im,ax,ay,bx-ax,by-ay,(ax-sx)*k,(ay-sy)*k,(bx-ax)*k,(by-ay)*k)}
+});
+const base=new CamadaAndar({bounds}).addTo(map);
+/* ---- zoom suave na rodinha: vai acompanhando a rodinha quadro a quadro e termina sempre num zoom
+   inteiro (onde o mapa fica nitido). Gira em volta do mouse; seguindo alguem, em volta do centro. ---- */
+const zoomSuave={alvo:null,z:0,raf:0,fimT:null,ancora:null,mouse:null,movendo:false};
+function zsPara(){const q=zoomSuave;cancelAnimationFrame(q.raf);q.raf=0;clearTimeout(q.fimT);q.alvo=null;if(q.movendo){q.movendo=false;map._moveEnd(true)}}
+function zsQuadro(){
+  const q=zoomSuave;q.raf=0;if(q.alvo==null)return;
+  const falta=q.alvo-q.z;q.z=Math.abs(falta)<.004?q.alvo:q.z+falta*.3;
+  const meio=map.getSize().divideBy(2),off=q.mouse.subtract(meio);
+  const centro=map.unproject(map.project(q.ancora,q.z).subtract(off),q.z);
+  if(!q.movendo){map._moveStart(true,false);q.movendo=true}
+  map._move(centro,q.z);
+  if(q.z===q.alvo&&!q.fimT){q.alvo=null;q.movendo=false;map._moveEnd(true);return}
+  q.raf=requestAnimationFrame(zsQuadro);
+}
+$('map').addEventListener('wheel',ev=>{
+  if(ev.target.closest&&ev.target.closest('#desPainel,#huntForm,.leaflet-control,#floor')) return;
+  ev.preventDefault();const q=zoomSuave;
+  let d=ev.deltaY*(ev.deltaMode===1?33:ev.deltaMode===2?800:1);if(!d)return;
+  if(q.alvo==null){map._stop();q.z=map.getZoom();q.alvo=q.z;q.mouse=null}
+  const p=seguindo?map.getSize().divideBy(2):map.mouseEventToContainerPoint(ev);
+  if(!q.mouse||p.distanceTo(q.mouse)>2||!q.ancora){q.mouse=p;q.ancora=map.containerPointToLatLng(p)}
+  /* um "clique" da rodinha (100) = 1 nivel; touchpad vai somando aos poucos */
+  q.alvo=Math.max(map.getMinZoom(),Math.min(map.getMaxZoom(),q.alvo-Math.max(-1.5,Math.min(1.5,d/100))));
+  clearTimeout(q.fimT);q.fimT=setTimeout(()=>{q.fimT=null;if(q.alvo!=null){q.alvo=Math.round(q.alvo);if(!q.raf)q.raf=requestAnimationFrame(zsQuadro)}},140);
+  if(!q.raf)q.raf=requestAnimationFrame(zsQuadro);
+},{passive:false});
+map.on('dragstart',zsPara);
 const fl=z=>{const d=7-z;return d>0?'+'+d:d<0?'−'+(-d):'0'};
-function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setUrl('floor'+Z+'.png');$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts();if(window.__evOk)desenhaEventos()}
+function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setAndar(Z);$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts();if(window.__evOk)desenhaEventos()}
 $('fUp').onclick=e=>{e.stopPropagation();setFloor(Z-1)};$('fDn').onclick=e=>{e.stopPropagation();setFloor(Z+1)};
 L.DomEvent.disableClickPropagation($('floor'));
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='PageUp'){e.preventDefault();setFloor(Z-1)}if(e.key==='PageDown'){e.preventDefault();setFloor(Z+1)}});
@@ -721,26 +783,56 @@ function diffOf(m){const r=String(m).match(/difficulty level\s*"([^"]+)"/i);retu
 /* "Unknown" (quem exivou nao liberou o bestiario) e mensagem sem dificuldade valem como curinga:
    a dificuldade e do bicho, entao a leitura pode ser de um bicho de qualquer dificuldade */
 const ehCuringa=k=>k==='unknown'||k==='sem dificuldade';
-/* soma (ou tira) a fatia de uma leitura no mapa de votos */
-function addRegion(rd,delta){   /* delta: +-V_CONHECIDA ou +-V_CURINGA */
+/* A fatia de cada leitura e calculada uma vez so e guardada como faixas [linha, x inicial, x final]
+   (uma leitura nao muda). Somar/tirar do mapa de votos vira um laco simples, sem testar celula por
+   celula de novo. Antes isso era refeito a cada exiva novo e travava o mapa por segundos. */
+const faixasCache=new Map();
+function faixasDe(rd){
+  const k=rd.x+','+rd.y+','+rd.p.dist+','+(rd.p.dir||'')+','+R.beside+','+R.far+','+R.vfar+','+R.lo+','+R.hi;
+  let f=faixasCache.get(k);if(f) return f;
   const[x0,y0,x1,y1]=box(rd),p=rd.p,dir=p.dir||'';
   const nN=dir.includes('north'),nS=dir.includes('south'),nE=dir.includes('east'),nW=dir.includes('west');
-  const cx=rd.x-X0,cy=rd.y-Y0;
+  const cx=rd.x-X0,cy=rd.y-Y0,out=[];
   for(let y=y0;y<=y1;y++){
     const dy=y-cy;
     if(p.dist!=='beside'){if(nN&&dy>=0)continue;if(nS&&dy<=0)continue}
     let xa=x0,xb=x1;
     if(p.dist!=='beside'){if(nE)xa=Math.max(xa,cx+1);if(nW)xb=Math.min(xb,cx-1)}
-    const ty=y+Y0,row=y*W;
-    for(let x=xa;x<=xb;x++) if(fits(rd,x+X0,ty)) votes[row+x]+=delta;
+    const ty=y+Y0;let ini=-1;
+    for(let x=xa;x<=xb+1;x++){const ok=x<=xb&&fits(rd,x+X0,ty);
+      if(ok&&ini<0)ini=x;else if(!ok&&ini>=0){out.push(y,ini,x-1);ini=-1}}
   }
+  f=Int32Array.from(out);
+  if(faixasCache.size>400) faixasCache.delete(faixasCache.keys().next().value);
+  faixasCache.set(k,f);return f;
+}
+/* soma (ou tira) a fatia de uma leitura no mapa de votos */
+function addRegion(rd,delta){   /* delta: +-V_CONHECIDA ou +-V_CURINGA */
+  const f=faixasDe(rd);
+  /* so marca inicio e fim de cada faixa (soma acumulada por linha depois, em recalcLinha) */
+  for(let k=0;k<f.length;k+=3){const y=f[k],row=y*W1;rowSujo[y]=1;difV[row+f[k+1]]+=delta;difV[row+f[k+2]+1]-=delta}
+}
+/* maior voto valido de cada linha: a busca do pico olha so as linhas que mudaram, em vez de
+   varrer os 6,5 milhoes de quadrados a cada bicho achado */
+const W1=W+1,difV=new Int32Array(W1*H),rowMax=new Uint32Array(H),rowSujo=new Uint8Array(H);
+function recalcLinha(y){let m=0,acc=0;const a=y*W,d=y*W1;
+  for(let x=0;x<W;x++){acc+=difV[d+x];const j=a+x;votes[j]=acc;if(acc>m&&(acc&4095)&&!ban[j]&&(!walk||walk[j]))m=acc}
+  rowMax[y]=m;rowSujo[y]=0}
+function picoVotos(){   /* [voto, celula]: o primeiro quadrado (de cima para baixo) com o maior voto */
+  let mx=0,ly=-1;
+  for(let y=0;y<H;y++){if(rowSujo[y])recalcLinha(y);if(rowMax[y]>mx){mx=rowMax[y];ly=y}}
+  if(ly<0) return [0,-1];
+  const a=ly*W,b=a+W;for(let j=a;j<b;j++)if(votes[j]===mx&&!ban[j]&&(!walk||walk[j]))return [mx,j];
+  return [0,-1];
 }
 /* celulas conectadas com o mesmo numero de votos */
+const vistoEm=new Uint32Array(W*H);let vistoGer=0;
 function component(start,v){
-  const out=[],seen=new Uint8Array(W*H);let h=0;out.push(start);seen[start]=1;
+  if(++vistoGer>=4294967295){vistoEm.fill(0);vistoGer=1}
+  const out=[],g=vistoGer;let h=0;out.push(start);vistoEm[start]=g;
   while(h<out.length){const i=out[h++],x=i%W,y=(i-x)/W;
     for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
-      if(!seen[j]&&!ban[j]&&votes[j]===v){seen[j]=1;out.push(j)}}}
+      if(vistoEm[j]!==g&&!ban[j]&&votes[j]===v){vistoEm[j]=g;out.push(j)}}}
   return out;
 }
 const cheb=(x,y,a,b)=>Math.max(Math.abs(x-a),Math.abs(y-b));
@@ -823,14 +915,13 @@ function refinar(){
    pelo menos 1 conhecida (para nao inventar um "Easy" feito so de curingas). Devolve as
    conhecidas que sobraram; as curingas usadas saem de "curingas". */
 function descascar(k,conhecidas,curingas){
-  votes.fill(0);ban.fill(0);
+  difV.fill(0);ban.fill(0);rowSujo.fill(1);
   let rem=conhecidas.slice();
   for(const i of rem) addRegion(reads[i],V_CONHECIDA);
   for(const i of curingas) addRegion(reads[i],V_CURINGA);
   while(rem.length>=1&&rem.length+curingas.length>=2){
-      let mx=0,at=-1;
       /* maior total de leituras; empate: mais conhecidas. So celulas com alguma conhecida. */
-      for(let j=0;j<votes.length;j++){const v=votes[j];if(v>mx&&(v&4095)&&!ban[j]&&(!walk||walk[j])){mx=v;at=j}}
+      const [mx,at]=picoVotos();
       if(totalDe(mx)<2) break;
       const cells=component(at,mx);
       let sx=0,sy=0,a=W,b=H,c=0,e=0;
@@ -841,7 +932,7 @@ function descascar(k,conhecidas,curingas){
       const rx=rep%W+X0,ry=(rep-rep%W)/W+Y0;
       const mK=rem.filter(i=>fits(reads[i],rx,ry)),mU=curingas.filter(i=>fits(reads[i],rx,ry));
       /* so conta como bicho se pelo menos 2 leituras (1 conhecida) batem de verdade no centro da area */
-      if(mK.length<1||mK.length+mU.length<2){for(const i of cells)ban[i]=1;continue}
+      if(mK.length<1||mK.length+mU.length<2){for(const i of cells){ban[i]=1;rowSujo[(i-i%W)/W]=1}continue}
       bichos.push({diff:k,reads:mK.concat(mU),conhecidas:mK.length,curingas:mU.length,cells,land,x:rx,y:ry,bb:[a+X0,b+Y0,c+X0,e+Y0],agree:totalDe(mx)});
       for(const i of mK) addRegion(reads[i],-V_CONHECIDA);
       for(const i of mU) addRegion(reads[i],-V_CURINGA);
@@ -920,13 +1011,18 @@ function renderList(){
     L.circleMarker(ll(r.x,r.y),{pane:'pts',radius:16,stroke:false,fillColor:'#fff',fillOpacity:0.01}).bindTooltip(`<b>${esc(r.who||'sem nome')}</b><small>${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?' · bicho '+(r.b+1):''}</small><small>${r.t?ago(r.t)+' · ':''}${r.x}, ${r.y} · andar ${fl(r.z)}</small>`,{direction:'top',offset:[0,-10],className:'nome'}).on('click',go).addTo(marks);
   });
 }
-let timer=null;
+let timer=null,ultConta={ass:'',reads:null};
 function update(full=true){
   if(!ONLINE) save('ff-reads',all.map(({x,y,z,m,t})=>({x,y,z,m,t})));
   $('busy').style.display='block';
   clearTimeout(timer);
   timer=setTimeout(()=>{
-    if(full){triangulate();limpaMortosESumidos();if(selB>=bichos.length)selB=-1}
+    if(full){
+      /* mesmas leituras, mortes e regras da ultima conta: o resultado seria igual, nao refaz */
+      const ass=reads.map(r=>r.id).join(',')+'|'+eventos.filter(e=>e.tipo!=='avistado').map(e=>e.id).join(',')+'|'+[R.beside,R.far,R.vfar,R.lo,R.hi,JANELA,demoOn,!!walk,corte].join(',');
+      if(ass!==ultConta.ass||!ultConta.reads){triangulate();limpaMortosESumidos();ultConta={ass,reads}}
+      else reads=ultConta.reads;   /* as leituras que sobraram depois de tirar mortos/sumidos */
+      if(selB>=bichos.length)selB=-1}
     desenhaEventos();
     draw();renderList();renderBichos();
     $('sN').textContent=N;$('sBest').textContent=N?bichos.length:'—';
@@ -1234,7 +1330,7 @@ function renderHunts(){
     if(!mesmaCamada(q.z)) continue;
     const x=q.x1-X0,y=q.y1-Y0,w=q.x2-q.x1+1,hh=q.y2-q.y1+1;
     const ls=linhasDe(q.nome),mx=Math.max(...ls.map(l=>l.length));
-    const fs=Math.max(4,Math.min(26,(hh*.66)/ls.length,(w*.94)/(mx*.6)));
+    const fs=Math.max(4,Math.min(24,(hh*.62)/ls.length,(w*.92)/(mx*.6)));
     h+=`<rect class="h-box${huntSel&&huntSel.id===q.id?' sel':''}" data-id="${q.id}" x="${x+1}" y="${y+1}" width="${Math.max(1,w-2)}" height="${Math.max(1,hh-2)}"/>`;
     const cy=y+hh/2;
     ls.forEach((l,k)=>{h+=`<text class="h-nome" x="${x+w/2}" y="${cy+(k-(ls.length-1)/2)*fs*1.05}" font-size="${fs.toFixed(1)}" stroke-width="${(fs*.2).toFixed(2)}">${esc(l)}</text>`});
