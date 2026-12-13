@@ -318,7 +318,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.4</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.5</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -364,7 +364,10 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 #social{border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;padding:16px;overflow:hidden}
 #social h2{font-size:17px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
 #social h2 .conta{font-size:13px;font-weight:500;color:var(--mute)}
-.on-sec{flex:0 1 auto;max-height:42%;display:flex;flex-direction:column;min-height:0}
+.on-sec{flex:0 0 auto;max-height:55%;display:flex;flex-direction:column;min-height:0}
+/* cresce com a lista ate caber 4 jogadores (depois rola); vazio ou com pouca gente fica com o tamanho de ~2 */
+#online{min-height:min(166px,20vh);max-height:min(332px,42vh);align-content:start}
+#online>.hint{min-height:min(166px,20vh);display:grid;place-items:center;text-align:center;padding:12px;color:var(--mute);border:1px dashed var(--line);border-radius:10px;width:100%;box-sizing:border-box}
 #online{list-style:none;margin:0;padding:0;display:grid;gap:6px;overflow-y:auto}
 #online li button{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:4px 10px 4px 4px;min-height:56px;font-weight:400}
 #online li button:hover{border-color:var(--mute)}
@@ -531,7 +534,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.3.4';
+const VERSAO='v1.3.5';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
