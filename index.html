@@ -30,36 +30,81 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
 .entrada-box{display:grid;justify-items:center;gap:18px;width:min(420px,100%);text-align:center}
 .entrada-logo{font-size:clamp(64px,14vw,150px);font-weight:800;letter-spacing:-2px;line-height:.95;text-shadow:0 6px 0 #0003,0 18px 40px #0006}
 .entrada-sub{margin:-4px 0 6px;opacity:.85;font-size:17px}
-.entrada-linha{display:flex;gap:8px;width:100%}
+.entrada-linha{display:flex;gap:8px;width:100%;align-items:flex-start}
+.entrada-campo{flex:1;min-width:0;display:grid;gap:8px}
 .entrada input{flex:1;font-size:18px;padding:12px 14px;border-radius:10px;border:2px solid #fff6;background:#0004;color:#fff;text-align:center}
 .entrada input::placeholder{color:#fffa}
 .entrada button{min-height:50px;padding:0 22px;border-radius:10px;background:#fff;color:#10233a;font-weight:700;font-size:17px}
 .entrada input.senha{-webkit-text-security:disc;text-security:disc}
 .entrada input.senha:focus::placeholder{color:transparent}
-.entrada-erro{min-height:1.4em;margin:0;color:#ffd0d0;font-weight:500}
-.entrada-box.treme{animation:treme .35s}
-@keyframes treme{20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+.entrada-erro{min-height:1.4em;margin:0;color:#ffd0d0;font-weight:500;text-align:center}
+.entrada,header,main{will-change:auto}
 </style>
 <div id="entrada" class="entrada">
   <form id="entrar" class="entrada-box" autocomplete="off">
     <h1 class="entrada-logo">AchaBixo!</h1>
     <div class="entrada-linha">
-      <input id="senha" type="text" class="senha" name="ab-chave" placeholder="senha" aria-label="senha" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore autofocus>
+      <div class="entrada-campo">
+        <input id="senha" type="text" class="senha" name="ab-chave" placeholder="senha" aria-label="senha" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore autofocus>
+        <p id="senhaErro" class="entrada-erro" role="alert"></p>
+      </div>
       <button>Entrar</button>
     </div>
-    <p id="senhaErro" class="entrada-erro" role="alert"></p>
   </form>
 </div>
+<!-- filtros da transicao de entrada: ruido em faixas horizontais que "arrasta" os pixels -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="fxSai" x="-25%" y="-10%" width="150%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.004 0.09" numOctaves="2" seed="7" result="r"/>
+    <feDisplacementMap id="fxSaiD" in="SourceGraphic" in2="r" scale="0" xChannelSelector="R" yChannelSelector="G" result="d"/>
+    <feGaussianBlur id="fxSaiB" in="d" stdDeviation="0 0"/>
+  </filter>
+  <filter id="fxEntra" x="-25%" y="-10%" width="150%" height="120%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.004 0.12" numOctaves="1" seed="2" result="r"/>
+    <feDisplacementMap id="fxEntraD" in="SourceGraphic" in2="r" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</defs></svg>
 <script>
 /* senha simples so para afastar curiosos (nao e seguranca de verdade). Pede sempre que abre a pagina.
    O campo e de texto com os caracteres escondidos por CSS: assim o navegador nao oferece salvar a senha. */
 (function(){
   const tela=document.getElementById('entrada');
+  /* Entrada: a tela da senha acelera para a esquerda se desfazendo em faixas (os pixels "escorrem"),
+     e puxa o site, que chega da direita meio borrado e assenta. ~0,8 s. */
+  function entraNoMapa(){
+    const app=[document.querySelector('header'),document.querySelector('main')].filter(Boolean);
+    window.dispatchEvent(new Event('resize'));
+    const dS=document.getElementById('fxSaiD'),bS=document.getElementById('fxSaiB'),dE=document.getElementById('fxEntraD');
+    if(!dS||!tela.animate){tela.hidden=true;return}
+    const T=820,t0=performance.now(),acel=p=>p*p*p,freia=p=>1-Math.pow(1-p,3);
+    tela.style.filter='url(#fxSai)';app.forEach(e=>{e.style.filter='url(#fxEntra)';e.style.transformOrigin='left center'});
+    function quadro(agora){
+      const p=Math.min(1,(agora-t0)/T);
+      /* tela da senha: comeca devagar e dispara (aceleracao) */
+      const a=acel(Math.min(1,p/0.8));
+      tela.style.transform=`translateX(${-118*a}vw) skewX(${-16*a}deg) scaleY(${1-0.06*a})`;
+      tela.style.opacity=String(1-Math.max(0,(a-0.55)/0.45));
+      dS.setAttribute('scale',String(260*a));bS.setAttribute('stdDeviation',`${(18*a).toFixed(2)} 0`);
+      /* o site vem atras, puxado: entra rapido e freia, com a distorcao sumindo */
+      const q=Math.max(0,Math.min(1,(p-0.12)/0.88)),f=freia(q);
+      const x=60*(1-f),sk=10*(1-f);
+      app.forEach(e=>{e.style.transform=`translateX(${x}vw) skewX(${sk}deg)`;e.style.opacity=String(Math.min(1,0.15+q*1.4))});
+      dE.setAttribute('scale',String(160*(1-f)));
+      if(p<1){requestAnimationFrame(quadro);return}
+      tela.hidden=true;['transform','opacity','filter'].forEach(k=>tela.style[k]='');
+      app.forEach(e=>{['transform','opacity','filter','transformOrigin'].forEach(k=>e.style[k]='')});
+      window.dispatchEvent(new Event('resize'));
+    }
+    requestAnimationFrame(quadro);
+  }
   try{localStorage.removeItem('ff-entrou')}catch(e){}
   document.getElementById('entrar').addEventListener('submit',e=>{
     e.preventDefault();const box=e.currentTarget,inp=document.getElementById('senha');
-    if(inp.value.trim().toLowerCase()==='bixo'){inp.value='';tela.hidden=true;window.dispatchEvent(new Event('resize'))}
-    else{document.getElementById('senhaErro').textContent='Senha errada';box.classList.remove('treme');void box.offsetWidth;box.classList.add('treme');inp.select()}
+    if(inp.value.trim().toLowerCase()==='bixo'){inp.value='';inp.blur();entraNoMapa()}
+    else{document.getElementById('senhaErro').textContent='Senha errada';
+      /* tremida pela Web Animations API: funciona mesmo com "efeitos de animacao" desligados no Windows */
+      box.animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(9px)'},{transform:'translateX(-6px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:350,easing:'ease-out'});
+      inp.select()}
   });
 })();
 </script>
@@ -273,7 +318,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.1</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -480,7 +525,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.3.0';
+const VERSAO='v1.3.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
