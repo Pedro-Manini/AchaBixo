@@ -127,7 +127,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
   transform:translateY(-140%);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s}
 .aviso.on{transform:translateY(0);opacity:1}
 .aviso .ic{font-size:20px}
-.aviso small{display:block;opacity:.7;font-size:12px}
+.aviso small{display:block;opacity:.8;font-size:12.5px;line-height:1.45;margin-top:2px}
 .ev-mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;border:2px solid #fff;box-shadow:0 1px 6px #000c}
 .ev-mk.avistado{background:#ff00e6;animation:pulsa 1.6s infinite}
 .ev-mk.morto{background:#222;font-size:14px}
@@ -1168,7 +1168,9 @@ setHuntsOn(huntsOn);window.__huntsOk=true;
 /* ===== cacada: endemoniados avistados e mortos (do AchaBixoLogger, pela ponte) ===== */
 let eventos=[],mortosRecentes=[];
 const EVENTO_JANELA_MS=6*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
-const fromEvento=w=>({id:w.id,tipo:w.tipo,criatura:+w.criatura,monstro:w.monstro,x:w.x,y:w.y,z:w.z,jogador:w.jogador,papel:w.papel,t:Date.parse(w.quando)});
+/* o jogo manda o nome em minusculas ("mummy"): mostra "Mummy", "Dragon Lord", "Lord of the Elements" */
+const nomeMonstro=n=>String(n||'').trim().split(/\s+/).map((w,i)=>i&&/^(of|the|a|an|and)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+const fromEvento=w=>({id:w.id,tipo:w.tipo,criatura:+w.criatura,monstro:nomeMonstro(w.monstro),x:w.x,y:w.y,z:w.z,jogador:w.jogador,papel:w.papel,loot:w.loot||'',t:Date.parse(w.quando)});
 async function carregaCacada(){
   const {data,error}=await sb.from('cacada').select('*').gte('quando',new Date(Date.now()-EVENTO_JANELA_MS).toISOString()).order('quando').limit(3000);
   if(error) return;   /* sem o SQL novo: o resto do site funciona igual */
@@ -1183,8 +1185,8 @@ function novoEvento(w){
     if(e.tipo==='avistado'&&!jaVisto&&!jaMorto){const perto=pertoDe(e.x,e.y);
       avisar('👁',`<b>${esc(e.jogador)}</b> achou um <b>${esc(e.monstro)}</b> endemoniado!`,`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(e.z)} · clique para ver`,'#ff00e6',e)}
     if(e.tipo!=='avistado'&&!jaMorto) setTimeout(()=>{   /* espera os outros participantes reportarem */
-      const q={...e,quem:eventos.filter(o=>o.criatura===e.criatura&&o.tipo!=='avistado')};
-      avisar('☠',`<b>${esc(e.monstro)}</b> endemoniado morreu`,esc(nomesDe(q)),'#9aa3ae',e)},2500);
+      const q={...e,quem:eventos.filter(o=>o.criatura===e.criatura&&o.tipo!=='avistado')},l=lootDe(q);
+      avisar('☠','<b>Endemoniado morto</b>',`Monstro: <b>${esc(e.monstro)}</b><br>Abatido por: <b>${esc(abatidoPor(q))}</b>${l?`<br>Loot: ${esc(l)}`:''}`,'#e8b923',e)},2500);
   }
   if(e.tipo!=='avistado'){clearTimeout(eventoTimer);eventoTimer=setTimeout(()=>{rebuild();update()},300)}else{desenhaEventos();renderBichos()}
   if(e.tipo==='abate'&&!$('rankTela').hidden) carregaRanking();
@@ -1221,8 +1223,12 @@ function aplicaMortes(){
   return true;
 }
 const evLayer=L.layerGroup().addTo(map);
-function nomesDe(q){const loot=q.quem.filter(e=>e.tipo==='abate'&&e.papel==='loot').map(e=>e.jogador),aj=q.quem.filter(e=>e.tipo==='abate'&&e.papel!=='loot').map(e=>e.jogador);
-  return [loot.length?`loot: ${[...new Set(loot)].join(', ')}`:'',aj.length?`ajudou: ${[...new Set(aj)].join(', ')}`:''].filter(Boolean).join(' · ')||'ninguém do grupo participou'}
+/* quem abateu (todos do grupo que participaram) e o loot (de quem levou, se o script dele leu) */
+function abatidoPor(q){const n=[...new Set(q.quem.filter(e=>e.tipo==='abate').map(e=>e.jogador))];return n.length?n.join(', '):'ninguém do grupo'}
+function lootDe(q){const l=q.quem.find(e=>e.tipo==='abate'&&e.papel==='loot');
+  if(!l) return q.quem.some(e=>e.tipo==='abate')?'ficou com alguém de fora do grupo':'';
+  return l.loot?(l.loot.toLowerCase()==='nothing'?'nada':l.loot):'não informado'}
+function nomesDe(q){const l=lootDe(q);return `abatido por: ${abatidoPor(q)}${l?' · loot: '+l:''}`}
 function desenhaEventos(){
   evLayer.clearLayers();
   const agora=Date.now(),vivos=new Map(),mortos=new Map();
