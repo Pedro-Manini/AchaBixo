@@ -209,7 +209,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.1.2</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.1.3</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -236,7 +236,10 @@ header>div:first-child{flex:none}
 main{--esq:320px;--dir:380px;position:relative;height:calc(100vh - 92px);min-height:560px;overflow:hidden}
 main.sem-social{--esq:0px}
 main.sem-direita{--dir:0px}
-#map{position:absolute;inset:0;z-index:0;background:var(--sea)}
+#map{position:absolute;inset:0;z-index:0;background:var(--sea);transition:background-color .25s}
+/* fora do terreo (andar 0) o mapa do Tibia e preto: o fundo acompanha */
+body.fora-terreo{background:#000}
+body.fora-terreo #map{background:#000}
 #social,#painel{position:absolute;top:0;bottom:0;z-index:2;transition:transform .22s ease,visibility .22s;
   background:color-mix(in srgb,var(--panel) 58%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #social{left:0;width:320px}
@@ -406,7 +409,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.1.2';
+const VERSAO='v1.1.3';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -595,7 +598,7 @@ $('map').addEventListener('wheel',ev=>{
 },{passive:false});
 map.on('dragstart',zsPara);
 const fl=z=>{const d=7-z;return d>0?'+'+d:d<0?'−'+(-d):'0'};
-function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setAndar(Z);$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts();if(window.__evOk)desenhaEventos()}
+function setFloor(z){Z=Math.max(0,Math.min(15,z));base.setAndar(Z);document.body.classList.toggle('fora-terreo',Z!==7);$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts();if(window.__evOk)desenhaEventos()}
 $('fUp').onclick=e=>{e.stopPropagation();setFloor(Z-1)};$('fDn').onclick=e=>{e.stopPropagation();setFloor(Z+1)};
 L.DomEvent.disableClickPropagation($('floor'));
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='PageUp'){e.preventDefault();setFloor(Z-1)}if(e.key==='PageDown'){e.preventDefault();setFloor(Z+1)}});
@@ -605,6 +608,12 @@ map.createPane('pts').style.zIndex=460;
 const polys=L.layerGroup().addTo(map);
 const marks=L.layerGroup().addTo(map),secretL=L.layerGroup().addTo(map);
 map.fitBounds(bounds);
+/* trava o arraste: a borda do mapa chega no maximo ate o meio da tela, em qualquer zoom
+   (a folga e meia tela, entao o mapa nunca some e nunca fica preso no centro) */
+map.options.maxBoundsViscosity=1;
+function limitaMapa(){const sz=map.getSize(),s=Math.pow(2,map.getZoom()),hx=sz.x/2/s,hy=sz.y/2/s;
+  map.setMaxBounds([[-H-hy,-hx],[hy,W+hx]])}
+map.on('zoomend resize',limitaMapa);map.whenReady(limitaMapa);
 const ll=(x,y)=>[-(y-Y0)-.5,x-X0+.5];
 const toXY=e=>[Math.floor(e.latlng.lng)+X0,Math.floor(-e.latlng.lat)+Y0];
 /* ===== modo desenho: rabiscos para explicar um caminho. Vao para todo mundo ao vivo
