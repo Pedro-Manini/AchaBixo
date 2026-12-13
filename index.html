@@ -12,7 +12,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171c);--panel:light-dark(#f3f4f6,#1c2027);--ink:light-dark(#15181d,#eef0f3);--mute:light-dark(#5b626d,#9aa3ae);--line:light-dark(#dde0e5,#2c323b);--red:#ff00e6;--orange:#00e5ff;--part:#8a5cff;--teal:#0e9f9f;--sea:#336699}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--sea);color:var(--ink);font:15px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
 h1,h2{margin:0;line-height:1.05}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:8px;padding:0 14px;min-height:40px;background:var(--ink);color:var(--bg);font-weight:500}
@@ -95,7 +95,10 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 /* carrossel de avisos recentes (24 h) no header: mesmo visual do banner, em miniatura */
 header>div:first-child{flex:none}
 .recentes{flex:1 1 280px;min-width:0;max-width:820px;display:flex;align-items:center;gap:6px;align-self:center}
-.rec-trilho{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;padding:2px 0}
+.rec-trilho{flex:1;min-width:0;overflow:hidden;padding:2px 0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.rec-trilho.arrastando{cursor:grabbing}
+.rec-trilho.arrastando .rec-card{pointer-events:none}
+.rec-faixa{display:flex;gap:8px;width:max-content;will-change:transform}
 .rec-trilho::-webkit-scrollbar{display:none}
 .rec-trilho.mais-dir{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
 .rec-trilho.mais-esq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 56px);mask-image:linear-gradient(90deg,transparent,#000 56px)}
@@ -103,7 +106,7 @@ header>div:first-child{flex:none}
 .rec-seta{flex:none;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%;background:#0004;color:#fff;border:1px solid #fff6;font-size:18px;line-height:1;display:grid;place-items:center}
 .rec-seta:disabled{opacity:.25;cursor:default}
 .rec-seta[hidden]{display:none}
-.rec-card{flex:none;scroll-snap-align:start;width:236px;display:flex;align-items:center;gap:8px;text-align:start;cursor:pointer;background:#15181d;color:#fff;border:1.5px solid var(--c,#ff00e6);border-radius:10px;padding:5px 10px;min-height:0;font-size:12px;font-weight:400;line-height:1.35}
+.rec-card{flex:none;width:236px;-webkit-user-drag:none;display:flex;align-items:center;gap:8px;text-align:start;cursor:pointer;background:#15181d;color:#fff;border:1.5px solid var(--c,#ff00e6);border-radius:10px;padding:5px 10px;min-height:0;font-size:12px;font-weight:400;line-height:1.35}
 .rec-card:hover{background:#1e232a}
 .rec-card .ic{font-size:16px;flex:none}
 .rec-card span{min-width:0;flex:1}
@@ -206,7 +209,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.1.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.1.1</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -233,7 +236,7 @@ header>div:first-child{flex:none}
 main{--esq:320px;--dir:380px;position:relative;height:calc(100vh - 92px);min-height:560px;overflow:hidden}
 main.sem-social{--esq:0px}
 main.sem-direita{--dir:0px}
-#map{position:absolute;inset:0;z-index:0}
+#map{position:absolute;inset:0;z-index:0;background:var(--sea)}
 #social,#painel{position:absolute;top:0;bottom:0;z-index:2;transition:transform .22s ease,visibility .22s;
   background:color-mix(in srgb,var(--panel) 58%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 #social{left:0;width:320px}
@@ -404,7 +407,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.1.0';
+const VERSAO='v1.1.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -550,7 +553,7 @@ function imgAndar(z){
   return p;
 }
 const CamadaAndar=L.GridLayer.extend({
-  options:{tileSize:256,minNativeZoom:-3,maxNativeZoom:4,keepBuffer:3,updateWhenZooming:true,className:'camada-andar'},
+  options:{tileSize:256,minZoom:-3,maxZoom:4,minNativeZoom:-3,maxNativeZoom:4,keepBuffer:3,updateWhenZooming:true,className:'camada-andar'},
   setAndar(z){this._andar=z;imgAndar(z).then(im=>{if(this._andar!==z)return;this._img=im;this._redesenha()});
     for(const v of [z-1,z+1]) if(v>=0&&v<=15) setTimeout(()=>imgAndar(v),1500)},   /* ja deixa os vizinhos prontos */
   _redesenha(){if(!this._tiles)return;for(const k in this._tiles){const t=this._tiles[k];this._pinta(t.el,t.coords)}},
@@ -1568,18 +1571,55 @@ function renderRecentes(){
     return `<button class="rec-card" data-k="${k}" style="--c:#e8b923" title="${esc(e.monstro)} · abatido por ${esc(abatidoPor(e))}${l?' · loot: '+esc(l):''}"><span class="ic">☠</span><span><b class="tt">Endemoniado morto<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Abatido por: <b>${esc(abatidoPor(e))}</b></small>${l?`<small>Loot: ${esc(l)}</small>`:''}</span></button>`}).join('')
     ||'<span class="rec-vazio">Nenhum endemoniado achado ou morto nas últimas 24 h</span>';
   recItens=itens;
-  if(html!==recHtml){const tr=$('recTrilho'),sl=tr.scrollLeft;recHtml=html;tr.innerHTML=html;tr.scrollLeft=sl;
-    tr.querySelectorAll('.rec-card').forEach(b=>b.onclick=()=>irParaEvento(recItens[+b.dataset.k].e))}
+  if(html!==recHtml){const tr=$('recTrilho');recHtml=html;tr.innerHTML=`<div class="rec-faixa" id="recFaixa">${html}</div>`;
+    tr.querySelectorAll('.rec-card').forEach(b=>b.onclick=ev=>{if(rec.semClique){ev.preventDefault();return}irParaEvento(recItens[+b.dataset.k].e)});
+    recPos(Math.min(rec.pos,recMax()))}
   setasRecentes();
 }
-function setasRecentes(){const tr=$('recTrilho'),max=tr.scrollWidth-tr.clientWidth;
-  $('recEsq').hidden=$('recDir').hidden=max<=2;$('recEsq').disabled=tr.scrollLeft<=2;$('recDir').disabled=tr.scrollLeft>=max-2;
-  tr.classList.toggle('mais-esq',max>2&&tr.scrollLeft>2);tr.classList.toggle('mais-dir',max>2&&tr.scrollLeft<max-2)}
-$('recEsq').onclick=()=>$('recTrilho').scrollBy({left:-244,behavior:'smooth'});
-$('recDir').onclick=()=>$('recTrilho').scrollBy({left:244,behavior:'smooth'});
-$('recTrilho').addEventListener('scroll',setasRecentes,{passive:true});
-$('recTrilho').addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();$('recTrilho').scrollLeft+=e.deltaY}},{passive:false});
-window.addEventListener('resize',setasRecentes);window.__recOk=true;renderRecentes();
+/* ---- carrossel: arrastar com o mouse (ou dedo), com embalo e parando sempre no comeco de um card,
+   elastico nas pontas; setas e rodinha andam de um card em um card ---- */
+const REC_PASSO=244;   /* largura do card + espaco */
+const rec={pos:0,alvo:null,raf:0,arr:null,semClique:false};
+const recMax=()=>{const f=$('recFaixa');return f?Math.max(0,f.scrollWidth-$('recTrilho').clientWidth):0};
+function recPos(p){rec.pos=p;const f=$('recFaixa');if(f)f.style.transform=`translate3d(${-p}px,0,0)`;setasRecentes()}
+function recEncaixe(p){const max=recMax();if(p<=0)return 0;if(p>=max)return max;const k=Math.round(p/REC_PASSO)*REC_PASSO;return Math.min(max,k)}
+function recAnima(){rec.raf=0;if(rec.alvo==null||rec.arr)return;
+  const d=rec.alvo-rec.pos;if(Math.abs(d)<.5){recPos(rec.alvo);rec.alvo=null;return}
+  recPos(rec.pos+d*.18);rec.raf=requestAnimationFrame(recAnima)}
+function recVaiPara(p){rec.alvo=recEncaixe(p);if(!rec.raf)rec.raf=requestAnimationFrame(recAnima)}
+function setasRecentes(){const max=recMax(),p=rec.pos,tr=$('recTrilho');
+  $('recEsq').hidden=$('recDir').hidden=max<=2;$('recEsq').disabled=p<=2;$('recDir').disabled=p>=max-2;
+  tr.classList.toggle('mais-esq',max>2&&p>2);tr.classList.toggle('mais-dir',max>2&&p<max-2)}
+$('recEsq').onclick=()=>recVaiPara((rec.alvo??rec.pos)-REC_PASSO);
+$('recDir').onclick=()=>recVaiPara((rec.alvo??rec.pos)+REC_PASSO);
+$('recTrilho').addEventListener('pointerdown',ev=>{
+  if(ev.button!==0||!$('recFaixa')) return;
+  rec.arr={x:ev.clientX,ini:rec.pos,id:ev.pointerId,moveu:false,hist:[[performance.now(),ev.clientX]]};rec.alvo=null;
+});
+$('recTrilho').addEventListener('pointermove',ev=>{
+  const a=rec.arr;if(!a||ev.pointerId!==a.id) return;
+  const dx=ev.clientX-a.x;
+  if(!a.moveu){if(Math.abs(dx)<5)return;a.moveu=true;$('recTrilho').setPointerCapture(ev.pointerId);$('recTrilho').classList.add('arrastando')}
+  let p=a.ini-dx;const max=recMax();
+  if(p<0)p=p/3;else if(p>max)p=max+(p-max)/3;   /* elastico nas pontas */
+  recPos(p);a.hist.push([performance.now(),ev.clientX]);if(a.hist.length>6)a.hist.shift();
+});
+function recSolta(ev){
+  const a=rec.arr;if(!a||ev.pointerId!==a.id) return;rec.arr=null;$('recTrilho').classList.remove('arrastando');
+  if(!a.moveu) return;
+  /* embalo: velocidade dos ultimos movimentos projeta onde o carrossel pararia */
+  const h=a.hist,[t0,x0]=h[0],[t1,x1]=h[h.length-1],v=t1>t0?(x1-x0)/(t1-t0):0;   /* px por ms */
+  rec.semClique=true;setTimeout(()=>rec.semClique=false,0);
+  recVaiPara(rec.pos-v*220);
+}
+$('recTrilho').addEventListener('pointerup',recSolta);$('recTrilho').addEventListener('pointercancel',recSolta);
+$('recTrilho').addEventListener('click',ev=>{if(rec.semClique){ev.preventDefault();ev.stopPropagation()}},true);
+$('recTrilho').addEventListener('dragstart',ev=>ev.preventDefault());
+$('recTrilho').addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;if(!d||recMax()<=2)return;e.preventDefault();
+  if(Math.abs(d)>=40) recVaiPara((rec.alvo??rec.pos)+Math.sign(d)*REC_PASSO);   /* rodinha: um card por clique */
+  else{recPos(Math.max(0,Math.min(recMax(),rec.pos+d)));clearTimeout(rec.wt);rec.wt=setTimeout(()=>recVaiPara(rec.pos),120)}   /* touchpad: acompanha e encaixa */
+},{passive:false});
+window.addEventListener('resize',()=>recPos(Math.min(rec.pos,recMax())));window.__recOk=true;renderRecentes();
 /* ---- avisos (banner que desce do topo), um de cada vez, com pelo menos 3 s entre eles ---- */
 const filaAvisos=[];let avisoAte=0,avisoRodando=false;
 function avisar(icone,titulo,sub,cor,ev){filaAvisos.push({icone,titulo,sub,cor,ev});if(!avisoRodando)proximoAviso()}
