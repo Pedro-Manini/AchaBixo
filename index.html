@@ -341,10 +341,16 @@ function outline(inside,x0,y0,x1,y1){
 const PAL=[[255,0,230],[0,229,255],[157,107,255],[255,255,255],[0,255,163],[255,140,200]];
 const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
 let bichos=[],loose=[],looseVotes=false,selB=-1;
-const votes=new Uint16Array(W*H),ban=new Uint8Array(W*H);   /* 16 bits: mais de 255 leituras por dificuldade nao estoura */
+/* votos: cada celula guarda total*4096 + conhecidas. Uma leitura com dificuldade conhecida
+   soma 4097 (conta no total e nas conhecidas); uma "Unknown" soma 4096 (so no total). */
+const votes=new Uint32Array(W*H),ban=new Uint8Array(W*H);
+const V_CONHECIDA=4097,V_CURINGA=4096,totalDe=v=>v>>>12,conhecidasDe=v=>v&4095;
 function diffOf(m){const r=String(m).match(/difficulty level\s*"([^"]+)"/i);return r?r[1].toLowerCase():'sem dificuldade'}
+/* "Unknown" (quem exivou nao liberou o bestiario) e mensagem sem dificuldade valem como curinga:
+   a dificuldade e do bicho, entao a leitura pode ser de um bicho de qualquer dificuldade */
+const ehCuringa=k=>k==='unknown'||k==='sem dificuldade';
 /* soma (ou tira) a fatia de uma leitura no mapa de votos */
-function addRegion(rd,delta){
+function addRegion(rd,delta){   /* delta: +-V_CONHECIDA ou +-V_CURINGA */
   const[x0,y0,x1,y1]=box(rd),p=rd.p,dir=p.dir||'';
   const nN=dir.includes('north'),nS=dir.includes('south'),nE=dir.includes('east'),nW=dir.includes('west');
   const cx=rd.x-X0,cy=rd.y-Y0;
@@ -366,19 +372,20 @@ function component(start,v){
   return out;
 }
 const cheb=(x,y,a,b)=>Math.max(Math.abs(x-a),Math.abs(y-b));
-function triangulate(){
-  bichos=[];loose=[];looseVotes=false;
-  reads.forEach(r=>{r.b=-1;r.warn=''});
-  const valid=[];reads.forEach((r,i)=>{if(r.p)valid.push(i)});N=valid.length;
-  const groups=new Map();
-  for(const i of valid){const k=diffOf(reads[i].m);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
-  for(const [k,g] of groups){
-    votes.fill(0);ban.fill(0);let rem=g.slice();
-    for(const i of rem) addRegion(reads[i],1);
-    while(rem.length>=2){
+/* Acha os bichos de uma dificuldade "k": cruza as leituras com essa dificuldade (conhecidas)
+   com as curingas que ainda nao foram usadas. Um bicho precisa de pelo menos 2 leituras e
+   pelo menos 1 conhecida (para nao inventar um "Easy" feito so de curingas). Devolve as
+   conhecidas que sobraram; as curingas usadas saem de "curingas". */
+function descascar(k,conhecidas,curingas){
+  votes.fill(0);ban.fill(0);
+  let rem=conhecidas.slice();
+  for(const i of rem) addRegion(reads[i],V_CONHECIDA);
+  for(const i of curingas) addRegion(reads[i],V_CURINGA);
+  while(rem.length>=1&&rem.length+curingas.length>=2){
       let mx=0,at=-1;
-      for(let j=0;j<votes.length;j++){const v=votes[j];if(v>mx&&!ban[j]&&(!walk||walk[j])){mx=v;at=j}}
-      if(mx<2) break;
+      /* maior total de leituras; empate: mais conhecidas. So celulas com alguma conhecida. */
+      for(let j=0;j<votes.length;j++){const v=votes[j];if(v>mx&&(v&4095)&&!ban[j]&&(!walk||walk[j])){mx=v;at=j}}
+      if(totalDe(mx)<2) break;
       const cells=component(at,mx);
       let sx=0,sy=0,a=W,b=H,c=0,e=0;
       for(const i of cells){const x=i%W,y=(i-x)/W;sx+=x;sy+=y;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}
@@ -386,15 +393,27 @@ function triangulate(){
       let rep=cells[0],best=1e18;
       let land=0;for(const i of cells){if(walk&&!walk[i])continue;land++;const x=i%W,y=(i-x)/W,d=(x-mx_)**2+(y-my_)**2;if(d<best){best=d;rep=i}}
       const rx=rep%W+X0,ry=(rep-rep%W)/W+Y0;
-      const members=rem.filter(i=>fits(reads[i],rx,ry));
-      /* so conta como bicho se pelo menos 2 leituras batem de verdade no centro da area */
-      if(members.length<2){for(const i of cells)ban[i]=1;continue}
-      bichos.push({diff:k,reads:members,cells,land,x:rx,y:ry,bb:[a+X0,b+Y0,c+X0,e+Y0],agree:mx,group:g.length});
-      for(const i of members) addRegion(reads[i],-1);
-      rem=rem.filter(i=>!members.includes(i));
-    }
-    loose.push(...rem);
+      const mK=rem.filter(i=>fits(reads[i],rx,ry)),mU=curingas.filter(i=>fits(reads[i],rx,ry));
+      /* so conta como bicho se pelo menos 2 leituras (1 conhecida) batem de verdade no centro da area */
+      if(mK.length<1||mK.length+mU.length<2){for(const i of cells)ban[i]=1;continue}
+      bichos.push({diff:k,reads:mK.concat(mU),conhecidas:mK.length,curingas:mU.length,cells,land,x:rx,y:ry,bb:[a+X0,b+Y0,c+X0,e+Y0],agree:totalDe(mx)});
+      for(const i of mK) addRegion(reads[i],-V_CONHECIDA);
+      for(const i of mU) addRegion(reads[i],-V_CURINGA);
+      rem=rem.filter(i=>!mK.includes(i));
+      for(const i of mU) curingas.splice(curingas.indexOf(i),1);
   }
+  return rem;
+}
+function triangulate(){
+  bichos=[];loose=[];looseVotes=false;
+  reads.forEach(r=>{r.b=-1;r.warn=''});
+  const valid=[];reads.forEach((r,i)=>{if(r.p)valid.push(i)});N=valid.length;
+  const groups=new Map(),curingas=[];
+  for(const i of valid){const k=diffOf(reads[i].m);if(ehCuringa(k)){curingas.push(i);continue}if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
+  /* 1) dificuldades conhecidas, da que tem mais leituras para a que tem menos, puxando curingas */
+  for(const [k,g] of [...groups].sort((A,B)=>B[1].length-A[1].length)) loose.push(...descascar(k,g,curingas));
+  /* 2) curingas que nao encaixaram em nenhum bicho conhecido: cruzam entre si */
+  if(curingas.length) loose.push(...descascar('unknown',curingas.splice(0),[]));
   bichos.sort((p,q)=>q.reads.length-p.reads.length||p.cells.length-q.cells.length);
   bichos.forEach((bc,n)=>{bc.col=PAL[n%PAL.length];bc.reads.forEach(i=>reads[i].b=n)});
   /* regra do mais proximo: se outro bicho com certeza esta mais perto, a leitura e suspeita */
@@ -427,8 +446,8 @@ function renderBichos(){
   const el=$('areas');
   if(!N){el.innerHTML='<p class="hint">Adicione leituras ou gere um exemplo.</p>';return}
   let h=bichos.map((b,n)=>{const weak=b.land>WEAK;
-    return `<button data-b="${n}" class="${selB===n?'on':''}"><i style="background:${hex(b.col)}"></i><span><b>Bicho ${n+1}</b> · ${esc(b.diff)}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small></span><em>${b.reads.length} leituras</em></button>`}).join('');
-  if(!bichos.length) h='<p class="hint">Ainda não achei nenhum bicho. Preciso de pelo menos 2 leituras da mesma dificuldade que se cruzem.</p>';
+    return `<button data-b="${n}" class="${selB===n?'on':''}"><i style="background:${hex(b.col)}"></i><span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small></span><em>${b.reads.length} leituras</em></button>`}).join('');
+  if(!bichos.length) h='<p class="hint">Ainda não achei nenhum bicho. Preciso de pelo menos 2 leituras que se cruzem (Unknown junta com qualquer dificuldade).</p>';
   if(loose.length) h+=`<p class="hint">${loose.length} ${loose.length>1?'leituras soltas':'leitura solta'}: não ${loose.length>1?'batem':'bate'} com nenhum bicho.</p>`;
   if(sel>=0) h='<p class="hint">O mapa está mostrando a fatia da leitura selecionada. Clique nela de novo, ou num bicho, para voltar.</p>'+h;
   el.innerHTML=h;
@@ -500,7 +519,7 @@ $('demo').onclick=()=>{
   secrets=[];let tries=0;
   while(secrets.length<3&&tries++<20000){const x=X0+Math.floor(Math.random()*W),y=Y0+Math.floor(Math.random()*H);if(!okTile(x,y))continue;const p={x,y,d:DIFS[secrets.length]};if(secrets.every(s=>cheb(s.x,s.y,p.x,p.y)>450))secrets.push(p)}
   const nearest=(x,y)=>secrets.slice().sort((a,b)=>cheb(a.x,a.y,x,y)-cheb(b.x,b.y,x,y))[0];
-  const mk=(x,y,tag)=>{const s=nearest(x,y);const m=`The monster ${phraseEN(s.x-x,s.y-y)}. Be prepared to find a creature of difficulty level "${s.d}". (exemplo, ${tag})`;return {x,y,z:7,m,p:parse(m)}};
+  const mk=(x,y,tag)=>{const s=nearest(x,y);const m=`The monster ${phraseEN(s.x-x,s.y-y)}. Be prepared to find a creature of difficulty level "${Math.random()<.35?'Unknown':s.d}". (exemplo, ${tag})`;return {x,y,z:7,m,p:parse(m)}};
   const now=Date.now();demoReads=CITIES.map(([n,x,y])=>mk(x,y,n));
   /* mais 3 exivas de lugares em volta de cada bicho, como alguem cacando */
   secrets.forEach((s,k)=>{let n=0,t=0;while(n<3&&t++<5000){const ang=Math.random()*Math.PI*2,r=120+Math.random()*280,x=Math.round(s.x+Math.cos(ang)*r),y=Math.round(s.y+Math.sin(ang)*r);
