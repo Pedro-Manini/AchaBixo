@@ -209,7 +209,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.1.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.1.2</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -288,7 +288,6 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 #huntForm select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit}
 #toast{position:absolute;z-index:630;left:calc(50% + (var(--esq) - var(--dir)) / 2);top:52px;transform:translateX(-50%);background:#15181d;color:#fff;border-radius:8px;padding:6px 14px;font-size:14px;box-shadow:0 2px 10px #0008;pointer-events:none;transition:opacity .3s}
 #toast[hidden]{display:none}
-#map{background:#0b0d10}
 .px{image-rendering:pixelated;image-rendering:crisp-edges}
 #coord{position:absolute;z-index:500;left:calc(var(--esq) + 10px);bottom:10px;background:rgba(0,0,0,.72);color:#fff;padding:4px 10px;border-radius:6px;font-size:13px;pointer-events:none}
 #floor{position:absolute;z-index:500;left:calc(var(--esq) + 10px);transition:left .22s;top:106px;width:48px;box-sizing:border-box;display:grid;gap:4px;justify-items:center;background:rgba(0,0,0,.72);color:#fff;border-radius:8px;padding:6px}
@@ -407,7 +406,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.1.1';
+const VERSAO='v1.1.2';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -547,7 +546,7 @@ const bounds=[[-H,0],[0,W]];
 const imgsAndar=new Map();
 function imgAndar(z){
   let p=imgsAndar.get(z);if(p) return p;
-  p=new Promise(ok=>{const im=new Image();im.onload=()=>{(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>ok(im))};im.onerror=()=>ok(null);im.src='floor'+z+'.png'});
+  p=new Promise(ok=>{const im=new Image();im.onload=()=>{(im.decode?im.decode():Promise.resolve()).catch(()=>{}).then(()=>ok(im))};im.onerror=()=>ok(null);im.src='floor'+z+'.png?v='+VERSAO   /* a versao no endereco faz o navegador baixar de novo quando o site muda */});
   imgsAndar.set(z,p);
   if(imgsAndar.size>5){for(const k of imgsAndar.keys()){if(Math.abs(k-Z)>1){imgsAndar.delete(k);break}}}
   return p;
@@ -1662,7 +1661,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidd
 const im=new Image();
 im.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data;walk=new Uint8Array(W*H);for(let i=0;i<walk.length;i++)walk[i]=d[i*4]>127?1:0}catch(e){walk=null}update()};
 im.onerror=()=>update();
-im.src='walk.png';
+im.src='walk.png?v='+VERSAO;
 {const f=parseInt(load('ff-floor',7),10);setFloor(Number.isFinite(f)?f:7)}
 all.forEach(r=>r.p=parse(r.m));rebuild();
 if(ONLINE) startLive();
