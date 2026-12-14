@@ -110,7 +110,7 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
 </script>
 
 <style>
-header{position:relative;background:var(--sea);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 28px;align-items:end;justify-content:space-between}
+header{position:relative;background:var(--sea);color:#fff;padding:14px 18px;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
 #versao{position:absolute;top:3px;right:8px;font-size:10px;line-height:1;opacity:.45;letter-spacing:.02em;user-select:none;pointer-events:auto}
 header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
 header p{margin:4px 0 0;opacity:.85;max-width:60ch}
@@ -138,7 +138,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .leaflet-tooltip.nome::before{border-top-color:#15181d}
 .leaflet-tooltip.nome b{font-size:14px;font-weight:700}
 .leaflet-tooltip.nome small{display:block;opacity:.75;font-size:12px}
-.stats{display:flex;gap:14px;align-items:center}
+.stats{display:flex;gap:10px;align-items:center}
 @media (min-width:1000px){header{flex-wrap:nowrap}}
 /* carrossel de avisos recentes (24 h) no header: mesmo visual do banner, em miniatura */
 header>div:first-child{flex:none}
@@ -275,7 +275,87 @@ header>div:first-child{flex:none}
 .ev-mk.avistado{background:#ff00e6;animation:pulsa 1.6s infinite}
 .ev-mk.morto{background:#222;font-size:14px}
 @keyframes pulsa{0%{box-shadow:0 0 0 0 #ff00e6aa}70%{box-shadow:0 0 0 14px #ff00e600}100%{box-shadow:0 0 0 0 #ff00e600}}
-.icone{background:transparent;color:#fff;border:1px solid #fff9;min-height:36px;width:40px;padding:0;display:grid;place-items:center}
+/* ---- combate ao vivo: barra de vida no boneco (so durante o encontro), endemoniado no mapa e painel ---- */
+.av-vida{display:none;position:absolute;left:30px;top:5px;width:27px;height:4px;background:#000;border:1px solid #000;box-sizing:content-box;pointer-events:none}
+.av-vida i{display:block;height:100%;width:100%;background:#00c000;transition:width .35s,background-color .35s}
+.av.em-combate .av-vida{display:block}
+.av.em-combate .av-nome{top:3px}
+.av.sem-outfit.em-combate .av-nome{top:29px}.av.sem-outfit .av-vida{top:31px}
+.av.invisivel.em-combate .av-nome{top:25px}.av.invisivel .av-vida{top:27px}
+.av.bix{cursor:pointer}
+.av.bix .av-nome{color:#ff6bf0}
+.av.bix .av-bola{background:#ff00e6;font-size:15px;line-height:1;color:#fff}
+.bix-aura{position:absolute;left:30px;top:34px;width:36px;height:30px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,#ff00e699,#ff00e622 70%,transparent);animation:bixAura 1.4s ease-in-out infinite}
+@keyframes bixAura{0%,100%{transform:scale(.85);opacity:.7}50%{transform:scale(1.15);opacity:1}}
+.av.bix.fora{opacity:.42;filter:grayscale(.6)}
+.av.bix.fora .bix-aura{display:none}
+.bix-morto{display:none;position:absolute;left:34px;top:30px;font-size:22px;filter:drop-shadow(0 1px 2px #000)}
+.av.bix.morto .av-img{filter:grayscale(1) brightness(.6);opacity:.6;transition:opacity .6s}
+.av.bix.morto .bix-morto{display:block}.av.bix.morto .bix-aura,.av.bix.morto .av-vida{display:none}
+#combate{position:absolute;z-index:612;right:calc(var(--dir) + 12px);top:12px;width:min(310px,calc(100% - var(--esq) - var(--dir) - 90px));display:grid;gap:8px;pointer-events:none;transition:right .22s}
+.cmb-card{pointer-events:auto;cursor:pointer;background:linear-gradient(160deg,#2a1030f2,#15181df2 55%);color:#fff;border:1.5px solid #ff00e6;border-radius:12px;padding:8px 10px 9px;
+  box-shadow:0 0 18px #ff00e655,0 6px 20px #000a;font-size:12.5px;line-height:1.3;transform:translateX(16px);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s,border-color .3s}
+.cmb-card.on{transform:none;opacity:1}
+.cmb-card.saindo{opacity:0;transform:translateX(16px)}
+.cmb-card:hover{box-shadow:0 0 22px #ff00e688,0 6px 20px #000a}
+.cmb-top{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.cmb-live{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:800;letter-spacing:.06em;background:#d4123a;border-radius:5px;padding:1px 6px}
+.cmb-live i{width:6px;height:6px;border-radius:50%;background:#fff;animation:cmbPisca 1s steps(2,start) infinite}
+@keyframes cmbPisca{to{visibility:hidden}}
+.cmb-tit{font-weight:700;font-size:12.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmb-onde{display:block;font-size:11px;opacity:.65;margin:-3px 0 6px}
+.cmb-lado{display:grid;gap:5px}
+.cmb-vs{text-align:center;font:800 11px/1 Rubik,system-ui,sans-serif;letter-spacing:.2em;color:#ff8af3;margin:5px 0;opacity:.85}
+.cmb-linha{display:flex;align-items:center;gap:8px}
+.cmb-av{flex:none;width:36px;height:36px;position:relative;border-radius:8px;background:#ffffff14;overflow:hidden}
+.cmb-av img{position:absolute;left:-14px;top:-18px;width:64px;height:64px;image-rendering:pixelated}
+.cmb-av.fiend{background:radial-gradient(circle at 60% 65%,#ff00e655,#ffffff0d 70%)}
+.cmb-av b{position:absolute;inset:0;display:grid;place-items:center;font-size:18px}
+.cmb-info{flex:1;min-width:0}
+.cmb-info b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmb-info b.jg{color:#3ddc3d}.cmb-info b.bx{color:#ff8af3}
+.cmb-info small{display:block;font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmb-barra{position:relative;display:block;height:8px;margin:3px 0 2px;background:#000;border:1px solid #000;border-radius:2px;overflow:hidden}
+.cmb-barra i{position:absolute;left:0;top:0;bottom:0;width:100%}
+.cmb-barra .fant{background:#fff;opacity:.55;transition:width .5s ease .45s}
+.cmb-barra .cheia{background:#00c000;transition:width .3s,background-color .3s}
+.cmb-linha.dano .cmb-barra{animation:cmbDano .35s}
+@keyframes cmbDano{0%{box-shadow:0 0 0 2px #ff3b3b}100%{box-shadow:0 0 0 0 #ff3b3b00}}
+.cmb-linha.critico .cmb-barra{animation:cmbCritico .8s ease-in-out infinite}
+@keyframes cmbCritico{50%{box-shadow:0 0 6px 1px #ff2b2b}}
+.cmb-linha.fora{opacity:.55}
+.cmb-linha.morto .cmb-av img{filter:grayscale(1) brightness(.6)}
+.cmb-linha.rip .cmb-info b{color:#ff6b6b}
+.cmb-card.vitoria{border-color:#e8b923;box-shadow:0 0 18px #e8b92366,0 6px 20px #000a}
+.cmb-card.vitoria .cmb-live{background:#9a7a12}
+.cmb-card.rip{border-color:#e0393e;background:linear-gradient(160deg,#3a0d12f2,#15181df2 55%);box-shadow:0 0 18px #e0393e66,0 6px 20px #000a}
+.cmb-card.rip .cmb-live{background:#5c0d14}
+.cmb-dica{display:block;font-size:10.5px;opacity:.5;margin-top:6px;text-align:end}
+@media(max-width:860px){#combate{right:10px;top:10px;width:min(280px,calc(100% - 90px))}.stats{flex-wrap:wrap}.stats .limpar{flex:none}}
+@media (prefers-reduced-motion:reduce){.bix-aura,.cmb-live i{animation:none!important}}
+/* ---- R.I.P.: aviso, card do carrossel e historico ---- */
+.cruz{display:inline-block;width:1em;height:1em;vertical-align:-.12em}
+.cruz path{fill:currentColor}
+.aviso-rip{border-color:#e0393e;background:radial-gradient(120% 160% at 0% 0%,#4a1018,#15181d 60%);box-shadow:0 0 0 1px #e0393e55,0 0 24px #e0393e66,0 8px 24px #000a}
+.aviso-rip .ic{color:#ff8a8a;font-size:24px;display:grid}
+.aviso-rip b.rip-t{font:800 16px/1 Rubik,system-ui,sans-serif;letter-spacing:.12em;color:#ffb3b3}
+.rec-card.rec-rip{background:radial-gradient(120% 160% at 0% 0%,#3a0d14,#15181d 65%)}
+.rec-card.rec-rip .ic{color:#ff8a8a;font-size:18px}
+.rec-card.rec-rip b.tt{letter-spacing:.06em}
+.rip-btn{color:#ffd0d0;border-color:#ff9a9a}
+.rip-btn svg{stroke-width:1.8}
+.rip-btn svg .ch{fill:currentColor;stroke:none}
+.rip-top{background:linear-gradient(135deg,#6b1b26,#1d0c10)}
+#ripLista{list-style:none;margin:0;padding:12px 18px 16px;overflow-y:auto;display:grid;gap:6px}
+#ripLista li{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 14px 6px 8px;cursor:pointer}
+#ripLista li:hover{border-color:#e0393e88}
+#ripLista .rip-cruz{flex:none;width:28px;text-align:center;font-size:22px;color:light-dark(#b3263a,#ff8a8a)}
+#ripLista .nome{flex:1;line-height:1.35;min-width:0}
+#ripLista .nome small{display:block;color:var(--mute);font-size:12.5px}
+#ripLista .quando{flex:none;text-align:end;font-size:12px;color:var(--mute);line-height:1.3}
+#ripFiltro{flex-wrap:wrap}
+.icone{background:transparent;color:#fff;border:1px solid #fff9;min-height:36px;width:38px;padding:0;display:grid;place-items:center}
 .icone svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .icone:hover{background:#fff2}.icone.ativo{background:#fff;color:var(--sea);border-color:#fff}
 #btnOlho .olho-fechado,#btnOlho.fechado .olho-aberto{display:none}#btnOlho.fechado .olho-fechado{display:inline}
@@ -331,9 +411,17 @@ header>div:first-child{flex:none}
     <div id="armCorpo" class="arm-corpo"></div>
   </div>
 </div>
+<div id="ripTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="ripTitulo">
+  <div class="rank-box">
+    <div class="rank-top rip-top"><div><h2 id="ripTitulo"><svg class="cruz" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 2h3.2v5.2h5.2v3.2h-5.2V22h-3.2V10.4H5.2V7.2h5.2z"/></svg> R.I.P.</h2><p>Histórico de mortes do grupo enfrentando endemoniados</p></div><button class="fechar" id="ripFechar" aria-label="Fechar">×</button></div>
+    <div id="ripFiltro" class="rank-abas" role="tablist"></div>
+    <ul id="ripLista"></ul>
+    <p class="rank-rodape">Entra aqui quem morre com um endemoniado na tela (até 1 minuto antes), com o AchaBixoLogger e a ponte ligados. O culpado é quem deu o último dano. Clique numa morte para ver o lugar no mapa.</p>
+  </div>
+</div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.4.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.5.0</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -350,6 +438,7 @@ header>div:first-child{flex:none}
     <button id="btnOlho" class="icone" title="Mostrar/esconder as hunts no mapa" aria-label="Mostrar ou esconder as hunts" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="olho-aberto"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="olho-fechado"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
     <button id="limpar" class="limpar" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
     <button id="btnRank" class="limpar rank-btn" title="Ranking de quem mais matou endemoniados">🏆 Highscores</button>
+    <button id="btnMortes" class="icone rip-btn" title="R.I.P.: histórico de mortes do grupo" aria-label="Histórico de mortes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7.5 7.5 0 0 0-7.5 7.5c0 2.5 1.2 4.4 2.9 5.5V19a1.5 1.5 0 0 0 1.5 1.5h6.2a1.5 1.5 0 0 0 1.5-1.5v-3c1.7-1.1 2.9-3 2.9-5.5A7.5 7.5 0 0 0 12 3z"/><circle class="ch" cx="9" cy="11.2" r="1.9"/><circle class="ch" cx="15" cy="11.2" r="1.9"/><path class="ch" d="M12 13.6l1.1 2h-2.2z"/><path d="M10.2 20.5v-2.2M13.8 20.5v-2.2"/></svg></button>
     <button id="btnArm" class="limpar arm-btn" title="O Armazém: os soul cores que o grupo já dropou"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5L12 4l8.5 4.5v8L12 21l-8.5-4.5z"/><path d="M3.5 8.5L12 13l8.5-4.5M12 13v8"/></svg><span>O Armazém</span><i class="brilho" aria-hidden="true"></i></button>
     <div><b id="sN">0</b><span>leituras</span></div>
     <div><b id="sBest">—</b><span>bichos encontrados</span></div>
@@ -510,6 +599,7 @@ details summary{cursor:pointer;font-weight:700}
     <form id="huntForm" hidden autocomplete="off"><b id="huntTitulo">Nova hunt</b><small id="huntInfo"></small><input id="huntNome" maxlength="40" placeholder="nome da hunt" aria-label="nome da hunt"><label>Andar <select id="huntAndar" aria-label="andar da hunt"></select></label><p id="huntErro" class="hint"></p><div class="row"><button id="huntSalvar">Salvar</button><button type="button" id="huntApagar" class="perigo" hidden>Apagar</button><button type="button" id="huntCancelar" class="ghost">Cancelar</button></div></form>
     <button id="direitaBtn" title="Mostrar/esconder o painel de bichos e leituras" aria-label="Mostrar ou esconder o painel da direita">›</button>
     <div id="seguindo" hidden role="status"><span>📷 Seguindo <b id="seguindoNome"></b> <small>· arraste o mapa ou aperte Esc para parar</small></span><button type="button" id="pararSeguir">Parar</button></div>
+    <div id="combate" aria-live="off"></div>
     <div id="toast" hidden></div>
     <button id="socialBtn" title="Mostrar/esconder o painel social" aria-label="Mostrar ou esconder o painel social">‹</button><div id="coord">passe o mouse no mapa</div><div id="busy">calculando…</div><div id="floor"><button id="fHome" title="Voltar ao térreo (andar 0)" aria-label="Voltar ao térreo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></button><button id="fUp" aria-label="subir andar" title="Subir andar (PageUp)">+</button><b id="fZ">0</b><small>andar</small><button id="fDn" aria-label="descer andar" title="Descer andar (PageDown)">−</button></div></div>
   <aside id="painel">
@@ -555,7 +645,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.4.1';
+const VERSAO='v1.5.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -605,7 +695,7 @@ async function startLive(){
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaChat();carregaHunts();carregaCacada();
+  carregaChat();carregaHunts();carregaCacada();carregaCombates();carregaMortes();
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -623,6 +713,10 @@ async function startLive(){
     if(!$('armTela').hidden) carregaArmazem();
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'mensagens'},ev=>{
     novaMensagem(ev.new);
+  }).on('postgres_changes',{event:'*',schema:'public',table:'combates'},ev=>{
+    poeCombate(ev.new);
+  }).on('postgres_changes',{event:'INSERT',schema:'public',table:'mortes_jogadores'},ev=>{
+    novaMorte(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
     if(ev.new&&ev.new.nome){const p=fromJog(ev.new);jog.set(p.nome,p);acertaRelogio(p.visto_em);renderPlayers()}
   }).subscribe(st=>{conn=st==='SUBSCRIBED'?'on':st;if(st==='SUBSCRIBED')ligaCanalDesenho();
@@ -646,7 +740,7 @@ async function ressincroniza(motivo){
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Math.max(corte,Date.parse(lp.data[0].feita_em));
   const jg=await sb.from('jogadores').select('*');if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaHunts();carregaCacada();carregaChat();
+  carregaHunts();carregaCacada();carregaChat();carregaCombates();carregaMortes();
   const antes=all.length;all=data.map(fromRow);rebuild();update();renderPlayers();
   if(motivo&&all.length>antes) console.log(`AchaBixo: ressincronizei (${motivo}): +${all.length-antes} leituras`);
 }
@@ -1253,6 +1347,12 @@ $('reveal').onclick=()=>{secretL.clearLayers();secrets.forEach(s=>L.circleMarker
 map.createPane('jog').style.zIndex=470;
 const jogL=L.layerGroup().addTo(map),jogMk=new Map();
 let jog=new Map(),jogDemo=[],skew=0,skewOk=false,conn='';
+/* combate ao vivo: uma linha por jogador (a ponte manda ~2x por segundo enquanto tem endemoniado na tela dele) */
+const CMB_VIVO=12e3;   /* sem atualizacao em 12 s (ponte fechada, PC caiu): o encontro acabou */
+let combates=new Map();
+const cmbDe=nome=>{const c=combates.get(nome);return c&&c.e&&agoraSrv()-c.t<CMB_VIVO&&((c.e.b&&c.e.b.length)||c.e.rip)?c:null};
+const corVida=p=>p>=95?'#00c000':p>=60?'#60c060':p>=30?'#c0c000':p>=10?'#c03030':p>=4?'#c00000':'#600000';
+const pct=v=>Math.max(0,Math.min(100,Math.round(+v||0)));
 const PONTE_VIVA=25e3,POS_VIVA=40e3;   /* sem sinal da ponte em 25 s = fechada; posicao velha de 40 s some */
 /* cores do chat e das bolinhas (sem roxo: roxo e so de quem esta treinando) */
 const JOG_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#14b8a6','#eab308','#f97316','#ec4899','#84cc16'];
@@ -1277,12 +1377,12 @@ const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
 const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
 const fmtLvl=n=>Number(n).toLocaleString('pt-BR');
 function criaAvatar(p){
-  const html=`<div class="av sem-outfit" style="--c:${corDe(p.nome)}"><div class="av-bola">${BONECO}</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div></div>`;
+  const html=`<div class="av sem-outfit" style="--c:${corDe(p.nome)}"><div class="av-bola">${BONECO}</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div><div class="av-vida"><i></i></div></div>`;
   const m=L.marker(ll(p.x,p.y),{pane:'jog',icon:L.divIcon({className:'',html,iconSize:[64,64],iconAnchor:[48,52]}),keyboard:false,riseOnHover:true})
     .bindTooltip('',{direction:'right',offset:[16,-12],className:'nome'}).addTo(jogL);
   /* o Leaflet embrulha o html do icone numa div propria: as classes vao na .av de dentro */
   const el=m.getElement().querySelector('.av');
-  const av={el,nome:el.querySelector('.av-nome'),parado:el.querySelector('.av-parado'),andando:el.querySelector('.av-andando')};
+  const av={el,nome:el.querySelector('.av-nome'),parado:el.querySelector('.av-parado'),andando:el.querySelector('.av-andando'),vida:el.querySelector('.av-vida i')};
   /* se o gerador do Taleon nao responder, fica a bolinha colorida */
   av.parado.onload=()=>el.classList.remove('sem-outfit');
   av.parado.onerror=()=>el.classList.add('sem-outfit');
@@ -1299,6 +1399,9 @@ function atualizaAvatar(m,p){
   const nomeTxt=i.treino?p.nome+' (treinando)':p.nome;
   if(a.nome.textContent!==nomeTxt) a.nome.textContent=nomeTxt;
   a.el.classList.toggle('treinando',!!i.treino);
+  /* vida: so aparece durante o combate com endemoniado */
+  const cb=cmbDe(p.nome);a.el.classList.toggle('em-combate',!!cb);
+  if(cb){const h=cb.e.rip?0:pct(cb.e.hp);a.vida.style.width=h+'%';a.vida.style.background=corVida(h)}
   const inv=!temOutfit(i)&&invisivel(i);
   a.el.classList.toggle('invisivel',inv);
   if(inv&&!a.invis){a.invis=document.createElement('img');a.invis.className='av-invis';a.invis.alt='';a.invis.referrerPolicy='no-referrer';
@@ -1327,8 +1430,8 @@ function deslizar(m,p){
   if(pulou||dist>40||document.hidden){m.setLatLng(para);m._dirMov=null;m._av.el.classList.remove('anda');cameraSegue(m._nome,para);return}
   m._dirMov=Math.abs(dx)>=Math.abs(dy)?(dx>0?2:4):(dy>0?3:1);
   m._av.el.classList.add('anda');
-  const de=m.getLatLng(),t0=performance.now();
-  const passo=t=>{const k=Math.min(1,(t-t0)/DESLIZE_MS),pos=[de.lat+(para[0]-de.lat)*k,de.lng+(para[1]-de.lng)*k];m.setLatLng(pos);cameraSegue(m._nome,pos);
+  const de=m.getLatLng(),t0=performance.now(),dura=cmbDe(m._nome)?500:DESLIZE_MS;
+  const passo=t=>{const k=Math.min(1,(t-t0)/dura),pos=[de.lat+(para[0]-de.lat)*k,de.lng+(para[1]-de.lng)*k];m.setLatLng(pos);cameraSegue(m._nome,pos);
     if(k<1){m._raf=requestAnimationFrame(passo);return}
     /* chegou: se nao vier posicao nova logo, para de andar e vira para onde o jogo diz */
     m._parar=setTimeout(()=>{m._av.el.classList.remove('anda');m._dirMov=null;if(m._p)atualizaAvatar(m,m._p)},400)};
@@ -1336,7 +1439,9 @@ function deslizar(m,p){
 }
 function renderPlayers(){
   const t=agoraSrv(),lista=demoOn?jogDemo:[...jog.values()],vistos=new Set();
-  for(const p of lista){
+  for(let p of lista){
+    const cb=cmbDe(p.nome);
+    if(cb&&cb.t>=p.pos_em&&cb.e.x>=X0&&cb.e.x<X0+W&&cb.e.y>=Y0&&cb.e.y<Y0+H) p={...p,x:cb.e.x,y:cb.e.y,z:cb.e.z,pos_em:cb.t};
     if(p.x==null||t-p.pos_em>POS_VIVA) continue;
     let m=jogMk.get(p.nome);
     if(!m){m=criaAvatar(p);jogMk.set(p.nome,m)}
@@ -1611,7 +1716,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('huntFo
 setHuntsOn(huntsOn);window.__huntsOk=true;
 
 /* ===== cacada: endemoniados avistados e mortos (do AchaBixoLogger, pela ponte) ===== */
-let eventos=[],mortosRecentes=[],sumidos=[];
+let eventos=[],mortosRecentes=[],sumidos=[],mortesJog=[];
+const CRUZ='<svg class="cruz" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 2h3.2v5.2h5.2v3.2h-5.2V22h-3.2V10.4H5.2V7.2h5.2z"/></svg>';
 const EVENTO_JANELA_MS=24*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
 /* o jogo manda o nome em minusculas ("mummy"): mostra "Mummy", "Dragon Lord", "Lord of the Elements" */
 const nomeMonstro=n=>String(n||'').trim().split(/\s+/).map((w,i)=>i&&/^(of|the|a|an|and)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
@@ -1640,6 +1746,7 @@ function novoEvento(w){
         op.core?'#c08bff':'#e8b923',e,op)},2500);
   }
   if(e.tipo!=='avistado'){clearTimeout(eventoTimer);eventoTimer=setTimeout(()=>{rebuild();update()},300)}else{desenhaEventos();renderBichos()}
+  if(e.tipo!=='avistado'&&combates.size) renderCombate();   /* bicho do encontro morreu: "derrotado" */
   if(e.tipo==='abate'&&!$('rankTela').hidden) carregaRanking();
   if(e.tipo==='abate'&&/soul\s+core/i.test(w.loot||'')&&!$('armTela').hidden) carregaArmazem();
 }
@@ -1758,9 +1865,11 @@ function renderRecentes(){
   for(const e of eventos){if(agora-e.t>RECENTES_MS||e.tipo!=='avistado')continue;if(!vistos.has(e.criatura)||vistos.get(e.criatura).t>e.t)vistos.set(e.criatura,e)}
   for(const e of vistos.values()) itens.push({tipo:'visto',e,t:e.t});
   for(const q of mortos.values()) itens.push({tipo:'morto',e:q,t:q.t});
+  for(const r of mortesJog) if(agora-r.t<=RECENTES_MS) itens.push({tipo:'rip',e:r,t:r.t});
   itens.sort((a,b)=>b.t-a.t);
   const faltaCore=[];
   const html=itens.map((it,k)=>{const e=it.e;
+    if(it.tipo==='rip') return `<button class="rec-card rec-rip" data-k="${k}" style="--c:#e0393e" title="${esc(fraseRip(e,true))}"><span class="ic">${CRUZ}</span><span><b class="tt">R.I.P.<em>${ago(e.t)}</em></b><small>${quandoRip(e.t)} <b>${esc(e.jogador)}</b></small><small>${esc(fraseRip(e,false))}</small></span></button>`;
     if(it.tipo==='visto'){const perto=pertoDe(e.x,e.y);
       return `<button class="rec-card" data-k="${k}" style="--c:#ff00e6" title="${esc(e.jogador)} achou um ${esc(e.monstro)} endemoniado"><span class="ic">👁</span><span><b class="tt">Endemoniado achado<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Por: <b>${esc(e.jogador)}</b>${perto?' · '+esc(perto):''} · andar ${fl(e.z)}</small></span></button>`}
     const l=lootDe(e),cs=coresDoLoot(l),ci=cs.length&&coreImg.get(cs[0].monstro);
@@ -1830,6 +1939,7 @@ function proximoAviso(){
     const el=document.createElement('div');el.className='aviso';el.style.setProperty('--c',a.cor);el.setAttribute('role','status');
     const core=a.op.core;
     if(core) el.classList.add('aviso-core');
+    if(a.op.rip) el.classList.add('aviso-rip');
     el.innerHTML=`<span class="ic">${a.icone}${core&&core.url?`<img class="ic-core" src="${esc(core.url)}" alt="${esc(core.nome)}" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="tx">${a.titulo}<small>${a.sub}</small></span>`;
     el.onclick=()=>{if(a.ev)irParaEvento(a.ev);el.classList.remove('on');setTimeout(()=>el.remove(),400)};
     $('avisos').appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
@@ -1873,6 +1983,198 @@ function somSoulCore(){
     nota(3136,t0+.32,.7,.03,'sine');nota(4186,t0+.38,.6,.02,'sine');
   }catch(e){}
 }
+/* ===== combate ao vivo: o encontro com o endemoniado, para quem esta so assistindo =====
+   A ponte de cada amigo manda o estado (a vida dele, os endemoniados na tela dele: posicao,
+   direcao, outfit e vida). Varios amigos vendo o mesmo bicho viram um encontro so.
+   * bicho saiu da tela: fica apagado na ultima posicao ("fora da tela"), por ate 30 s
+   * outro amigo ainda ve o bicho: vale a versao de quem esta vendo
+   * bicho morreu (pelo logger ou por um abate de qualquer um do grupo): "derrotado"
+   * ponte parou de mandar: em 12 s o encontro some */
+map.createPane('bix').style.zIndex=468;
+const bixL=L.layerGroup().addTo(map),bixMk=new Map();
+const fromCombate=w=>({nome:w.nome,e:w.estado&&typeof w.estado==='object'?w.estado:null,t:Date.parse(w.atualizado_em)});
+async function carregaCombates(){
+  const {data,error}=await sb.from('combates').select('*').gte('atualizado_em',new Date(agoraSrv()-CMB_VIVO).toISOString());
+  if(error) return;   /* sem o SQL novo: o resto do site funciona igual */
+  combates=new Map();data.forEach(w=>{const c=fromCombate(w);combates.set(c.nome,c)});renderCombate();renderPlayers();
+}
+function poeCombate(w){
+  if(!w||!w.nome) return;
+  const c=fromCombate(w),ant=combates.get(c.nome);
+  if(ant&&ant.t>c.t) return;   /* chegou fora de ordem */
+  combates.set(c.nome,c);renderCombate();renderPlayers();
+}
+const outfitDe=o=>Array.isArray(o)&&o[0]>0?{type:o[0],head:o[1],body:o[2],legs:o[3],feet:o[4],addons:o[5]}:null;
+const distQ=(a,b)=>a&&b&&a.z===b.z?Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)):null;
+/* junta os estados de todos os amigos em encontros (amigos que veem o mesmo bicho ficam juntos) */
+function encontros(){
+  const ativos=[...combates.values()].filter(c=>cmbDe(c.nome)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const mortosGrupo=new Set(eventos.filter(e=>e.tipo!=='avistado').map(e=>e.criatura));
+  const bix=new Map();
+  for(const c of ativos) for(const b of (c.e.b||[])){
+    if(!b||!Number.isFinite(+b.id)||!(b.x>=X0&&b.x<X0+W&&b.y>=Y0&&b.y<Y0+H)) continue;
+    const id=+b.id,q=bix.get(id),fora=+b.f>0,novo={...b,id,de:c.nome,t:c.t,fora,morto:!!b.m||mortosGrupo.has(id),monstro:nomeMonstro(b.n)};
+    if(q&&q.morto) novo.morto=true;
+    if(!q||(q.fora&&!fora)||(q.fora===fora&&c.t>q.t)) bix.set(id,novo);else if(novo.morto) q.morto=true;
+  }
+  /* agrupa: cada amigo entra no grupo dos bichos que ele ve */
+  const grupoDe=new Map(),grupos=[];
+  for(const c of ativos){
+    const ids=(c.e.b||[]).map(b=>+b.id).filter(id=>bix.has(id));
+    let g=null;for(const id of ids) if(grupoDe.has(id)){g=grupoDe.get(id);break}
+    if(!g){g={jog:[],ids:new Set()};grupos.push(g)}
+    g.jog.push(c);for(const id of ids){if(grupoDe.has(id)&&grupoDe.get(id)!==g){const o=grupoDe.get(id);o.jog.forEach(x=>g.jog.push(x));o.ids.forEach(x=>{g.ids.add(x);grupoDe.set(x,g)});o.jog=[]}g.ids.add(id);grupoDe.set(id,g)}
+  }
+  return {bix,grupos:grupos.filter(g=>g.jog.length).map(g=>({jog:g.jog,bix:[...g.ids].map(id=>bix.get(id)).sort((a,b)=>(a.fora-b.fora)||(a.morto-b.morto)),
+    chave:g.jog.map(c=>c.nome).sort().join('|')}))};
+}
+/* ---- o endemoniado no mapa: outfit andando, nome e vida em cima, como no cliente ---- */
+function criaBicho(b){
+  const html=`<div class="av bix sem-outfit"><div class="bix-aura"></div><div class="av-bola">👁</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div><div class="av-vida"><i></i></div><div class="bix-morto">☠</div></div>`;
+  const m=L.marker(ll(b.x,b.y),{pane:'bix',icon:L.divIcon({className:'',html,iconSize:[64,64],iconAnchor:[48,52]}),keyboard:false})
+    .bindTooltip('',{direction:'right',offset:[16,-12],className:'nome'}).addTo(bixL);
+  const el=m.getElement().querySelector('.av');
+  const a={el,nome:el.querySelector('.av-nome'),parado:el.querySelector('.av-parado'),andando:el.querySelector('.av-andando'),vida:el.querySelector('.av-vida i')};
+  a.parado.onload=()=>el.classList.remove('sem-outfit');a.parado.onerror=()=>el.classList.add('sem-outfit');
+  a.andando.onload=()=>el.classList.remove('sem-anim');a.andando.onerror=()=>el.classList.add('sem-anim');
+  m._av=a;m._x=b.x;m._y=b.y;m._z=b.z;
+  m.on('click',()=>{const q=m._b;if(q&&jogMk.has(q.de))seguir(q.de);else if(q)irParaEvento(q)});
+  return m;
+}
+function moveBicho(m,b){
+  const d=Math.max(Math.abs(b.x-m._x),Math.abs(b.y-m._y)),pulou=m._z!==b.z;
+  m._x=b.x;m._y=b.y;m._z=b.z;if(!d&&!pulou) return;
+  cancelAnimationFrame(m._raf);clearTimeout(m._parar);
+  const para=ll(b.x,b.y);
+  if(pulou||d>12||document.hidden){m.setLatLng(para);m._av.el.classList.remove('anda');return}
+  m._av.el.classList.add('anda');
+  const de=m.getLatLng(),t0=performance.now();
+  const passo=t=>{const k=Math.min(1,(t-t0)/480);m.setLatLng([de.lat+(para[0]-de.lat)*k,de.lng+(para[1]-de.lng)*k]);
+    if(k<1){m._raf=requestAnimationFrame(passo);return}
+    m._parar=setTimeout(()=>m._av.el.classList.remove('anda'),450)};
+  m._raf=requestAnimationFrame(passo);
+}
+function desenhaBichos(bix){
+  const vistos=new Set();
+  for(const b of bix.values()){
+    let m=bixMk.get(b.id);
+    if(!m){m=criaBicho(b);bixMk.set(b.id,m)}else moveBicho(m,b);
+    m._b=b;const a=m._av,o=outfitDe(b.o),dir=dirTaleon(+b.d);
+    a.el.classList.toggle('fora',b.fora&&!b.morto);a.el.classList.toggle('morto',b.morto);a.el.classList.toggle('dim',b.z!==Z);
+    a.el.classList.add('em-combate');
+    const nome=b.monstro+(b.morto?' (derrotado)':b.fora?' (fora da tela)':'');
+    if(a.nome.textContent!==nome) a.nome.textContent=nome;
+    const h=b.morto?0:pct(b.hp);a.vida.style.width=h+'%';a.vida.style.background=corVida(h);
+    if(o){const u=urlOutfit(o,dir,false),ua=urlOutfit(o,dir,true);
+      if(a.parado.dataset.u!==u){a.parado.dataset.u=u;a.parado.src=u}
+      if(a.andando.dataset.u!==ua){a.andando.dataset.u=ua;a.andando.src=ua}}
+    else a.el.classList.add('sem-outfit');
+    const tip=`<b>${esc(b.monstro)} endemoniado</b><small>${b.morto?'derrotado':`vida ${h}%`}${b.fora?` · fora da tela de ${esc(b.de)} há ${b.f} s`:` · na tela de ${esc(b.de)}`}</small><small>andar ${fl(b.z)} · ${b.x}, ${b.y}</small>`;
+    if(m._tip!==tip){m._tip=tip;m.setTooltipContent(tip)}
+    vistos.add(b.id);
+  }
+  for(const [id,m] of bixMk) if(!vistos.has(id)){cancelAnimationFrame(m._raf);clearTimeout(m._parar);bixL.removeLayer(m);bixMk.delete(id)}
+}
+/* ---- painel "AO VIVO" no canto do mapa: um card por encontro ---- */
+const cmbCards=new Map();   /* chave do grupo -> {el, estrutura} */
+function htmlBarra(){return '<span class="cmb-barra"><i class="fant"></i><i class="cheia"></i></span>'}
+function estruturaDe(g){return g.jog.map(c=>c.nome).join('|')+'#'+g.bix.map(b=>b.id).join('|')}
+function montaCard(g){
+  const linhaJ=c=>{const p=jog.get(c.nome),i=p&&p.info||{},img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.remove()">`:'<b>🧍</b>';
+    return `<div class="cmb-linha" data-j="${esc(c.nome)}"><span class="cmb-av">${img}</span><span class="cmb-info"><b class="jg">${esc(c.nome)}</b>${htmlBarra()}<small></small></span></div>`};
+  const linhaB=b=>{const o=outfitDe(b.o),img=o?`<img src="${urlOutfit(o,3,false)}" alt="" onerror="this.remove()">`:'<b>👁</b>';
+    return `<div class="cmb-linha" data-b="${b.id}"><span class="cmb-av fiend">${img}</span><span class="cmb-info"><b class="bx">${esc(b.monstro)}</b>${htmlBarra()}<small></small></span></div>`};
+  return `<div class="cmb-top"><span class="cmb-live"><i></i>AO VIVO</span><span class="cmb-tit"></span></div><span class="cmb-onde"></span>`+
+    `<div class="cmb-lado">${g.bix.map(linhaB).join('')}</div><div class="cmb-vs">VS</div><div class="cmb-lado">${g.jog.map(linhaJ).join('')}</div><span class="cmb-dica">clique para assistir</span>`;
+}
+function poeBarra(linha,h){
+  const ch=linha.querySelector('.cheia'),fa=linha.querySelector('.fant'),ant=+linha.dataset.h;
+  ch.style.width=fa.style.width=h+'%';ch.style.background=corVida(h);
+  if(Number.isFinite(ant)&&h<ant){linha.classList.remove('dano');void linha.offsetWidth;linha.classList.add('dano')}
+  linha.classList.toggle('critico',h>0&&h<20);linha.dataset.h=h;
+}
+function atualizaCard(el,g){
+  const vivos=g.bix.filter(b=>!b.morto),rip=g.jog.filter(c=>c.e.rip);
+  el.classList.toggle('vitoria',!rip.length&&g.bix.length>0&&!vivos.length);el.classList.toggle('rip',rip.length>0);
+  const nb=g.bix.length,base=g.bix.find(b=>!b.fora)||g.bix[0]||g.jog[0].e;
+  el.querySelector('.cmb-live').lastChild.textContent=rip.length?'R.I.P.':!vivos.length&&nb?'FIM':'AO VIVO';
+  el.querySelector('.cmb-tit').textContent=rip.length?`${rip.map(c=>c.nome).join(', ')} caiu em combate`:!vivos.length&&nb?(nb>1?'Endemoniados derrotados!':`${g.bix[0].monstro} derrotado!`)
+    :nb>1?`Encontro com ${nb} endemoniados`:'Encontro com endemoniado';
+  const perto=base&&base.x?pertoDe(base.x,base.y):'';
+  el.querySelector('.cmb-onde').textContent=base&&base.x?`${perto?'perto de '+perto+' · ':''}andar ${fl(base.z)}`:'';
+  for(const b of g.bix){const l=el.querySelector(`[data-b="${b.id}"]`);if(!l)continue;
+    const h=b.morto?0:pct(b.hp);poeBarra(l,h);l.classList.toggle('fora',b.fora&&!b.morto);l.classList.toggle('morto',b.morto);
+    const perto=g.jog.map(c=>distQ(c.e,b)).filter(d=>d!=null).sort((a,b)=>a-b)[0];
+    l.querySelector('small').textContent=b.morto?'☠ derrotado':`${h}%${perto!=null?` · a ${perto} sqm`:''}${b.fora?` · fora da tela há ${b.f} s`:''}${b.z!==Z?' · outro andar':''}`}
+  for(const c of g.jog){const l=el.querySelector(`[data-j="${CSS.escape(c.nome)}"]`);if(!l)continue;
+    const h=c.e.rip?0:pct(c.e.hp);poeBarra(l,h);l.classList.toggle('rip',!!c.e.rip);
+    l.querySelector('small').textContent=c.e.rip?'✝ R.I.P.':`${h}% de vida`}
+}
+function renderCombate(){
+  const {bix,grupos}=encontros();
+  desenhaBichos(bix);
+  const box=$('combate'),vivas=new Set();
+  for(const g of grupos.slice(0,3)){
+    let k=cmbCards.get(g.chave);
+    const est=estruturaDe(g);
+    if(!k){const el=document.createElement('div');el.className='cmb-card';el.setAttribute('role','status');box.appendChild(el);
+      k={el,est:''};cmbCards.set(g.chave,k);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')))}
+    clearTimeout(k.sai);k.el.classList.remove('saindo');
+    if(k.est!==est){k.est=est;k.el.innerHTML=montaCard(g)}
+    k.g=g;atualizaCard(k.el,g);vivas.add(g.chave);
+    k.el.onclick=()=>{const q=k.g;const j=q.jog.find(c=>jogMk.has(c.nome));if(j){if(seguindo!==j.nome)seguir(j.nome)}else{const b=q.bix[0];if(b)irParaEvento(b)}};
+  }
+  for(const [ch,k] of cmbCards) if(!vivas.has(ch)&&!k.sai){k.el.classList.add('saindo');k.sai=setTimeout(()=>{k.el.remove();cmbCards.delete(ch)},450)}
+  for(const m of jogMk.values()) if(m._p) atualizaAvatar(m,m._p);
+}
+setInterval(()=>{if(combates.size)renderCombate()},1000);
+/* ---- R.I.P.: jogador do grupo que morreu no encontro (aviso, carrossel e historico) ---- */
+const fromRip=w=>({id:w.id,jogador:w.jogador,monstro:nomeMonstro(w.monstro),criatura:+w.criatura||0,x:w.x,y:w.y,z:w.z,t:Date.parse(w.quando)});
+const fmtRip=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const quandoRip=t=>'['+fmtRip.format(new Date(t)).replace(',','')+']';
+function fraseRip(r,completa){
+  const fim=/^desconhecido$/i.test(r.monstro)?'morreu em combate':`foi obliterado pelo ${r.monstro}`;
+  return completa?`${quandoRip(r.t)} ${r.jogador} ${fim}`:fim;
+}
+async function carregaMortes(){
+  const {data,error}=await sb.from('mortes_jogadores').select('*').gte('quando',new Date(Date.now()-RECENTES_MS).toISOString()).order('quando').limit(500);
+  if(error) return;
+  mortesJog=data.map(fromRip);renderRecentes();
+}
+function novaMorte(w){
+  const r=fromRip(w);if(mortesJog.some(q=>q.id===r.id))return;
+  mortesJog.push(r);renderRecentes();
+  if(Date.now()-r.t<10*60e3) avisar(CRUZ,'<b class="rip-t">R.I.P.</b>',`${esc(quandoRip(r.t))} <b>${esc(r.jogador)}</b> ${esc(fraseRip(r,false))}`,'#e0393e',r,{rip:true});
+  if(!$('ripTela').hidden) carregaHistorico();
+}
+let ripTodos=[],ripFiltro=null;
+async function carregaHistorico(){
+  const el=$('ripLista');
+  if(!ONLINE||!sb){el.innerHTML='<p class="hint">O histórico funciona no site online.</p>';$('ripFiltro').innerHTML='';return}
+  if(!ripTodos.length) el.innerHTML='<p class="hint">carregando…</p>';
+  const {data,error}=await sb.from('mortes_jogadores').select('*').order('quando',{ascending:false}).limit(1000);
+  if(error){el.innerHTML=`<p class="hint">${/mortes_jogadores/.test(error.message)?'O histórico de mortes precisa do SQL novo no Supabase.':esc(error.message)}</p>`;return}
+  ripTodos=data.map(fromRip);desenhaHistorico();
+}
+function desenhaHistorico(){
+  const conta=new Map();for(const r of ripTodos)conta.set(r.jogador,(conta.get(r.jogador)||0)+1);
+  if(ripFiltro&&!conta.has(ripFiltro)) ripFiltro=null;
+  $('ripFiltro').innerHTML=ripTodos.length?`<button data-j="" class="${ripFiltro?'':'on'}">Todos (${ripTodos.length})</button>`+
+    [...conta].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'pt-BR')).map(([n,q])=>`<button data-j="${esc(n)}" class="${ripFiltro===n?'on':''}">${esc(n)} (${q})</button>`).join(''):'';
+  $('ripFiltro').querySelectorAll('button').forEach(b=>b.onclick=()=>{ripFiltro=b.dataset.j||null;desenhaHistorico()});
+  const lista=ripTodos.filter(r=>!ripFiltro||r.jogador===ripFiltro);
+  if(!lista.length){$('ripLista').innerHTML='<p class="hint">Ninguém do grupo morreu enfrentando endemoniado. Ainda.</p>';return}
+  $('ripLista').innerHTML=lista.map((r,k)=>{const p=jog.get(r.jogador),i=p&&p.info||{},img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
+    const perto=pertoDe(r.x,r.y);
+    return `<li data-k="${k}" style="--c:${corDe(r.jogador)}" title="Ver o lugar no mapa"><span class="rip-cruz">${CRUZ}</span><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="nome"><b class="cor-nome">${esc(r.jogador)}</b> ${esc(fraseRip(r,false))}<small>${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(r.z)} · ${r.x}, ${r.y}</small></span><span class="quando">${esc(quandoRip(r.t).slice(1,-1))}<br>${Date.now()-r.t>=48*3600e3?`há ${Math.floor((Date.now()-r.t)/86400e3)} dias`:ago(r.t)}</span></li>`}).join('');
+  $('ripLista').querySelectorAll('li').forEach(li=>li.onclick=()=>{const r=lista[+li.dataset.k];fechaHistorico();irParaEvento(r)});
+}
+function abreHistorico(){$('ripTela').hidden=false;carregaHistorico();$('ripFechar').focus()}
+function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
+$('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
+$('ripTela').addEventListener('click',e=>{if(e.target===$('ripTela'))fechaHistorico()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
+if(!ONLINE) window.__teste={poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* ---- Highscores ---- */
 let rankPeriodo=load('ff-rank','semana');
 async function carregaRanking(){
