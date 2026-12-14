@@ -274,6 +274,27 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .achado.outro .achado-img,.achado.outro .achado-bola{opacity:.55}
 .bix-andar{display:none;top:66px}.av.bix.outro-andar .bix-andar{display:block}
 .leaflet-image-layer.varrido{image-rendering:pixelated}
+/* detectado no raio-X (outro andar): sonar em ciano */
+.radar{width:1.25em;height:1.25em;display:block;color:#3fe0ff}
+.radar .varre{transform-box:view-box;transform-origin:12px 12px;animation:radarGira 1.6s linear infinite}
+.radar .ponto{animation:radarPonto 1.6s ease-out infinite}
+@keyframes radarGira{to{transform:rotate(360deg)}}
+@keyframes radarPonto{0%,30%{opacity:.25}45%{opacity:1}100%{opacity:.35}}
+.aviso-raiox{border-color:#3fe0ff;background:radial-gradient(120% 160% at 0% 0%,#0b3a4a,#15181d 60%);box-shadow:0 0 0 1px #3fe0ff55,0 0 24px #3fe0ff55,0 8px 24px #000a}
+.aviso-raiox .ic{font-size:24px}
+.aviso.vira{animation:avisoVira .55s ease-out}
+@keyframes avisoVira{0%{transform:scale(1)}35%{transform:scale(1.06);box-shadow:0 0 0 3px #ff00e6,0 0 40px #ff00e6aa}100%{transform:scale(1)}}
+.rec-card.rec-raiox{background:radial-gradient(120% 160% at 0% 0%,#0b3442,#15181d 65%)}
+.rec-card.rec-raiox .ic{font-size:18px}
+.rec-card.rec-raiox b.tt{white-space:nowrap;font-size:12px;letter-spacing:-.01em}
+.rec-card.rec-raiox{gap:7px}
+.achado.raiox .achado-anel{border-color:#3fe0ff;box-shadow:0 0 12px #3fe0ff;animation:sonarAnel 1.8s ease-out infinite}
+.achado.raiox .achado-img{filter:drop-shadow(0 0 3px #3fe0ff) saturate(.6);opacity:.75}
+.achado.raiox .achado-bola{background:#0a7fa0}
+.achado.raiox .achado-nome{color:#7deaff}
+.achado.raiox .achado-andar{background:#0a7fa0}
+@keyframes sonarAnel{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.radar .varre,.radar .ponto{animation:none!important}}
 /* avisos que descem do topo */
 #avisos{position:fixed;z-index:16000;left:50%;top:96px;transform:translateX(-50%);pointer-events:none}
 .aviso{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;background:#15181d;color:#fff;border:2px solid var(--c,#ff00e6);border-radius:12px;padding:8px 16px;font-size:14.5px;box-shadow:0 8px 24px #000a;max-width:min(560px,92vw);
@@ -444,7 +465,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.6.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.7.1</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -530,7 +551,7 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 .chat-envio{display:flex;gap:8px;margin-top:8px}
 .chat-envio button{flex:none}
 #chatErro{margin:4px 0 0;min-height:1.2em}
-#socialBtn{position:absolute;z-index:600;left:var(--esq);transition:left .22s;top:50%;transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:0 8px 8px 0;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
+#socialBtn{position:absolute;z-index:600;left:var(--esq);transition:left .22s;top:max(50%,calc(var(--vol-fim,400px) + 44px));transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:0 8px 8px 0;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
 #socialBtn:hover,#direitaBtn:hover{background:#000}
 #direitaBtn{position:absolute;z-index:600;right:var(--dir);transition:right .22s;top:50%;transform:translateY(-50%);min-height:64px;width:22px;padding:0;border-radius:8px 0 0 8px;background:rgba(0,0,0,.72);color:#fff;font-size:16px;font-weight:700}
 /* camera seguindo um jogador */
@@ -563,6 +584,19 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 #floor #fHome:disabled{opacity:.3;cursor:default}
 #floor #fHome svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #floor small{font-size:11px;opacity:.8}
+/* volume dos efeitos sonoros: embaixo dos andares, mesma largura */
+#volume{position:absolute;z-index:500;left:calc(var(--esq) + 10px);transition:left .22s;top:var(--vol-top,250px);width:48px;box-sizing:border-box;display:grid;gap:6px;justify-items:center;
+  background:rgba(0,0,0,.72);color:#fff;border-radius:8px;padding:10px 6px 6px}
+#volBarra{writing-mode:vertical-lr;direction:rtl;width:20px;height:92px;margin:0;padding:0;cursor:pointer;accent-color:#fff}
+#volBarra:focus-visible{outline:2px solid #fff;outline-offset:2px;border-radius:4px}
+#volMudo{min-height:30px;height:30px;width:36px;padding:0;background:#fff;color:#15181d;border-radius:6px;display:grid;place-items:center}
+#volMudo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#volMudo svg .cx{fill:currentColor}
+#volMudo svg .x{display:none}
+#volume.v1 #volMudo svg .o2{display:none}
+#volume.mudo #volMudo svg .o1,#volume.mudo #volMudo svg .o2{display:none}
+#volume.mudo #volMudo svg .x{display:block}
+#volume.mudo #volMudo{background:#ffd6d6}
 #busy{position:absolute;z-index:500;right:10px;top:10px;background:var(--ink);color:var(--bg);padding:4px 10px;border-radius:6px;font-size:13px;display:none}
 aside{background:var(--panel);border-left:1px solid var(--line);overflow-y:auto;padding:16px;display:grid;gap:22px;align-content:start}
 aside h2{font-size:17px;font-weight:700;margin-bottom:8px}
@@ -630,7 +664,7 @@ details summary{cursor:pointer;font-weight:700}
     <div id="seguindo" hidden role="status"><span>📷 Seguindo <b id="seguindoNome"></b> <small>· arraste o mapa ou aperte Esc para parar</small></span><button type="button" id="pararSeguir">Parar</button></div>
     <div id="combate" aria-live="off"></div>
     <div id="toast" hidden></div>
-    <button id="socialBtn" title="Mostrar/esconder o painel social" aria-label="Mostrar ou esconder o painel social">‹</button><div id="coord">passe o mouse no mapa</div><div id="busy">calculando…</div><div id="floor"><button id="fHome" title="Voltar ao térreo (andar 0)" aria-label="Voltar ao térreo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></button><button id="fUp" aria-label="subir andar" title="Subir andar (PageUp)">+</button><b id="fZ">0</b><small>andar</small><button id="fDn" aria-label="descer andar" title="Descer andar (PageDown)">−</button></div></div>
+    <button id="socialBtn" title="Mostrar/esconder o painel social" aria-label="Mostrar ou esconder o painel social">‹</button><div id="coord">passe o mouse no mapa</div><div id="busy">calculando…</div><div id="floor"><button id="fHome" title="Voltar ao térreo (andar 0)" aria-label="Voltar ao térreo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></button><button id="fUp" aria-label="subir andar" title="Subir andar (PageUp)">+</button><b id="fZ">0</b><small>andar</small><button id="fDn" aria-label="descer andar" title="Descer andar (PageDown)">−</button></div><div id="volume"><input id="volBarra" type="range" min="0" max="100" step="1" value="100" aria-label="Volume dos efeitos sonoros" title="Volume dos efeitos sonoros"><button id="volMudo" aria-label="Silenciar os efeitos sonoros" title="Silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cx" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="o1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="o2" d="M18 6.8a7.5 7.5 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div></div>
   <aside id="painel">
     <section>
       <h2>Bichos encontrados</h2>
@@ -674,7 +708,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.6.0';
+const VERSAO='v1.7.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -862,7 +896,7 @@ function zsQuadro(){
   q.raf=requestAnimationFrame(zsQuadro);
 }
 $('map').addEventListener('wheel',ev=>{
-  if(ev.target.closest&&ev.target.closest('#desPainel,#huntForm,.leaflet-control,#floor')) return;
+  if(ev.target.closest&&ev.target.closest('#desPainel,#huntForm,.leaflet-control,#floor,#volume')) return;
   ev.preventDefault();const q=zoomSuave;
   let d=ev.deltaY*(ev.deltaMode===1?33:ev.deltaMode===2?800:1);if(!d)return;
   if(q.alvo==null){map._stop();q.z=map.getZoom();q.alvo=q.z;q.mouse=null}
@@ -959,7 +993,7 @@ function recebeTraco(q){
   if(T.pts.length)desPede();else if(T.fimT)tracos.delete(q.id);
 }
 /* ---- mouse/dedo: arrastar desenha; botao direito (ou do meio) arrasta o mapa ---- */
-const desIgnora=t=>t.closest&&t.closest('button,input,textarea,select,a,.leaflet-control,#desPainel,#editBanner,#seguindo,#coord,#floor');
+const desIgnora=t=>t.closest&&t.closest('button,input,textarea,select,a,.leaflet-control,#desPainel,#editBanner,#seguindo,#coord,#floor,#volume');
 $('map').addEventListener('pointerdown',ev=>{
   if(!desenhoOn||desIgnora(ev.target)) return;
   if(ev.button===1||ev.button===2){desPan={x:ev.clientX,y:ev.clientY,id:ev.pointerId};$('map').setPointerCapture(ev.pointerId);ev.preventDefault();return}
@@ -1277,7 +1311,7 @@ function renderBichos(){
   const el=$('areas');
   if(!N){el.innerHTML='<p class="hint">Adicione leituras ou gere um exemplo.</p>';return}
   let h=bichos.map((b,n)=>{const weak=b.land>WEAK;
-    return `<button data-b="${n}" class="${selB===n?'on':''}">${b.avistado?`<i class="olho" style="background:${hex(b.col)}" title="avistado">👁</i>`:`<i style="background:${hex(b.col)}"></i>`}<span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small>${b.avistado?`<small class="avist">👁 ${esc(b.avistado.monstro)} · andar ${fl(b.avistado.z)} · visto por ${esc(b.avistado.jogador)} às ${horaDe(b.avistado.t)}</small>`:''}${b.varrPct?`<small class="varr">🔍 ${b.varrPct}% já olhado no andar ${fl(Z)}</small>`:''}${(()=>{const hs=huntsDoBicho(b);return hs.length?`<small class="hb">em: ${hs.map(esc).join(', ')}</small>`:''})()}</span><em>${b.reads.length} leituras</em></button>`}).join('');
+    return `<button data-b="${n}" class="${selB===n?'on':''}">${b.avistado?`<i class="olho" style="background:${hex(b.col)}" title="avistado">👁</i>`:`<i style="background:${hex(b.col)}"></i>`}<span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small>${b.avistado?`<small class="avist">${b.avistado.raiox?'📡':'👁'} ${esc(b.avistado.monstro)} · andar ${fl(b.avistado.z)} · ${b.avistado.raiox?'detectado':'visto'} por ${esc(b.avistado.jogador)} às ${horaDe(b.avistado.t)}</small>`:''}${b.varrPct?`<small class="varr">🔍 ${b.varrPct}% já olhado no andar ${fl(Z)}</small>`:''}${(()=>{const hs=huntsDoBicho(b);return hs.length?`<small class="hb">em: ${hs.map(esc).join(', ')}</small>`:''})()}</span><em>${b.reads.length} leituras</em></button>`}).join('');
   if(!bichos.length) h='<p class="hint">Ainda não achei nenhum bicho. Preciso de pelo menos 2 leituras que se cruzem (Unknown junta com qualquer dificuldade).</p>';
   const ocultas=ONLINE?all.filter(r=>hidden.has(r.id)&&r.t>corte).length:0;
   if(ocultas) h+=`<p class="hint warn">Você ocultou ${ocultas} ${ocultas>1?'leituras':'leitura'} (só no seu navegador): seus bichos podem ficar diferentes dos dos amigos. <a href="#" id="mostraOcultas">Mostrar de novo</a></p>`;
@@ -1407,7 +1441,7 @@ const INVIS_URL='https://static.wikia.nocookie.net/tibia/images/b/b1/Blue_Sparkl
 const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
 const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
 /* logger e ponte v1.5+ mandam a versao (av, pv) junto do outfit: sem elas, nao tem combate ao vivo */
-const ZIP_VERSAO=160,zipVelho=i=>temOutfit(i)&&!((i.av|0)>=ZIP_VERSAO&&(i.pv|0)>=ZIP_VERSAO);
+const ZIP_VERSAO=170,zipVelho=i=>temOutfit(i)&&!((i.av|0)>=ZIP_VERSAO&&(i.pv|0)>=ZIP_VERSAO);
 const fmtLvl=n=>Number(n).toLocaleString('pt-BR');
 function criaAvatar(p){
   const html=`<div class="av sem-outfit" style="--c:${corDe(p.nome)}"><div class="av-bola">${BONECO}</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div><div class="av-vida"><i></i></div></div>`;
@@ -1754,21 +1788,60 @@ const CRUZ='<svg class="cruz" viewBox="0 0 24 24" aria-hidden="true"><path d="M1
 const EVENTO_JANELA_MS=24*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
 /* o jogo manda o nome em minusculas ("mummy"): mostra "Mummy", "Dragon Lord", "Lord of the Elements" */
 const nomeMonstro=n=>String(n||'').trim().split(/\s+/).map((w,i)=>i&&/^(of|the|a|an|and)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
-const fromEvento=w=>({id:w.id,tipo:w.tipo,criatura:+w.criatura,monstro:nomeMonstro(w.monstro),x:w.x,y:w.y,z:w.z,jogador:w.jogador,papel:w.papel,loot:w.loot||'',t:Date.parse(w.quando)});
+const fromEvento=w=>({id:w.id,tipo:w.tipo,raiox:w.tipo==='avistado'&&w.papel==='raiox',criatura:+w.criatura,monstro:nomeMonstro(w.monstro),x:w.x,y:w.y,z:w.z,jogador:w.jogador,papel:w.papel,loot:w.loot||'',t:Date.parse(w.quando)});
 async function carregaCacada(){
   const {data,error}=await sb.from('cacada').select('*').gte('quando',new Date(Date.now()-EVENTO_JANELA_MS).toISOString()).order('quando').limit(3000);
   if(error) return;   /* sem o SQL novo: o resto do site funciona igual */
   eventos=data.map(fromEvento);update();
 }
 let eventoTimer=null;
+/* ---- achar o bicho em duas partes ----
+   1) DETECTADO: o logger viu o endemoniado em outro andar (raio-X do cliente, ate 2 andares em cave).
+   2) ACHADO: ele apareceu na tela (mesmo andar).
+   As duas podem vir quase juntas (subiu 2 andares correndo): o detectado espera 1,2 s antes de
+   aparecer; se o achado chegar nesse meio tempo, so o achado aparece. Se o aviso de detectado
+   ja esta na fila ou na tela, ele mesmo vira o achado (sem empilhar dois avisos). */
+const RADAR='<svg class="radar" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="5.3" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".6"/><path class="varre" d="M12 12V2.5A9.5 9.5 0 0 1 20.2 7.3Z" fill="currentColor" opacity=".5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle class="ponto" cx="16.6" cy="7.6" r="1.5" fill="#ff4fe8"/></svg>';
+const SEGURA_DETECTADO_MS=1200,avisoBicho=new Map();   /* criatura -> {espera, a (item da fila), fase} */
+function textoAchado(e){const perto=pertoDe(e.x,e.y);
+  return ['👁',`<b>${esc(e.jogador)}</b> achou um <b>${esc(e.monstro)}</b> endemoniado!`,`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(e.z)} · clique para ver`]}
+function textoDetectado(e){const perto=pertoDe(e.x,e.y),p=jog.get(e.jogador),dz=p&&p.z!=null?e.z-p.z:0;
+  const rel=dz>0?` (${dz} abaixo dele)`:dz<0?` (${-dz} acima dele)`:'';
+  return [RADAR,`<b>${esc(e.jogador)}</b> detectou um <b>${esc(e.monstro)}</b> endemoniado no raio-X!`,`andar ${fl(e.z)}${rel}${perto?' · perto de '+esc(perto):''} · clique para ver`]}
+function avisoDetectado(e){
+  const reg={fase:'detectado'};avisoBicho.set(e.criatura,reg);
+  reg.espera=setTimeout(()=>{reg.espera=0;if(reg.fase!=='detectado')return;
+    const [ic,ti,su]=textoDetectado(e);reg.a=avisar(ic,ti,su,'#3fe0ff',e,{som:'sonar',raiox:true})},SEGURA_DETECTADO_MS);
+}
+function avisoAchado(e){
+  const reg=avisoBicho.get(e.criatura),[ic,ti,su]=textoAchado(e);
+  if(reg&&reg.fase==='detectado'){
+    reg.fase='achado';
+    if(reg.espera){clearTimeout(reg.espera);reg.espera=0}   /* o detectado nem apareceu: vai so o achado */
+    else if(reg.a&&!reg.a.el){Object.assign(reg.a,{icone:ic,titulo:ti,sub:su,cor:'#ff00e6',ev:e,op:{som:'achado'}});return}   /* ainda na fila: troca */
+    else if(reg.a&&reg.a.el&&!reg.a.fechou){   /* na tela agora: o proprio aviso vira o achado */
+      const a=reg.a,el=a.el;a.ev=e;el.classList.remove('aviso-raiox');el.style.setProperty('--c','#ff00e6');
+      el.querySelector('.ic').innerHTML=ic;el.querySelector('.tx').innerHTML=`${ti}<small>${su}</small>`;
+      el.classList.remove('vira');void el.offsetWidth;el.classList.add('vira');somAchado();
+      clearTimeout(a.fecha);avisoAte=Math.max(avisoAte,Date.now()+3000);
+      a.fecha=setTimeout(()=>{a.fechou=true;el.classList.remove('on');setTimeout(()=>el.remove(),400);proximoAviso()},filaAvisos.length?3000:5500);
+      return;
+    }
+  }
+  avisoBicho.set(e.criatura,{fase:'achado'});
+  avisar(ic,ti,su,'#ff00e6',e,{som:'achado'});
+}
 function novoEvento(w){
   if(w&&w.tipo==='avistado'&&w.monstro&&!apMon.has(String(w.monstro).toLowerCase())) setTimeout(carregaAparencias,1500);   /* bicho novo: busca a sprite dele */
   const e=fromEvento(w);if(eventos.some(q=>q.id===e.id))return;
-  const jaVisto=eventos.some(q=>q.criatura===e.criatura&&q.tipo==='avistado'),jaMorto=eventos.some(q=>q.criatura===e.criatura&&q.tipo!=='avistado');
+  const jaAchado=eventos.some(q=>q.criatura===e.criatura&&q.tipo==='avistado'&&!q.raiox),jaDetectado=eventos.some(q=>q.criatura===e.criatura&&q.raiox),
+        jaMorto=eventos.some(q=>q.criatura===e.criatura&&q.tipo!=='avistado');
   eventos.push(e);
-  if(Date.now()-e.t<10*60e3){   /* so avisa de coisa recente */
-    if(e.tipo==='avistado'&&!jaVisto&&!jaMorto){const perto=pertoDe(e.x,e.y);
-      avisar('👁',`<b>${esc(e.jogador)}</b> achou um <b>${esc(e.monstro)}</b> endemoniado!`,`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(e.z)} · clique para ver`,'#ff00e6',e,{som:'achado'})}
+  if(Date.now()-e.t<10*60e3&&!jaMorto&&e.tipo==='avistado'){   /* so avisa de coisa recente */
+    if(e.raiox&&!jaAchado&&!jaDetectado) avisoDetectado(e);
+    else if(!e.raiox&&!jaAchado) avisoAchado(e);
+  }
+  if(Date.now()-e.t<10*60e3){
     if(e.tipo!=='avistado'&&!jaMorto) setTimeout(async()=>{   /* espera os outros participantes reportarem */
       const q={...e,quem:eventos.filter(o=>o.criatura===e.criatura&&o.tipo!=='avistado')},l=lootDe(q);
       const cores=coresDoLoot(l);let op={};
@@ -1877,11 +1950,12 @@ function desenhaEventos(){
   /* avistado dentro da area de um bicho: o card dele vira um olho */
   bichos.forEach(B=>B.avistado=null);
   for(const [c,e] of vivos){if(mortos.has(c))continue;const n=bichoPerto(e.x,e.y);if(n>=0&&(!bichos[n].avistado||bichos[n].avistado.t<e.t))bichos[n].avistado=e}
+  const achadosIds=new Set();for(const e of eventos)if(e.tipo==='avistado'&&!e.raiox&&agora-e.t<=AVISTADO_MOSTRA_MS)achadosIds.add(e.criatura);
   for(const [c,e] of vivos){if(mortos.has(c)||(window.__bixOk&&bixMk.has(c)))continue;   /* na tela de alguem: o bicho ao vivo ja mostra */
-    const o=outfitDeAp(e.monstro),seta=e.z>Z?'▼ ':e.z<Z?'▲ ':'';
-    const html=`<div class="achado ${e.z===Z?'':'outro'}"><div class="achado-anel"></div>${o?`<img class="achado-img" src="${urlOutfit(o,2,true)}" alt="" onerror="this.outerHTML='<div class=&quot;achado-bola&quot;>👁</div>'">`:'<div class="achado-bola">👁</div>'}<div class="achado-nome">${esc(e.monstro)}</div><div class="achado-andar">${seta}andar ${fl(e.z)}</div></div>`;
+    const o=outfitDeAp(e.monstro),seta=e.z>Z?'▼ ':e.z<Z?'▲ ':'',rx=!achadosIds.has(c);
+    const html=`<div class="achado ${e.z===Z?'':'outro'}${rx?' raiox':''}"><div class="achado-anel"></div>${o?`<img class="achado-img" src="${urlOutfit(o,2,true)}" alt="" onerror="this.outerHTML='<div class=&quot;achado-bola&quot;>👁</div>'">`:'<div class="achado-bola">👁</div>'}<div class="achado-nome">${esc(e.monstro)}</div><div class="achado-andar">${rx?'📡 ':''}${seta}andar ${fl(e.z)}</div></div>`;
     L.marker(ll(e.x,e.y),{pane:'pts',icon:L.divIcon({className:'',html,iconSize:[64,64],iconAnchor:[48,48]})})
-      .bindTooltip(`<b>Endemoniado achado: ${esc(e.monstro)}</b><small>por ${esc(e.jogador)} ${ago(e.t)}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}${e.z!==Z?' · clique para ir ao andar dele':''}</small>`,{direction:'top',offset:[0,-30],className:'nome'})
+      .bindTooltip(`<b>Endemoniado ${rx?'detectado no raio-X':'achado'}: ${esc(e.monstro)}</b><small>por ${esc(e.jogador)} ${ago(e.t)}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}${e.z!==Z?' · clique para ir ao andar dele':''}</small>`,{direction:'top',offset:[0,-30],className:'nome'})
       .on('click',()=>{if(e.z!==Z)setFloor(e.z);map.panTo(ll(e.x,e.y))}).addTo(evLayer)}
   for(const q of mortos.values()){
     L.marker(ll(q.x,q.y),{pane:'pts',icon:L.divIcon({className:'',html:`<div class="ev-wrap"><div class="ev-nome morto">${esc(q.monstro)}</div><div class="ev-mk morto">☠</div></div>`,iconSize:[26,26],iconAnchor:[13,13]}),opacity:q.z===Z?1:.5})
@@ -1898,15 +1972,19 @@ let recHtml='',recItens=[];
 function renderRecentes(){
   const agora=Date.now(),itens=[],mortos=new Map();
   for(const e of eventos){if(agora-e.t>RECENTES_MS||e.tipo==='avistado')continue;const q=mortos.get(e.criatura);if(!q)mortos.set(e.criatura,{...e,quem:[e]});else{q.quem.push(e);if(e.t<q.t){q.t=e.t}}}
-  const vistos=new Map();
-  for(const e of eventos){if(agora-e.t>RECENTES_MS||e.tipo!=='avistado')continue;if(!vistos.has(e.criatura)||vistos.get(e.criatura).t>e.t)vistos.set(e.criatura,e)}
+  /* um card por bicho: "achado" se ele ja apareceu na tela de alguem, senao "detectado" (raio-X) */
+  const vistos=new Map(),detect=new Map();
+  for(const e of eventos){if(agora-e.t>RECENTES_MS||e.tipo!=='avistado')continue;const m=e.raiox?detect:vistos;if(!m.has(e.criatura)||m.get(e.criatura).t>e.t)m.set(e.criatura,e)}
   for(const e of vistos.values()) itens.push({tipo:'visto',e,t:e.t});
+  for(const e of detect.values()) if(!vistos.has(e.criatura)&&!mortos.has(e.criatura)) itens.push({tipo:'detectado',e,t:e.t});
   for(const q of mortos.values()) itens.push({tipo:'morto',e:q,t:q.t});
   for(const r of mortesJog) if(agora-r.t<=RECENTES_MS) itens.push({tipo:'rip',e:r,t:r.t});
   itens.sort((a,b)=>b.t-a.t);
   const faltaCore=[];
   const html=itens.map((it,k)=>{const e=it.e;
     if(it.tipo==='rip') return `<button class="rec-card rec-rip" data-k="${k}" style="--c:#e0393e" title="${esc(fraseRip(e,true))}"><span class="ic">${CRUZ}</span><span><b class="tt">R.I.P.<em>${ago(e.t)}</em></b><small>${quandoRip(e.t)} <b>${esc(e.jogador)}</b></small><small>${esc(fraseRip(e,false))}</small></span></button>`;
+    if(it.tipo==='detectado'){const perto=pertoDe(e.x,e.y);
+      return `<button class="rec-card rec-raiox" data-k="${k}" style="--c:#3fe0ff" title="${esc(e.jogador)} detectou um ${esc(e.monstro)} endemoniado no raio-X"><span class="ic">${RADAR}</span><span><b class="tt">Endemoniado detectado<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Por: <b>${esc(e.jogador)}</b>${perto?' · '+esc(perto):''} · andar ${fl(e.z)}</small></span></button>`}
     if(it.tipo==='visto'){const perto=pertoDe(e.x,e.y);
       return `<button class="rec-card" data-k="${k}" style="--c:#ff00e6" title="${esc(e.jogador)} achou um ${esc(e.monstro)} endemoniado"><span class="ic">👁</span><span><b class="tt">Endemoniado achado<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Por: <b>${esc(e.jogador)}</b>${perto?' · '+esc(perto):''} · andar ${fl(e.z)}</small></span></button>`}
     const l=lootDe(e),cs=coresDoLoot(l),ci=cs.length&&coreImg.get(cs[0].monstro);
@@ -1967,7 +2045,7 @@ $('recTrilho').addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(
 window.addEventListener('resize',()=>recPos(Math.min(rec.pos,recMax())));window.__recOk=true;renderRecentes();
 /* ---- avisos (banner que desce do topo), um de cada vez, com pelo menos 3 s entre eles ---- */
 const filaAvisos=[];let avisoAte=0,avisoRodando=false;
-function avisar(icone,titulo,sub,cor,ev,op){filaAvisos.push({icone,titulo,sub,cor,ev,op:op||{}});if(!avisoRodando)proximoAviso()}
+function avisar(icone,titulo,sub,cor,ev,op){const a={icone,titulo,sub,cor,ev,op:op||{}};filaAvisos.push(a);if(!avisoRodando)proximoAviso();return a}
 function proximoAviso(){
   const a=filaAvisos.shift();if(!a){avisoRodando=false;return}avisoRodando=true;
   const espera=Math.max(0,avisoAte-Date.now());
@@ -1977,13 +2055,16 @@ function proximoAviso(){
     const core=a.op.core;
     if(core) el.classList.add('aviso-core');
     if(a.op.rip) el.classList.add('aviso-rip');
+    if(a.op.raiox) el.classList.add('aviso-raiox');
+    a.el=el;
     el.innerHTML=`<span class="ic">${a.icone}${core&&core.url?`<img class="ic-core" src="${esc(core.url)}" alt="${esc(core.nome)}" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="tx">${a.titulo}<small>${a.sub}</small></span>`;
     el.onclick=()=>{if(a.ev)irParaEvento(a.ev);el.classList.remove('on');setTimeout(()=>el.remove(),400)};
     $('avisos').appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
     const dura=core?8000:filaAvisos.length?3000:5500;   /* se tem mais na fila, troca depois dos 3 s minimos; soul core fica mais */
     if(core){festaSoulCore(el);somSoulCore()}
     if(a.op.som==='achado') somAchado();
-    setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.remove(),400);proximoAviso()},dura);
+    if(a.op.som==='sonar') somSonar();
+    a.fecha=setTimeout(()=>{a.fechou=true;el.classList.remove('on');setTimeout(()=>el.remove(),400);proximoAviso()},dura);
   },espera);
 }
 /* ---- comemoracao do soul core: confete saindo do aviso e brilhos em volta, que somem junto
@@ -2010,11 +2091,43 @@ function festaSoulCore(el){
    O navegador so deixa tocar som depois de um clique/tecla na pagina: o audio e liberado na
    primeira interacao (a senha, por exemplo). */
 let audioCtx=null;
+/* volume de todos os efeitos sonoros (barrinha embaixo dos andares). 0 a 1, guardado no navegador.
+   O ganho segue v^2, que soa mais natural ao ouvido que uma reta. */
+let volSom=Math.max(0,Math.min(1,+load('ff-volume',1)||0)),volAntes=load('ff-volume-antes',1),mestreSom=null;
+function saidaSom(){
+  if(!mestreSom||mestreSom.context!==audioCtx){mestreSom=audioCtx.createGain();mestreSom.connect(audioCtx.destination)}
+  mestreSom.gain.value=volSom*volSom;return mestreSom;
+}
+const semSom=()=>volSom<=0;
 function liberaAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
 ['pointerdown','keydown'].forEach(t=>document.addEventListener(t,liberaAudio,{once:true,capture:true}));
+/* barrinha de volume */
+function poeVolume(v,guarda=true){
+  volSom=Math.max(0,Math.min(1,v));if(mestreSom)mestreSom.gain.value=volSom*volSom;
+  const b=$('volBarra'),pc=Math.round(volSom*100);b.value=pc;b.style.setProperty('--v',pc+'%');
+  const t=pc?`Volume dos efeitos sonoros: ${pc}%`:'Efeitos sonoros desligados';b.title=t;b.setAttribute('aria-valuetext',pc+'%');
+  $('volMudo').title=pc?'Silenciar':'Ligar o som';$('volMudo').setAttribute('aria-label',pc?'Silenciar os efeitos sonoros':'Ligar os efeitos sonoros');
+  $('volume').classList.toggle('mudo',!pc);$('volume').classList.toggle('v1',pc>0&&pc<50);
+  if(guarda){save('ff-volume',volSom);if(pc)save('ff-volume-antes',volSom)}
+  if(pc) volAntes=volSom;
+}
+/* um "tic" curtinho no volume novo, para ouvir como ficou */
+function somTeste(){try{if(semSom())return;liberaAudio();if(!audioCtx||audioCtx.state!=='running')return;
+  const ac=audioCtx,t=ac.currentTime+.01,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=880;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.25,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.connect(g).connect(saidaSom());o.start(t);o.stop(t+.15)}catch(e){}}
+$('volBarra').addEventListener('input',e=>poeVolume(e.target.value/100));
+$('volBarra').addEventListener('change',somTeste);
+$('volMudo').onclick=()=>{poeVolume(volSom>0?0:(volAntes>0?volAntes:1));somTeste()};
+poeVolume(volSom,false);
+/* fica logo embaixo da caixa dos andares, seja qual for a altura dela */
+function posVolume(){const f=$('floor'),v=$('volume'),top=f.offsetTop+f.offsetHeight+8;v.style.setProperty('--vol-top',top+'px');$('map').style.setProperty('--vol-fim',(top+v.offsetHeight)+'px')}
+posVolume();addEventListener('resize',posVolume);
+/* nao deixa o mapa arrastar/dar zoom por baixo da barrinha; a rodinha do mouse em cima dela muda o volume */
+L.DomEvent.disableClickPropagation($('volume'));L.DomEvent.disableScrollPropagation($('volume'));
+let volRoda=0;$('volume').addEventListener('wheel',e=>{e.preventDefault();poeVolume(Math.round((volSom-Math.sign(e.deltaY)*.05)*20)/20);clearTimeout(volRoda);volRoda=setTimeout(somTeste,250)},{passive:false});
 function somSoulCore(){
-  try{liberaAudio();if(!audioCtx||audioCtx.state!=='running')return;
-    const t0=audioCtx.currentTime+.03,saida=audioCtx.createGain();saida.gain.value=.55;saida.connect(audioCtx.destination);
+  try{if(semSom())return;liberaAudio();if(!audioCtx||audioCtx.state!=='running')return;
+    const t0=audioCtx.currentTime+.03,saida=audioCtx.createGain();saida.gain.value=.55;saida.connect(saidaSom());
     const nota=(f,t,dur,vol,tipo)=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.type=tipo;o.frequency.value=f;
       gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.012);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(saida);o.start(t);o.stop(t+dur+.05)};
     [1046.5,1318.5,1568,2093].forEach((f,k)=>{nota(f,t0+k*.07,.45,.09,'triangle');nota(f*2,t0+k*.07,.25,.018,'sine')});
@@ -2277,9 +2390,9 @@ function kitSom(ac){
   return somKit={ac,ruido,ir};
 }
 function somAchado(){
-  try{liberaAudio();if(!audioCtx||audioCtx.state!=='running')return;
+  try{if(semSom())return;liberaAudio();if(!audioCtx||audioCtx.state!=='running')return;
     const ac=audioCtx,K=kitSom(ac),t=ac.currentTime+.03;
-    const dest=ac.createGain();dest.gain.value=.27;dest.connect(ac.destination);
+    const dest=ac.createGain();dest.gain.value=.27;dest.connect(saidaSom());
     const rev=ac.createConvolver();rev.buffer=K.ir;const rg=ac.createGain();rg.gain.value=.35;rev.connect(rg).connect(dest);
     const saida=g=>{g.connect(dest);g.connect(rev)};
     const env=(g,t,a,pico,dur)=>{g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(pico,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+dur)};
@@ -2301,6 +2414,27 @@ function somAchado(){
     setTimeout(()=>{try{dest.disconnect()}catch(e){}},4500);
   }catch(e){}
 }
+/* som do "detectado no raio-X": sonar (radar). */
+let sonarIr=null;
+function somSonar(){
+  try{if(semSom())return;liberaAudio();if(!audioCtx||audioCtx.state!=='running')return;
+    const ac=audioCtx,sr=ac.sampleRate,t=ac.currentTime+.03;
+    if(!sonarIr||sonarIr.sampleRate!==sr){sonarIr=ac.createBuffer(2,sr*2.6,sr);for(let c=0;c<2;c++){const d=sonarIr.getChannelData(c),n=d.length;for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}}
+    const dest=ac.createGain();dest.gain.value=SONAR_OP.ganho;dest.connect(saidaSom());
+    const rev=ac.createConvolver();rev.buffer=sonarIr;const rg=ac.createGain();rg.gain.value=.5;rev.connect(rg).connect(dest);
+    const eco=(tempo,fb,corte)=>{const d=ac.createDelay(2);d.delayTime.value=tempo;const g=ac.createGain();g.gain.value=fb;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=corte;
+      d.connect(lp).connect(g).connect(d);const out=ac.createGain();out.gain.value=.6;lp.connect(out).connect(dest);out.connect(rev);return d};
+    const ping=(t,f,dur,vol,saidas,queda=.985)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*queda,t+dur);
+      const o2=ac.createOscillator(),g2=ac.createGain();o2.type='sine';o2.frequency.value=f*2.01;g2.gain.value=.12;o2.connect(g2).connect(g);
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);for(const x of saidas)g.connect(x);
+      o.start(t);o.stop(t+dur+.05);o2.start(t);o2.stop(t+dur+.05)};
+    const blip=(t,f,vol,saidas)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+.09);o.connect(g);for(const x of saidas)g.connect(x);o.start(t);o.stop(t+.12)};
+    SONAR_OP.toca({ac,t,dest,rev,eco,ping,blip});
+    setTimeout(()=>{try{dest.disconnect()}catch(x){}},5000);
+  }catch(x){}
+}
+/* B: radar - tres bipes curtos subindo e um ping final, com eco curto */
+const SONAR_OP={ganho:.75,toca:({t,dest,rev,eco,ping,blip})=>{const e=eco(.18,.3,4000);[0,.12,.24].forEach((d,i)=>blip(t+d,1500+i*250,.28,[dest,e]));ping(t+.42,2000,.7,.32,[dest,rev,e],.99)}};
 /* ---- Highscores ---- */
 let rankPeriodo=load('ff-rank','semana');
 async function carregaRanking(){
