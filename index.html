@@ -132,6 +132,8 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .av.sem-outfit .av-img{display:none!important}
 .av.sem-outfit .av-bola{display:grid}
 .av.sem-outfit .av-nome{top:34px}
+.av-invis{display:none;position:absolute;left:32px;top:32px;width:32px;height:32px;image-rendering:pixelated;pointer-events:none}
+.av.invisivel .av-img{display:none!important}.av.invisivel .av-invis{display:block}.av.invisivel .av-nome{top:30px}
 .leaflet-tooltip.nome{font:13px/1.3 Rubik,system-ui,sans-serif;padding:4px 9px;border-radius:8px;background:#15181d;color:#fff;border:0;box-shadow:0 2px 8px #0007}
 .leaflet-tooltip.nome::before{border-top-color:#15181d}
 .leaflet-tooltip.nome b{font-size:14px;font-weight:700}
@@ -318,7 +320,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.5</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.6</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -375,6 +377,7 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 .on-av img{position:absolute;left:-14px;top:-18px;width:72px;height:72px;image-rendering:pixelated}
 .on-av i{position:absolute;inset:10px;border-radius:50%;background:var(--c)}
 .on-av.tem-img i{display:none}
+.on-av img.invis{left:10px;top:10px;width:36px;height:36px;image-rendering:pixelated}
 .on-t{flex:1;line-height:1.3}
 /* cor de cada jogador (a mesma do nome no mapa), escurecida no tema claro para ler bem */
 /* nome dos jogadores: verde, como o nome em cima do personagem no Tibia (mapa, cards, ranking, Armazem) */
@@ -454,8 +457,13 @@ aside h2{font-size:17px;font-weight:700;margin-bottom:8px}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--mute)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 details summary{cursor:pointer;font-weight:700}
-.rules{display:grid;grid-template-columns:1fr 90px;gap:6px 10px;align-items:center;margin-top:10px;font-size:14px}
+.rules{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:baseline;margin:10px 0 0;font-size:14px}
+.rules dt{color:var(--mute)}.rules dd{margin:0;text-align:right}
 .note{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+/* computador: a pagina ocupa exatamente a tela (sem a rolagem da pagina inteira);
+   quem rola e o mapa e cada painel por dentro */
+@media(min-width:861px){html,body{height:100%;overflow:hidden}body{display:flex;flex-direction:column}
+  body>header{flex:none}body>main{flex:1 1 auto;height:auto!important;min-height:0}}
 @media(max-width:860px){main,main.sem-social,main.sem-direita{--esq:0px;--dir:0px;display:flex;flex-direction:column;height:auto;overflow:visible}
   #map{position:relative;height:62vh}#social,#painel{position:static;width:auto;transform:none!important;visibility:visible!important;backdrop-filter:none;background:var(--panel)}
   aside{border-left:0;border-top:1px solid var(--line)}#painel{order:2}
@@ -514,15 +522,15 @@ details summary{cursor:pointer;font-weight:700}
     <section>
       <details>
         <summary>Regras do exiva</summary>
-        <p class="hint">Padrão do Tibia global (medido pelo TibiaMaps). Distância em quadrado: o maior entre |dx| e |dy|. Ajuste se o Taleon se comportar diferente.</p>
-        <div class="rules">
-          <label for="kB">"Ao lado" até</label><input id="kB" inputmode="numeric">
-          <label for="kF">"Far" a partir de</label><input id="kF" inputmode="numeric">
-          <label for="kV">"Very far" a partir de</label><input id="kV" inputmode="numeric">
-          <label for="kL">Diagonal começa (b/a)</label><input id="kL" inputmode="decimal">
-          <label for="kH">Diagonal termina (b/a)</label><input id="kH" inputmode="decimal">
-          <label for="kJ">Janela de tempo (min, 0 = sem limite)</label><input id="kJ" inputmode="numeric">
-        </div>
+        <p class="hint">Como o site lê cada exiva (padrão do Tibia global, medido pelo TibiaMaps). A distância é contada em quadrados: vale o maior entre a diferença em x e em y.</p>
+        <dl class="rules">
+          <dt>"Beside you" (ao lado)</dt><dd>até <b id="kB"></b> sqm</dd>
+          <dt>"To the …" (perto)</dt><dd><b id="kP"></b> a <b id="kF1"></b> sqm</dd>
+          <dt>"Far" (longe)</dt><dd><b id="kF"></b> a <b id="kV1"></b> sqm</dd>
+          <dt>"Very far" (muito longe)</dt><dd><b id="kV"></b> sqm ou mais</dd>
+          <dt>Diagonal (y/x)</dt><dd><b id="kL"></b> a <b id="kH"></b></dd>
+          <dt>Leituras na conta</dt><dd>últimos <b id="kJ"></b></dd>
+        </dl>
       </details>
     </section>
 
@@ -534,7 +542,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.3.5';
+const VERSAO='v1.3.6';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -545,14 +553,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
-let R=Object.assign({},DEF,load('ff-rules',{}));
+let R=Object.assign({},DEF);   /* regras fixas (so informativas no painel): todo mundo calcula igual */
+try{localStorage.removeItem('ff-rules')}catch(e){}
 /* ===== dados: ao vivo (Supabase) ou local (este navegador) ===== */
 const SUPA_URL='https://msgnyftdzvnaidkotrgz.supabase.co',SUPA_KEY='sb_publishable_Jl-zfoAHcG0Q9sLQ_D8bJg_tZDdgPdr';   /* preenchido na versao hospedada */
 const ONLINE=!!(SUPA_URL&&SUPA_KEY&&window.supabase);
 /* janela padrao: 60 min. Um endemoniado dura no maximo 1 hora, entao um exiva de mais de
    1 hora atras com certeza aponta para um bicho que ja nao existe (morreu ou voltou ao normal). */
 if(load('ff-janela-v2',null)===null){if(+load('ff-janela',60)===90)save('ff-janela',60);save('ff-janela-v2',1)}
-let JANELA=+load('ff-janela',ONLINE?60:0);if(!(JANELA>=0))JANELA=ONLINE?60:0;
+let JANELA=ONLINE?60:0;   /* janela fixa de 60 min no site online */
+try{localStorage.removeItem('ff-janela')}catch(e){}
 const lineTime=m=>{const r=String(m).match(/(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d)/);const t=r?Date.parse(r[1]+'T'+r[2]):NaN;return Number.isFinite(t)?t:null};
 let uid=0;
 let all=ONLINE?[]:load('ff-reads',[]).map(r=>({id:'l'+(uid++),x:r.x,y:r.y,z:r.z,m:r.m,t:r.t||lineTime(r.m)||Date.now(),who:'',p:null}));
@@ -1196,8 +1206,9 @@ $('limpar').onclick=async()=>{
 
 /* rules */
 const RK=[['kB','beside'],['kF','far'],['kV','vfar'],['kL','lo'],['kH','hi']];
-RK.forEach(([id,k])=>{$(id).value=R[k];$(id).onchange=()=>{const v=parseFloat($(id).value);if(v>0){R[k]=v;save('ff-rules',R);all.concat(demoReads).forEach(r=>r.p=parse(r.m));update()}}});
-$('kJ').value=JANELA;$('kJ').onchange=()=>{const v=parseInt($('kJ').value,10);if(v>=0){JANELA=v;save('ff-janela',v);rebuild();update()}};
+RK.forEach(([id,k])=>{$(id).textContent=String(R[k]).replace('.',',')});
+$('kP').textContent=R.beside+1;$('kF1').textContent=R.far-1;$('kV1').textContent=R.vfar-1;
+$('kJ').textContent=JANELA?JANELA+' min':'sem limite de tempo';
 
 /* demo */
 function phraseEN(dx,dy){const d=Math.max(Math.abs(dx),Math.abs(dy)),c=distOf(d);if(c==='beside')return 'is standing next to you';const dir=dirOf(dx,dy);return (c==='close'?'is to the ':c==='far'?'is far to the ':'is very far to the ')+dir}
@@ -1246,6 +1257,10 @@ const VOC={0:'Sem vocação',1:'Knight',2:'Paladin',3:'Sorcerer',4:'Druid',5:'Mo
    o gerador do Taleon usa 1 a 4 (3 = de frente, como no perfil do site) */
 const dirTaleon=d=>({0:1,1:2,2:3,3:4,4:4,5:2,6:4,7:2})[d]??3;
 const temOutfit=i=>!!(i&&i.type>0);
+/* invisivel (utana vid, stealth ring): o jogo manda outfit 0 e o cliente desenha o efeito 13,
+   o "Blue Sparkles Effect" (imagem da TibiaWiki, em GIF que repete) */
+const INVIS_URL='https://static.wikia.nocookie.net/tibia/images/b/b1/Blue_Sparkles_Effect.gif/revision/latest?path-prefix=en&format=original';
+const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
 const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
 const fmtLvl=n=>Number(n).toLocaleString('pt-BR');
 function criaAvatar(p){
@@ -1271,7 +1286,12 @@ function atualizaAvatar(m,p){
   const nomeTxt=i.treino?p.nome+' (treinando)':p.nome;
   if(a.nome.textContent!==nomeTxt) a.nome.textContent=nomeTxt;
   a.el.classList.toggle('treinando',!!i.treino);
-  if(temOutfit(i)){
+  const inv=!temOutfit(i)&&invisivel(i);
+  a.el.classList.toggle('invisivel',inv);
+  if(inv&&!a.invis){a.invis=document.createElement('img');a.invis.className='av-invis';a.invis.alt='';a.invis.referrerPolicy='no-referrer';
+    a.invis.onerror=()=>{a.el.classList.remove('invisivel');a.el.classList.add('sem-outfit')};a.invis.src=INVIS_URL;a.el.appendChild(a.invis)}
+  if(inv){a.el.classList.remove('sem-outfit');a.parado.dataset.u='';a.andando.dataset.u=''}
+  else if(temOutfit(i)){
     const dir=m._dirMov??(i.dir!=null?dirTaleon(i.dir):3);
     const u=urlOutfit(i,dir,false),ua=urlOutfit(i,dir,true);
     if(a.parado.dataset.u!==u){a.parado.dataset.u=u;a.parado.src=u}
@@ -1326,7 +1346,8 @@ function renderOnline(){
   $('onConta').textContent=lista.length?`(${lista.length})`:'';
   let h=lista.map(p=>{
     const i=p.info||{},temPos=p.x!=null&&t-p.pos_em<=POS_VIVA,perto=temPos?pertoDe(p.x,p.y):'';
-    const img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
+    const img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`
+      :invisivel(i)?`<img class="invis" src="${INVIS_URL}" alt="invisível" title="invisível" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
     const onde=temPos?`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(p.z)} · ${p.x}, ${p.y}`:'sem posição (script do ZeroBot desligado?)';
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
     return `<li><button data-nome="${esc(p.nome)}" class="${seguindo===p.nome?'seguindo':''}" ${temPos?'':'disabled'} title="${temPos?(seguindo===p.nome?'Parar de seguir':'Seguir no mapa (a câmera anda junto)'):''}" style="--c:${corDe(p.nome)}"><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="on-t"><b class="cor-nome${i.treino?' treinando':''}">${esc(p.nome)}${i.treino?' <span class="tr">(treinando)</span>':''}</b>${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>${onde}</small></span></button></li>`;
