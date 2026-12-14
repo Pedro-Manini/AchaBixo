@@ -112,7 +112,7 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
 <style>
 header{position:relative;background:var(--sea);color:#fff;padding:12px 18px;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(0,1fr);gap:10px 24px;align-items:center}
 /* esquerda: titulo + botoes em 2 colunas; meio: bichos encontrados + limpar; direita: carrossel */
-.h-esq{display:flex;align-items:center;gap:22px}
+.h-esq{display:flex;align-items:center;gap:36px}
 .h-tit{flex:none}
 .h-acoes{display:flex;gap:8px}
 .h-col{display:grid;gap:5px;align-content:center}
@@ -122,10 +122,9 @@ header{position:relative;background:var(--sea);color:#fff;padding:12px 18px;disp
 .h-meio{display:grid;justify-items:center;gap:6px;text-align:center}
 .h-conta{display:grid;justify-items:center;line-height:1}
 .h-conta b{font-size:34px;font-weight:800;line-height:1}
-.h-conta span{font-size:13px;opacity:.85;margin-top:3px}
+.h-conta span{font-size:13px;opacity:.85;margin-top:3px;line-height:1.15}
 .h-meio .limpar{min-height:30px;font-size:13.5px;padding:0 14px}
-.tit-leituras{display:flex;align-items:center;gap:8px}
-.n-leituras{display:inline-grid;place-items:center;min-width:28px;height:24px;padding:0 7px;border-radius:99px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:800}
+.h-contas{display:flex;align-items:flex-start;justify-content:center;gap:22px}
 #versao{position:absolute;top:3px;right:8px;font-size:10px;line-height:1;opacity:.45;letter-spacing:.02em;user-select:none;pointer-events:auto}
 header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
 header p{margin:4px 0 0;opacity:.85;max-width:60ch}
@@ -154,7 +153,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .leaflet-tooltip.nome b{font-size:14px;font-weight:700}
 .leaflet-tooltip.nome small{display:block;opacity:.75;font-size:12px}
 /* carrossel de avisos recentes (24 h) no header: mesmo visual do banner, em miniatura */
-.recentes{min-width:0;display:flex;align-items:center;gap:6px}
+.recentes{min-width:0;width:min(calc(100% - 48px),560px);justify-self:end;display:flex;align-items:center;gap:6px}
 .rec-trilho{flex:1;min-width:0;overflow:hidden;padding:2px 0;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .rec-trilho.arrastando{cursor:grabbing}
 .rec-trilho.arrastando .rec-card{pointer-events:none}
@@ -343,7 +342,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .cmb-card.rip{border-color:#e0393e;background:linear-gradient(160deg,#3a0d12f2,#15181df2 55%);box-shadow:0 0 18px #e0393e66,0 6px 20px #000a}
 .cmb-card.rip .cmb-live{background:#5c0d14}
 .cmb-dica{display:block;font-size:10.5px;opacity:.5;margin-top:6px;text-align:end}
-@media(max-width:860px){#combate{right:10px;top:10px;width:min(280px,calc(100% - 90px))}header{grid-template-columns:1fr;justify-items:stretch}.h-esq{flex-wrap:wrap;gap:12px 18px}.h-meio{grid-auto-flow:column;justify-content:start;align-items:center;gap:14px}.h-conta{justify-items:start}}
+@media(max-width:860px){#combate{right:10px;top:10px;width:min(280px,calc(100% - 90px))}header{grid-template-columns:1fr;justify-items:stretch}.h-esq{flex-wrap:wrap;gap:12px 18px}.h-meio{grid-auto-flow:column;justify-content:start;align-items:center;gap:14px}.h-contas{justify-content:start}.recentes{width:100%;justify-self:stretch}}
 @media (prefers-reduced-motion:reduce){.bix-aura,.cmb-live i{animation:none!important}}
 /* ---- R.I.P.: aviso, card do carrossel e historico ---- */
 .cruz{display:inline-block;width:1em;height:1em;vertical-align:-.12em}
@@ -432,7 +431,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.5.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.5.2</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -451,7 +450,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
     </div>
   </div></div>
   <div class="h-meio">
-    <div class="h-conta"><b id="sBest">—</b><span>bichos encontrados</span></div>
+    <div class="h-contas"><div class="h-conta"><b id="sN">0</b><span>leituras</span></div><div class="h-conta"><b id="sBest">—</b><span>bichos<br>encontrados</span></div></div>
     <button id="limpar" class="limpar" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
   </div>
   <section id="recentes" class="recentes" aria-label="Endemoniados nas últimas 24 horas">
@@ -627,7 +626,7 @@ details summary{cursor:pointer;font-weight:700}
     </section>
 
     <section>
-      <h2 class="tit-leituras"><b id="sN" class="n-leituras">0</b> Leituras</h2>
+      <h2>Leituras</h2>
       <ul id="list"></ul>
       <p class="hint">A bolinha mostra a cor do bicho de cada leitura (cinza = solta). Clique numa leitura para ver a fatia dela (contorno branco tracejado).</p>
     </section>
@@ -661,7 +660,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.5.1';
+const VERSAO='v1.5.2';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
