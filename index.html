@@ -257,6 +257,19 @@ header>div:first-child{flex:none}
   transform:translateY(-140%);opacity:0;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s}
 .aviso.on{transform:translateY(0);opacity:1}
 .aviso .ic{font-size:20px}
+/* soul core no loot: aviso especial */
+.aviso{position:relative}
+.aviso .tx{position:relative;z-index:2}
+.aviso-core{border-color:#c08bff;background:radial-gradient(120% 160% at 0% 0%,#3a1f6b,#15181d 60%);box-shadow:0 0 0 1px #c08bff55,0 0 28px #a46bff88,0 8px 24px #000a;padding:10px 18px}
+.aviso-core .ic{display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;z-index:2}
+.aviso-core .ic-core{width:48px;height:48px;image-rendering:pixelated;filter:drop-shadow(0 0 8px #c9a6ffcc);animation:coreSobe .9s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes coreSobe{0%{transform:scale(.2) rotate(-25deg);opacity:0}100%{transform:none;opacity:1}}
+.sc-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:linear-gradient(90deg,#ffd76a,#ff7ae0,#8fd3ff);color:#1a0f2e;font-size:11.5px;font-weight:800;letter-spacing:.04em;vertical-align:2px}
+.sc-linha{color:#e3cfff}
+.aviso canvas.festa{position:absolute;left:50%;top:50%;width:720px;height:420px;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
+.rec-card .ic{display:flex;flex-direction:column;align-items:center}
+.rec-card .ic img{width:32px;height:32px;image-rendering:pixelated}
+.rec-core{background:radial-gradient(120% 160% at 0% 0%,#341c60,#15181d 65%);box-shadow:0 0 10px #a46bff66}
 .aviso small{display:block;opacity:.8;font-size:12.5px;line-height:1.45;margin-top:2px}
 .ev-mk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;line-height:1;border:2px solid #fff;box-shadow:0 1px 6px #000c}
 .ev-mk.avistado{background:#ff00e6;animation:pulsa 1.6s infinite}
@@ -320,7 +333,7 @@ header>div:first-child{flex:none}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.3.6</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.4.1</span>
   <div>
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -542,7 +555,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.3.6';
+const VERSAO='v1.4.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1616,9 +1629,15 @@ function novoEvento(w){
   if(Date.now()-e.t<10*60e3){   /* so avisa de coisa recente */
     if(e.tipo==='avistado'&&!jaVisto&&!jaMorto){const perto=pertoDe(e.x,e.y);
       avisar('👁',`<b>${esc(e.jogador)}</b> achou um <b>${esc(e.monstro)}</b> endemoniado!`,`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(e.z)} · clique para ver`,'#ff00e6',e)}
-    if(e.tipo!=='avistado'&&!jaMorto) setTimeout(()=>{   /* espera os outros participantes reportarem */
+    if(e.tipo!=='avistado'&&!jaMorto) setTimeout(async()=>{   /* espera os outros participantes reportarem */
       const q={...e,quem:eventos.filter(o=>o.criatura===e.criatura&&o.tipo!=='avistado')},l=lootDe(q);
-      avisar('☠','<b>Endemoniado morto</b>',`Monstro: <b>${esc(e.monstro)}</b><br>Abatido por: <b>${esc(abatidoPor(q))}</b>${l?`<br>Loot: ${esc(l)}`:''}`,'#e8b923',e)},2500);
+      const cores=coresDoLoot(l);let op={};
+      if(cores.length){   /* dropou soul core: aviso especial, com a imagem do soul core */
+        const m=cores[0].monstro;try{await buscaImagensCores([m])}catch(x){}
+        const c=coreImg.get(m);op={core:{nome:nomeMonstro(m)+' Soul Core',url:c&&c.u?urlCore(c.u):''}}}
+      avisar('☠',op.core?'<b>Endemoniado morto</b> <span class="sc-tag">✨ SOUL CORE!</span>':'<b>Endemoniado morto</b>',
+        `Monstro: <b>${esc(e.monstro)}</b><br>Abatido por: <b>${esc(abatidoPor(q))}</b>${l?`<br>Loot: ${esc(l)}`:''}${op.core?`<br><span class="sc-linha">Dropou <b>${esc(op.core.nome)}</b>!</span>`:''}`,
+        op.core?'#c08bff':'#e8b923',e,op)},2500);
   }
   if(e.tipo!=='avistado'){clearTimeout(eventoTimer);eventoTimer=setTimeout(()=>{rebuild();update()},300)}else{desenhaEventos();renderBichos()}
   if(e.tipo==='abate'&&!$('rankTela').hidden) carregaRanking();
@@ -1703,6 +1722,7 @@ function lootDe(q){const l=q.quem.find(e=>e.tipo==='abate'&&e.papel==='loot');
   if(!l) return q.quem.some(e=>e.tipo==='abate')?'ficou com alguém de fora do grupo':'';
   /* o Taleon manda os itens como "{48984 stone devourer soul core}": tira o codigo e as chaves */
   const t=limpaLoot(l.loot);
+  if(t==='?') return 'incerto (vários iguais morreram juntos)';
   return t?(/^nothing\.?$/i.test(t)?'nada':t):'não informado'}
 function nomesDe(q){const l=lootDe(q);return `abatido por: ${abatidoPor(q)}${l?' · loot: '+l:''}`}
 function desenhaEventos(){
@@ -1739,13 +1759,17 @@ function renderRecentes(){
   for(const e of vistos.values()) itens.push({tipo:'visto',e,t:e.t});
   for(const q of mortos.values()) itens.push({tipo:'morto',e:q,t:q.t});
   itens.sort((a,b)=>b.t-a.t);
+  const faltaCore=[];
   const html=itens.map((it,k)=>{const e=it.e;
     if(it.tipo==='visto'){const perto=pertoDe(e.x,e.y);
       return `<button class="rec-card" data-k="${k}" style="--c:#ff00e6" title="${esc(e.jogador)} achou um ${esc(e.monstro)} endemoniado"><span class="ic">👁</span><span><b class="tt">Endemoniado achado<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Por: <b>${esc(e.jogador)}</b>${perto?' · '+esc(perto):''} · andar ${fl(e.z)}</small></span></button>`}
-    const l=lootDe(e);
+    const l=lootDe(e),cs=coresDoLoot(l),ci=cs.length&&coreImg.get(cs[0].monstro);
+    if(cs.length&&!ci) faltaCore.push(cs[0].monstro);
+    if(cs.length) return `<button class="rec-card rec-core" data-k="${k}" style="--c:#c08bff" title="${esc(e.monstro)} · abatido por ${esc(abatidoPor(e))} · dropou ${esc(nomeMonstro(cs[0].monstro))} Soul Core"><span class="ic">☠${ci&&ci.u?`<img src="${esc(urlCore(ci.u))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span><b class="tt">Soul core! ✨<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Abatido por: <b>${esc(abatidoPor(e))}</b></small><small>Dropou: <b>${esc(nomeMonstro(cs[0].monstro))} Soul Core</b></small></span></button>`;
     return `<button class="rec-card" data-k="${k}" style="--c:#e8b923" title="${esc(e.monstro)} · abatido por ${esc(abatidoPor(e))}${l?' · loot: '+esc(l):''}"><span class="ic">☠</span><span><b class="tt">Endemoniado morto<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Abatido por: <b>${esc(abatidoPor(e))}</b></small>${l?`<small>Loot: ${esc(l)}</small>`:''}</span></button>`}).join('')
     ||'<span class="rec-vazio">Nenhum endemoniado achado ou morto nas últimas 24 h</span>';
   recItens=itens;
+  if(faltaCore.length) buscaImagensCores(faltaCore).then(m=>{if(m){recHtml='';renderRecentes()}}).catch(()=>{});
   if(html!==recHtml){const tr=$('recTrilho');recHtml=html;tr.innerHTML=`<div class="rec-faixa" id="recFaixa">${html}</div>`;
     tr.querySelectorAll('.rec-card').forEach(b=>b.onclick=ev=>{if(rec.semClique){ev.preventDefault();return}irParaEvento(recItens[+b.dataset.k].e)});
     recPos(Math.min(rec.pos,recMax()))}
@@ -1797,19 +1821,57 @@ $('recTrilho').addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(
 window.addEventListener('resize',()=>recPos(Math.min(rec.pos,recMax())));window.__recOk=true;renderRecentes();
 /* ---- avisos (banner que desce do topo), um de cada vez, com pelo menos 3 s entre eles ---- */
 const filaAvisos=[];let avisoAte=0,avisoRodando=false;
-function avisar(icone,titulo,sub,cor,ev){filaAvisos.push({icone,titulo,sub,cor,ev});if(!avisoRodando)proximoAviso()}
+function avisar(icone,titulo,sub,cor,ev,op){filaAvisos.push({icone,titulo,sub,cor,ev,op:op||{}});if(!avisoRodando)proximoAviso()}
 function proximoAviso(){
   const a=filaAvisos.shift();if(!a){avisoRodando=false;return}avisoRodando=true;
   const espera=Math.max(0,avisoAte-Date.now());
   setTimeout(()=>{
     avisoAte=Date.now()+3000;
     const el=document.createElement('div');el.className='aviso';el.style.setProperty('--c',a.cor);el.setAttribute('role','status');
-    el.innerHTML=`<span class="ic">${a.icone}</span><span>${a.titulo}<small>${a.sub}</small></span>`;
+    const core=a.op.core;
+    if(core) el.classList.add('aviso-core');
+    el.innerHTML=`<span class="ic">${a.icone}${core&&core.url?`<img class="ic-core" src="${esc(core.url)}" alt="${esc(core.nome)}" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="tx">${a.titulo}<small>${a.sub}</small></span>`;
     el.onclick=()=>{if(a.ev)irParaEvento(a.ev);el.classList.remove('on');setTimeout(()=>el.remove(),400)};
     $('avisos').appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
-    const dura=filaAvisos.length?3000:5500;   /* se tem mais na fila, troca depois dos 3 s minimos */
+    const dura=core?8000:filaAvisos.length?3000:5500;   /* se tem mais na fila, troca depois dos 3 s minimos; soul core fica mais */
+    if(core){festaSoulCore(el);somSoulCore()}
     setTimeout(()=>{el.classList.remove('on');setTimeout(()=>el.remove(),400);proximoAviso()},dura);
   },espera);
+}
+/* ---- comemoracao do soul core: confete saindo do aviso e brilhos em volta, que somem junto
+   com ele (canvas, roda mesmo com "efeitos de animacao" desligados no Windows) ---- */
+function festaSoulCore(el){
+  const cv=document.createElement('canvas');cv.className='festa';el.appendChild(cv);
+  const d=Math.min(2,window.devicePixelRatio||1),W0=720,H0=420;cv.width=W0*d;cv.height=H0*d;
+  const g=cv.getContext('2d');g.scale(d,d);
+  const cores=['#ffd76a','#ff7ae0','#8fd3ff','#c08bff','#7dffb0','#ffffff'];
+  const ps=[],r=(a,b)=>a+Math.random()*(b-a);
+  for(let k=0;k<110;k++){const ang=r(-Math.PI*0.95,-Math.PI*0.05),v=r(4,11);
+    ps.push({x:W0/2+r(-90,90),y:H0/2+r(-10,10),vx:Math.cos(ang)*v*r(.6,1.4),vy:Math.sin(ang)*v,g:r(.16,.26),rot:r(0,6.3),vr:r(-.25,.25),w:r(5,9),h:r(3,5),c:cores[k%cores.length],t:0,vida:r(110,170)})}
+  const br=[];for(let k=0;k<26;k++)br.push({x:r(W0/2-260,W0/2+260),y:r(H0/2-120,H0/2+120),fase:r(0,6.3),vel:r(.06,.14),tam:r(5,11),c:k%3?'#fff':'#ffd76a'});
+  const estrela=(x,y,s,a,c)=>{g.globalAlpha=a;g.fillStyle=c;g.beginPath();g.moveTo(x,y-s);g.quadraticCurveTo(x,y,x+s,y);g.quadraticCurveTo(x,y,x,y+s);g.quadraticCurveTo(x,y,x-s,y);g.quadraticCurveTo(x,y,x,y-s);g.fill()};
+  let f=0;
+  (function quadro(){
+    if(!el.isConnected)return;f++;g.clearRect(0,0,W0,H0);
+    for(const p of ps){if(p.t>p.vida)continue;p.t++;p.vx*=.99;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.rot+=p.vr;
+      g.save();g.globalAlpha=Math.max(0,1-p.t/p.vida);g.translate(p.x,p.y);g.rotate(p.rot);g.fillStyle=p.c;g.fillRect(-p.w/2,-p.h/2,p.w,Math.max(1,p.h*Math.abs(Math.cos(p.rot*1.7))));g.restore()}
+    for(const b of br){b.fase+=b.vel;const a=Math.max(0,Math.sin(b.fase))*Math.min(1,f/20);if(a>0)estrela(b.x,b.y,b.tam*(.6+a*.6),a*.9,b.c)}
+    g.globalAlpha=1;requestAnimationFrame(quadro)})();
+}
+/* som curtinho de comemoracao: 4 notas subindo (do-mi-sol-do) e um brilho agudo, bem baixinho.
+   O navegador so deixa tocar som depois de um clique/tecla na pagina: o audio e liberado na
+   primeira interacao (a senha, por exemplo). */
+let audioCtx=null;
+function liberaAudio(){try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume()}catch(e){}}
+['pointerdown','keydown'].forEach(t=>document.addEventListener(t,liberaAudio,{once:true,capture:true}));
+function somSoulCore(){
+  try{liberaAudio();if(!audioCtx||audioCtx.state!=='running')return;
+    const t0=audioCtx.currentTime+.03,saida=audioCtx.createGain();saida.gain.value=.55;saida.connect(audioCtx.destination);
+    const nota=(f,t,dur,vol,tipo)=>{const o=audioCtx.createOscillator(),gn=audioCtx.createGain();o.type=tipo;o.frequency.value=f;
+      gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(vol,t+.012);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(saida);o.start(t);o.stop(t+dur+.05)};
+    [1046.5,1318.5,1568,2093].forEach((f,k)=>{nota(f,t0+k*.07,.45,.09,'triangle');nota(f*2,t0+k*.07,.25,.018,'sine')});
+    nota(3136,t0+.32,.7,.03,'sine');nota(4186,t0+.38,.6,.02,'sine');
+  }catch(e){}
 }
 /* ---- Highscores ---- */
 let rankPeriodo=load('ff-rank','semana');
@@ -1867,10 +1929,11 @@ async function buscaImagensCores(monstros){
   for(const m of falta) coreImg.set(m,{u:achou.get(m)||'',t:Date.now()});
   save(CORE_CACHE,Object.fromEntries(coreImg));return true;
 }
+const urlCore=u=>u?u+(u.includes('format=original')?'':(u.includes('?')?'&':'?')+'format=original'):'';
 const matizDe=n=>{let h=11;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return 230+Math.abs(h)%110};
 function orbHtml(monstro,ap){
   const c=coreImg.get(monstro),ini=esc(nomeMonstro(monstro).charAt(0));
-  if(c&&c.u) return `<span class="core-img"><img src="${esc(c.u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML='<span class=&quot;orb&quot;><b>${ini}</b></span>'"></span>`;
+  if(c&&c.u) return `<span class="core-img"><img src="${esc(urlCore(c.u))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML='<span class=&quot;orb&quot;><b>${ini}</b></span>'"></span>`;
   const img=ap&&temOutfit(ap)?`<img src="${urlOutfit(ap,3,false)}" alt="" loading="lazy" onerror="this.outerHTML='<b>${ini}</b>'">`:`<b>${ini}</b>`;
   return `<span class="orb${c?'':' carregando'}" style="--h:${matizDe(monstro)}">${img}</span>`}
 function avatarArm(nome,info){const img=temOutfit(info)?`<img src="${urlOutfit(info,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
