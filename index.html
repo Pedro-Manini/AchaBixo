@@ -261,6 +261,19 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .ev-nome.morto{color:#ddd}
 #areas button i.olho{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;outline:2px solid #fff;animation:pulsa 1.6s infinite}
 #areas button span small.avist{display:block;color:light-dark(#a1008f,#ff8af3);font-weight:500}
+#areas button span small.varr{display:block;color:var(--mute)}
+/* endemoniado achado: o bicho no ponto exato, com o andar em destaque */
+.achado{position:relative;width:64px;height:64px;cursor:pointer}
+.achado-anel{position:absolute;left:30px;top:30px;width:36px;height:36px;margin:-2px;border-radius:50%;border:2px solid #ff00e6;box-shadow:0 0 12px #ff00e6;animation:pulsa 1.6s infinite}
+.achado-img{position:absolute;left:0;top:0;width:64px;height:64px;image-rendering:pixelated;filter:drop-shadow(0 0 3px #ff00e6)}
+.achado-bola{position:absolute;left:35px;top:35px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#ff00e6;border:2px solid #fff;font-size:14px;box-shadow:0 1px 6px #000c}
+.achado-nome{position:absolute;left:48px;top:22px;transform:translate(-50%,-100%);white-space:nowrap;font:700 12px/1 Rubik,system-ui,sans-serif;color:#ff6bf0;pointer-events:none;
+  text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000}
+.achado-andar,.bix-andar{position:absolute;left:48px;top:68px;transform:translateX(-50%);white-space:nowrap;font:800 12px/1 Rubik,system-ui,sans-serif;color:#fff;
+  background:#b0009e;border:1.5px solid #fff;border-radius:99px;padding:3px 8px 2px;box-shadow:0 1px 6px #000b;pointer-events:none}
+.achado.outro .achado-img,.achado.outro .achado-bola{opacity:.55}
+.bix-andar{display:none;top:66px}.av.bix.outro-andar .bix-andar{display:block}
+.leaflet-image-layer.varrido{image-rendering:pixelated}
 /* avisos que descem do topo */
 #avisos{position:fixed;z-index:16000;left:50%;top:96px;transform:translateX(-50%);pointer-events:none}
 .aviso{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:10px;background:#15181d;color:#fff;border:2px solid var(--c,#ff00e6);border-radius:12px;padding:8px 16px;font-size:14.5px;box-shadow:0 8px 24px #000a;max-width:min(560px,92vw);
@@ -431,7 +444,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.5.5</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.6.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -621,7 +634,7 @@ details summary{cursor:pointer;font-weight:700}
   <aside id="painel">
     <section>
       <h2>Bichos encontrados</h2>
-      <p class="hint" style="margin:0">Cada bicho aparece no mapa como uma forma com a sua cor, a mesma em todos os andares. A forma é a área onde as leituras dele se cruzam. Borda tracejada = área ainda grande, faltam leituras. Contorno pontilhado = o bicho ainda pode estar ali, mas é menos provável. Clique num bicho para destacar só ele.</p>
+      <p class="hint" style="margin:0">Cada bicho aparece no mapa como uma forma com a sua cor, a mesma em todos os andares. A forma é a área onde as leituras dele se cruzam. Borda tracejada = área ainda grande, faltam leituras. Contorno pontilhado = o bicho ainda pode estar ali, mas é menos provável. Parte escurecida = alguém do grupo já passou por ali nos últimos 15 min, neste andar, e não viu o bicho. Clique num bicho para destacar só ele.</p>
       <div id="areas" style="margin-top:10px"></div>
       <div id="mortes"></div>
     </section>
@@ -661,7 +674,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.5.5';
+const VERSAO='v1.6.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -711,7 +724,7 @@ async function startLive(){
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaChat();carregaHunts();carregaCacada();carregaCombates();carregaMortes();
+  carregaChat();carregaHunts();carregaCacada();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -731,6 +744,8 @@ async function startLive(){
     novaMensagem(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'combates'},ev=>{
     poeCombate(ev.new);
+  }).on('postgres_changes',{event:'INSERT',schema:'public',table:'varreduras'},ev=>{
+    novaVarredura(ev.new);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'mortes_jogadores'},ev=>{
     novaMorte(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
@@ -756,7 +771,7 @@ async function ressincroniza(motivo){
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Math.max(corte,Date.parse(lp.data[0].feita_em));
   const jg=await sb.from('jogadores').select('*');if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaHunts();carregaCacada();carregaChat();carregaCombates();carregaMortes();
+  carregaHunts();carregaCacada();carregaChat();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();
   const antes=all.length;all=data.map(fromRow);rebuild();update();renderPlayers();
   if(motivo&&all.length>antes) console.log(`AchaBixo: ressincronizei (${motivo}): +${all.length-antes} leituras`);
 }
@@ -860,7 +875,7 @@ $('map').addEventListener('wheel',ev=>{
 },{passive:false});
 map.on('dragstart',zsPara);
 const fl=z=>{const d=7-z;return d>0?'+'+d:d<0?'−'+(-d):'0'};
-function setFloor(z){Z=Math.max(0,Math.min(15,z));$('fHome').disabled=Z===7;base.setAndar(Z);document.body.classList.toggle('fora-terreo',Z!==7);$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts();if(window.__evOk)desenhaEventos()}
+function setFloor(z){Z=Math.max(0,Math.min(15,z));$('fHome').disabled=Z===7;base.setAndar(Z);document.body.classList.toggle('fora-terreo',Z!==7);$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts();if(window.__evOk)desenhaEventos();if(window.__varreOk)agendaVarre()}
 $('fUp').onclick=e=>{e.stopPropagation();setFloor(Z-1)};$('fHome').onclick=e=>{e.stopPropagation();setFloor(7)};$('fDn').onclick=e=>{e.stopPropagation();setFloor(Z+1)};
 L.DomEvent.disableClickPropagation($('floor'));
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='PageUp'){e.preventDefault();setFloor(Z-1)}if(e.key==='PageDown'){e.preventDefault();setFloor(Z+1)}});
@@ -1239,7 +1254,7 @@ function triangulate(){
 
 const WEAK=20000;
 function draw(){
-  polys.clearLayers();
+  polys.clearLayers();if(window.__varreOk)agendaVarre();
   if(sel>=0&&reads[sel]&&reads[sel].p){
     const rd=reads[sel],[x0,y0,x1,y1]=box(rd);
     const rings=outline((x,y)=>fits(rd,x+X0,y+Y0),x0,y0,x1,y1);
@@ -1262,7 +1277,7 @@ function renderBichos(){
   const el=$('areas');
   if(!N){el.innerHTML='<p class="hint">Adicione leituras ou gere um exemplo.</p>';return}
   let h=bichos.map((b,n)=>{const weak=b.land>WEAK;
-    return `<button data-b="${n}" class="${selB===n?'on':''}">${b.avistado?`<i class="olho" style="background:${hex(b.col)}" title="avistado">👁</i>`:`<i style="background:${hex(b.col)}"></i>`}<span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small>${b.avistado?`<small class="avist">👁 ${esc(b.avistado.monstro)} · visto por ${esc(b.avistado.jogador)} às ${horaDe(b.avistado.t)}</small>`:''}${(()=>{const hs=huntsDoBicho(b);return hs.length?`<small class="hb">em: ${hs.map(esc).join(', ')}</small>`:''})()}</span><em>${b.reads.length} leituras</em></button>`}).join('');
+    return `<button data-b="${n}" class="${selB===n?'on':''}">${b.avistado?`<i class="olho" style="background:${hex(b.col)}" title="avistado">👁</i>`:`<i style="background:${hex(b.col)}"></i>`}<span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small>${b.avistado?`<small class="avist">👁 ${esc(b.avistado.monstro)} · andar ${fl(b.avistado.z)} · visto por ${esc(b.avistado.jogador)} às ${horaDe(b.avistado.t)}</small>`:''}${b.varrPct?`<small class="varr">🔍 ${b.varrPct}% já olhado no andar ${fl(Z)}</small>`:''}${(()=>{const hs=huntsDoBicho(b);return hs.length?`<small class="hb">em: ${hs.map(esc).join(', ')}</small>`:''})()}</span><em>${b.reads.length} leituras</em></button>`}).join('');
   if(!bichos.length) h='<p class="hint">Ainda não achei nenhum bicho. Preciso de pelo menos 2 leituras que se cruzem (Unknown junta com qualquer dificuldade).</p>';
   const ocultas=ONLINE?all.filter(r=>hidden.has(r.id)&&r.t>corte).length:0;
   if(ocultas) h+=`<p class="hint warn">Você ocultou ${ocultas} ${ocultas>1?'leituras':'leitura'} (só no seu navegador): seus bichos podem ficar diferentes dos dos amigos. <a href="#" id="mostraOcultas">Mostrar de novo</a></p>`;
@@ -1392,7 +1407,7 @@ const INVIS_URL='https://static.wikia.nocookie.net/tibia/images/b/b1/Blue_Sparkl
 const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
 const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
 /* logger e ponte v1.5+ mandam a versao (av, pv) junto do outfit: sem elas, nao tem combate ao vivo */
-const ZIP_VERSAO=150,zipVelho=i=>temOutfit(i)&&!((i.av|0)>=ZIP_VERSAO&&(i.pv|0)>=ZIP_VERSAO);
+const ZIP_VERSAO=160,zipVelho=i=>temOutfit(i)&&!((i.av|0)>=ZIP_VERSAO&&(i.pv|0)>=ZIP_VERSAO);
 const fmtLvl=n=>Number(n).toLocaleString('pt-BR');
 function criaAvatar(p){
   const html=`<div class="av sem-outfit" style="--c:${corDe(p.nome)}"><div class="av-bola">${BONECO}</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div><div class="av-vida"><i></i></div></div>`;
@@ -1747,6 +1762,7 @@ async function carregaCacada(){
 }
 let eventoTimer=null;
 function novoEvento(w){
+  if(w&&w.tipo==='avistado'&&w.monstro&&!apMon.has(String(w.monstro).toLowerCase())) setTimeout(carregaAparencias,1500);   /* bicho novo: busca a sprite dele */
   const e=fromEvento(w);if(eventos.some(q=>q.id===e.id))return;
   const jaVisto=eventos.some(q=>q.criatura===e.criatura&&q.tipo==='avistado'),jaMorto=eventos.some(q=>q.criatura===e.criatura&&q.tipo!=='avistado');
   eventos.push(e);
@@ -1861,9 +1877,12 @@ function desenhaEventos(){
   /* avistado dentro da area de um bicho: o card dele vira um olho */
   bichos.forEach(B=>B.avistado=null);
   for(const [c,e] of vivos){if(mortos.has(c))continue;const n=bichoPerto(e.x,e.y);if(n>=0&&(!bichos[n].avistado||bichos[n].avistado.t<e.t))bichos[n].avistado=e}
-  for(const [c,e] of vivos){if(mortos.has(c))continue;
-    L.marker(ll(e.x,e.y),{pane:'pts',icon:L.divIcon({className:'',html:`<div class="ev-wrap"><div class="ev-nome">${esc(e.monstro)}</div><div class="ev-mk avistado">👁</div></div>`,iconSize:[26,26],iconAnchor:[13,13]}),opacity:e.z===Z?1:.5})
-      .bindTooltip(`<b>Endemoniado avistado</b><small>${esc(e.monstro)} · por ${esc(e.jogador)} ${ago(e.t)}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}</small>`,{direction:'top',offset:[0,-12],className:'nome'}).addTo(evLayer)}
+  for(const [c,e] of vivos){if(mortos.has(c)||(window.__bixOk&&bixMk.has(c)))continue;   /* na tela de alguem: o bicho ao vivo ja mostra */
+    const o=outfitDeAp(e.monstro),seta=e.z>Z?'▼ ':e.z<Z?'▲ ':'';
+    const html=`<div class="achado ${e.z===Z?'':'outro'}"><div class="achado-anel"></div>${o?`<img class="achado-img" src="${urlOutfit(o,2,true)}" alt="" onerror="this.outerHTML='<div class=&quot;achado-bola&quot;>👁</div>'">`:'<div class="achado-bola">👁</div>'}<div class="achado-nome">${esc(e.monstro)}</div><div class="achado-andar">${seta}andar ${fl(e.z)}</div></div>`;
+    L.marker(ll(e.x,e.y),{pane:'pts',icon:L.divIcon({className:'',html,iconSize:[64,64],iconAnchor:[48,48]})})
+      .bindTooltip(`<b>Endemoniado achado: ${esc(e.monstro)}</b><small>por ${esc(e.jogador)} ${ago(e.t)}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}${e.z!==Z?' · clique para ir ao andar dele':''}</small>`,{direction:'top',offset:[0,-30],className:'nome'})
+      .on('click',()=>{if(e.z!==Z)setFloor(e.z);map.panTo(ll(e.x,e.y))}).addTo(evLayer)}
   for(const q of mortos.values()){
     L.marker(ll(q.x,q.y),{pane:'pts',icon:L.divIcon({className:'',html:`<div class="ev-wrap"><div class="ev-nome morto">${esc(q.monstro)}</div><div class="ev-mk morto">☠</div></div>`,iconSize:[26,26],iconAnchor:[13,13]}),opacity:q.z===Z?1:.5})
       .bindTooltip(`<b>${esc(q.monstro)} endemoniado morreu</b><small>${esc(nomesDe(q))}</small><small>${ago(q.t)} · ${q.x}, ${q.y} · andar ${fl(q.z)}</small>`,{direction:'top',offset:[0,-12],className:'nome'}).addTo(evLayer)}
@@ -2002,6 +2021,54 @@ function somSoulCore(){
     nota(3136,t0+.32,.7,.03,'sine');nota(4186,t0+.38,.6,.02,'sine');
   }catch(e){}
 }
+/* aparencia (outfit) de cada monstro, gravada pelo logger: o bicho achado aparece com a sprite dele */
+let apMon=new Map();
+const outfitDeAp=m=>{const a=apMon.get(String(m||'').toLowerCase());return a&&a.type>0?a:null};
+async function carregaAparencias(){if(!sb)return;const {data,error}=await sb.from('aparencias').select('monstro,aparencia');if(error)return;apMon=new Map(data.map(x=>[x.monstro,x.aparencia]));desenhaEventos()}
+/* ===== varredura: por onde o grupo passou (o cliente enxerga 18 x 14 sqm e, em cave, 2 andares acima e abaixo).
+   A parte das areas que alguem ja olhou nos ultimos 15 min, sem ver o bicho, fica escurecida no andar que voce esta vendo. */
+const VARRE_MS=15*60e3,varreL=L.layerGroup().addTo(map);
+let varreduras=[],varreTimer=0;
+const fromVarre=w=>({id:w.id,z:w.z,pts:(w.pontos||[]).map(Number),t:Date.parse(w.quando),jogador:w.jogador});
+async function carregaVarreduras(){
+  if(!sb)return;const {data,error}=await sb.from('varreduras').select('id,jogador,z,pontos,quando').gte('quando',new Date(Date.now()-VARRE_MS).toISOString()).limit(5000);
+  if(error) return;varreduras=data.map(fromVarre);agendaVarre();
+}
+function novaVarredura(w){const v=fromVarre(w);if(varreduras.some(q=>q.id===v.id))return;varreduras.push(v);agendaVarre()}
+function agendaVarre(){clearTimeout(varreTimer);varreTimer=setTimeout(desenhaVarredura,300)}
+/* o que o cliente enxerga no andar z estando em (px,py) no andar zp: a tela 18 x 14, 1 sqm na diagonal por andar */
+function janelaVarre(px,py,zp,z){
+  if(zp<=7?z>7:Math.abs(z-zp)>2) return null;
+  const dz=z-zp;return [px-8-dz,py-6-dz,px+9-dz,py+7-dz];
+}
+function desenhaVarredura(){
+  varreL.clearLayers();
+  const agora=Date.now();varreduras=varreduras.filter(v=>agora-v.t<VARRE_MS);
+  let mudou=false;
+  const rects=[];
+  for(const v of varreduras) for(let i=0;i+1<v.pts.length;i+=2){const r=janelaVarre(v.pts[i],v.pts[i+1],v.z,Z);if(r)rects.push([r[0],r[1],r[2],r[3],v.t])}
+  bichos.forEach(b=>{
+    const cells=b.cellsPossivel||b.cells,bb=b.bbPossivel||b.bb;let pct=0;
+    if(cells&&bb&&rects.length){
+      const [x0,y0,x1,y1]=bb,w=x1-x0+1,h=y1-y0+1,cob=new Float64Array(w*h);let tem=false;
+      for(const [a,c,d,e,t] of rects){const ax=Math.max(a,x0),bx=Math.min(d,x1),ay=Math.max(c,y0),by=Math.min(e,y1);if(ax>bx||ay>by)continue;tem=true;
+        for(let y=ay;y<=by;y++){let k=(y-y0)*w+(ax-x0);for(let x=ax;x<=bx;x++,k++)if(cob[k]<t)cob[k]=t}}
+      if(tem){
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d'),img=cx.createImageData(w,h),px=img.data;
+        let tot=0,olh=0;
+        for(const i of cells){const lx=i%W,x=lx+X0,y=(i-lx)/W+Y0,k=(y-y0)*w+(x-x0);if(k<0||k>=cob.length)continue;
+          const conta=!walk||walk[i];if(conta)tot++;const t=cob[k];if(!t)continue;if(conta)olh++;
+          const idade=Math.min(1,(agora-t)/VARRE_MS),q=k*4;px[q]=14;px[q+1]=17;px[q+2]=22;px[q+3]=Math.round(255*(.62-.42*idade))}
+        cx.putImageData(img,0,0);
+        L.imageOverlay(cv.toDataURL(),[[-(y1-Y0)-1,x0-X0],[-(y0-Y0),x1-X0+1]],{pane:'areas',interactive:false,className:'varrido'}).addTo(varreL);
+        pct=tot?Math.round(olh/tot*100):0;
+      }
+    }
+    if((b.varrPct||0)!==pct){b.varrPct=pct;mudou=true}
+  });
+  if(mudou) renderBichos();
+}
+setInterval(()=>{if(varreduras.length)desenhaVarredura()},60000);window.__varreOk=true;
 /* ===== combate ao vivo: o encontro com o endemoniado, para quem esta so assistindo =====
    A ponte de cada amigo manda o estado (a vida dele, os endemoniados na tela dele: posicao,
    direcao, outfit e vida). Varios amigos vendo o mesmo bicho viram um encontro so.
@@ -2049,7 +2116,7 @@ function encontros(){
 }
 /* ---- o endemoniado no mapa: outfit andando, nome e vida em cima, como no cliente ---- */
 function criaBicho(b){
-  const html=`<div class="av bix sem-outfit"><div class="bix-aura"></div><div class="av-bola">👁</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div><div class="av-vida"><i></i></div><div class="bix-morto">☠</div></div>`;
+  const html=`<div class="av bix sem-outfit"><div class="bix-aura"></div><div class="av-bola">👁</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div><div class="av-vida"><i></i></div><div class="bix-morto">☠</div><div class="bix-andar"></div></div>`;
   const m=L.marker(ll(b.x,b.y),{pane:'bix',icon:L.divIcon({className:'',html,iconSize:[64,64],iconAnchor:[48,52]}),keyboard:false})
     .bindTooltip('',{direction:'right',offset:[16,-12],className:'nome'}).addTo(bixL);
   const el=m.getElement().querySelector('.av');
@@ -2080,7 +2147,8 @@ function desenhaBichos(bix){
     if(!m){m=criaBicho(b);bixMk.set(b.id,m)}else moveBicho(m,b);
     m._b=b;const a=m._av,o=outfitDe(b.o),dir=dirTaleon(+b.d);
     a.el.classList.toggle('fora',b.fora&&!b.morto);a.el.classList.toggle('morto',b.morto);a.el.classList.toggle('dim',b.z!==Z);
-    a.el.classList.add('em-combate');
+    a.el.classList.add('em-combate');a.el.classList.toggle('outro-andar',b.z!==Z);
+    const sel=b.z>Z?'▼ ':b.z<Z?'▲ ':'',txtA=`${sel}andar ${fl(b.z)}`,ea=a.el.querySelector('.bix-andar');if(ea.textContent!==txtA)ea.textContent=txtA;
     const nome=b.monstro+(b.morto?' (derrotado)':b.fora?' (fora da tela)':'');
     if(a.nome.textContent!==nome) a.nome.textContent=nome;
     const h=b.morto?0:pct(b.hp);a.vida.style.width=h+'%';a.vida.style.background=corVida(h);
@@ -2093,7 +2161,10 @@ function desenhaBichos(bix){
     vistos.add(b.id);
   }
   for(const [id,m] of bixMk) if(!vistos.has(id)){cancelAnimationFrame(m._raf);clearTimeout(m._parar);bixL.removeLayer(m);bixMk.delete(id)}
+  /* o marcador do avistado some enquanto o bicho esta ao vivo, e volta quando ele sai */
+  const chave=[...bixMk.keys()].sort().join(',');if(chave!==bixChave){bixChave=chave;desenhaEventos()}
 }
+let bixChave='';window.__bixOk=true;
 /* ---- painel "AO VIVO" no canto do mapa: um card por encontro ---- */
 const cmbCards=new Map();   /* chave do grupo -> {el, estrutura} */
 function htmlBarra(){return '<span class="cmb-barra"><i class="fant"></i><i class="cheia"></i></span>'}
@@ -2193,7 +2264,7 @@ function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
 $('ripTela').addEventListener('click',e=>{if(e.target===$('ripTela'))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
-if(!ONLINE) window.__teste={poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
+if(!ONLINE) window.__teste={bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
    em duas notas (re subindo para la) e um zumbido grave crescendo por baixo, com eco de salao.
    Uns 2,5 s, mais curto que o aviso. */
