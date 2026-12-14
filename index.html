@@ -465,7 +465,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.7.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.7.2</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -708,7 +708,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.7.1';
+const VERSAO='v1.7.2';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1441,7 +1441,7 @@ const INVIS_URL='https://static.wikia.nocookie.net/tibia/images/b/b1/Blue_Sparkl
 const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
 const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
 /* logger e ponte v1.5+ mandam a versao (av, pv) junto do outfit: sem elas, nao tem combate ao vivo */
-const ZIP_VERSAO=170,zipVelho=i=>temOutfit(i)&&!((i.av|0)>=ZIP_VERSAO&&(i.pv|0)>=ZIP_VERSAO);
+const ZIP_VERSAO=171,zipVelho=i=>temOutfit(i)&&!((i.av|0)>=ZIP_VERSAO&&(i.pv|0)>=ZIP_VERSAO);
 const fmtLvl=n=>Number(n).toLocaleString('pt-BR');
 function criaAvatar(p){
   const html=`<div class="av sem-outfit" style="--c:${corDe(p.nome)}"><div class="av-bola">${BONECO}</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div><div class="av-vida"><i></i></div></div>`;
