@@ -15,6 +15,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#14171c);--panel:light-dark(#f3f4f6,#1c2027);--ink:light-dark(#15181d,#eef0f3);--mute:light-dark(#5b626d,#9aa3ae);--line:light-dark(#dde0e5,#2c323b);--red:#ff00e6;--orange:#00e5ff;--part:#8a5cff;--teal:#0e9f9f;--sea:#336699}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}   /* hidden sempre esconde (um display:grid no elemento nao pode passar por cima) */
 body{margin:0;background:var(--sea);color:var(--ink);font:15px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
 h1,h2{margin:0;line-height:1.05}
 button,input,textarea,select{font:inherit;color:inherit}
@@ -552,7 +553,7 @@ body.visitante #chatTxt{opacity:.7}
 <div id="pgPop" class="pg-pop" hidden role="dialog" aria-label="Perseguir bicho"></div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.9.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.9.2</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -797,7 +798,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.9.1';
+const VERSAO='v1.9.2';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1416,12 +1417,6 @@ function draw(){
     b._poly=pl;b._estilo={weight:on?3:1.5,fillOpacity:on?(weak?.14:.3):.06};
     pl.on('mouseover',e=>{if(!podeHoverArea())return;const o=e.originalEvent;pgMostra(n,o.clientX+16,o.clientY+14,'area')});
     pl.on('mouseout',()=>pgSai());
-    /* quem esta perseguindo: selo no meio da area */
-    if(b.persegs&&b.persegs.length){
-      const html=`<div class="pg-mk">${b.persegs.map(q=>avatarPgMini(q)).join('')}<span>🎯 ${esc(b.persegs.map(q=>q.nome).join(', '))}</span></div>`;
-      const mk=L.marker(ll(b.x,b.y),{pane:'pts',icon:L.divIcon({className:'',html,iconSize:[0,0]}),keyboard:false}).addTo(polys);
-      mk.on('mouseover',e=>{const o=e.originalEvent;pgMostra(n,o.clientX+16,o.clientY+14,'area')});mk.on('mouseout',()=>pgSai());
-    }
   });
 }
 function renderBichos(){
@@ -2595,7 +2590,7 @@ const SONAR_OP={ganho:.75,toca:({t,dest,rev,eco,ping,blip})=>{const e=eco(.18,.3
 let rankPeriodo=load('ff-rank','semana');
 async function carregaRanking(){
   const el=$('rankLista');
-  document.querySelectorAll('.rank-abas button').forEach(b=>b.classList.toggle('on',b.dataset.p===rankPeriodo));
+  document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.classList.toggle('on',b.dataset.p===rankPeriodo));
   if(!ONLINE||!sb){el.innerHTML='<p class="hint">O ranking funciona no site online.</p>';return}
   el.innerHTML='<p class="hint">carregando…</p>';
   const {data,error}=await sb.rpc('ranking',{p_periodo:rankPeriodo});
@@ -2610,7 +2605,7 @@ function abreRanking(){$('rankTela').hidden=false;carregaRanking();$('rankFechar
 function fechaRanking(){$('rankTela').hidden=true;$('btnRank').focus()}
 $('btnRank').onclick=abreRanking;$('rankFechar').onclick=fechaRanking;
 $('rankTela').addEventListener('click',e=>{if(e.target===$('rankTela'))fechaRanking()});
-document.querySelectorAll('.rank-abas button').forEach(b=>b.onclick=()=>{rankPeriodo=b.dataset.p;save('ff-rank',rankPeriodo);carregaRanking()});
+document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.onclick=()=>{rankPeriodo=b.dataset.p;save('ff-rank',rankPeriodo);carregaRanking()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidden)fechaRanking()});
 /* ---- O Armazem: soul cores que o grupo dropou (tirados do loot de quem fragou o endemoniado) ---- */
 const arm={dados:null,vista:'lista',quem:null,confirma:0};
