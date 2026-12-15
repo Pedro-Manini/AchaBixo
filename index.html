@@ -465,7 +465,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 </div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.7.3</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.7.5</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -705,10 +705,10 @@ details summary{cursor:pointer;font-weight:700}
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.7.3';
+const VERSAO='v1.7.5';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -752,7 +752,10 @@ function setLive(txt,cls){const el=$('live');el.textContent=txt;el.className='li
 const fromRow=w=>({id:'s'+w.id,x:w.x,y:w.y,z:w.z,m:w.mensagem,t:Date.parse(w.recebido_em),who:w.jogador,p:parse(w.mensagem)});
 async function startLive(){
   setLive('conectando…');
-  sb=window.supabase.createClient(SUPA_URL,SUPA_KEY);
+  /* o "ainda estou aqui" do ao vivo (a cada 30 s) roda num Web Worker: com a aba minimizada o navegador
+     desacelera os relogios da pagina, o aviso atrasava e o Supabase derrubava a conexao */
+  try{sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{realtime:{worker:!!window.Worker}})}
+  catch(e){sb=window.supabase.createClient(SUPA_URL,SUPA_KEY)}
   const data=await leExivas();
   if(!data){setLive('erro ao ler o banco','err');return}
   avisaAberto();await acertaRelogioSrv();
@@ -787,7 +790,10 @@ async function startLive(){
   }).subscribe(st=>{conn=st==='SUBSCRIBED'?'on':st;if(st==='SUBSCRIBED')ligaCanalDesenho();
     /* voltou depois de cair: busca o que chegou enquanto estava sem conexao */
     if(st==='SUBSCRIBED'){if(jaConectou)ressincroniza('reconectou');jaConectou=true;pill()}
-    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){setLive('conexão caiu, tentando de novo…','err');setTimeout(()=>{if(conn!=='on')ressincroniza('sem ao vivo')},15000)}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){
+      /* caiu com a aba escondida (ou logo ao voltar): e o navegador economizando, nao a internet */
+      if(document.hidden||Date.now()-abaVoltouEm<8000) setLive('reconectando…','idle');else setLive('conexão caiu, tentando de novo…','err');
+      setTimeout(()=>{if(conn!=='on')ressincroniza('sem ao vivo')},15000)}
     else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setLive('conexão caiu, tentando de novo…','err');else if(st==='CLOSED')setLive('desconectado','err')});
 }
 async function leExivas(){
@@ -801,16 +807,26 @@ async function leExivas(){
 let jaConectou=false,ressincEm=0;
 async function ressincroniza(motivo){
   if(!ONLINE||!sb||Date.now()-ressincEm<5000) return;ressincEm=Date.now();
-  const data=await leExivas();if(!data) return;
+  /* leituras: so as que chegaram depois da ultima que este navegador tem (o id so cresce; leitura nao e apagada,
+     so cortada pela limpeza de sessao). Sem nenhuma ainda, le a janela inteira. */
+  const ids=new Set(all.map(r=>r.id)),maxId=all.reduce((m,r)=>Math.max(m,+String(r.id).slice(1)||0),0);
+  let novas;
+  if(maxId>0){const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gt('id',maxId).order('id').limit(5000);if(error)return;novas=data}
+  else{novas=await leExivas();if(!novas)return}
+  const corteAntes=corte;
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Math.max(corte,Date.parse(lp.data[0].feita_em));
   const jg=await sb.from('jogadores').select('*');if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaHunts();carregaCacada();carregaChat();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();
-  const antes=all.length;all=data.map(fromRow);rebuild();update();renderPlayers();
-  if(motivo&&all.length>antes) console.log(`AchaBixo: ressincronizei (${motivo}): +${all.length-antes} leituras`);
+  /* o resto: cada um so redesenha se veio algo diferente do que ja esta na tela */
+  carregaHunts(true);carregaCacada(true);carregaChat(true);carregaCombates();carregaMortes(true);carregaAparencias(true);carregaVarreduras(true);
+  const add=novas.map(fromRow).filter(r=>!ids.has(r.id));
+  if(add.length||corte!==corteAntes){all.push(...add);rebuild();update()}
+  renderPlayers();
+  if(motivo&&add.length) console.log(`AchaBixo: ressincronizei (${motivo}): +${add.length} leituras`);
 }
 /* rede de seguranca: confere com o banco a cada 3 min e quando a aba volta a ficar visivel */
-let escondidaDesde=0;
+let escondidaDesde=0,abaVoltouEm=0;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)abaVoltouEm=Date.now()});
 setInterval(()=>{if(!document.hidden)ressincroniza('periodico')},180000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)escondidaDesde=Date.now();else if(escondidaDesde&&Date.now()-escondidaDesde>30000)ressincroniza('aba voltou')});
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`há ${m} min`:`há ${Math.floor(m/60)}h${String(m%60).padStart(2,'0')}`};
@@ -1601,9 +1617,10 @@ function renderChat(forcarFim){
   if(h!==chatHtml){chatHtml=h;el.innerHTML=h;if(noFim||forcarFim)el.scrollTop=el.scrollHeight}
 }
 const fromMsg=w=>({id:w.id,t:Date.parse(w.criado_em),nome:w.nome,texto:w.texto});
-async function carregaChat(){
+async function carregaChat(soSeMudou){
   const {data,error}=await sb.from('mensagens').select('*').order('id',{ascending:false}).limit(300);
   if(error){$('chatErro').textContent=/mensagens/.test(error.message)?'O chat precisa do SQL novo no Supabase.':'Não consegui abrir o chat: '+error.message;return}
+  if(soSeMudou&&data.length&&msgs.length&&data[0].id===msgs[msgs.length-1].id&&msgs.length>=Math.min(data.length,300)) return;
   msgs=data.map(fromMsg).reverse();renderChat(true);
 }
 function novaMensagem(w){if(msgs.some(m=>m.id===w.id))return;msgs.push(fromMsg(w));if(msgs.length>500)msgs=msgs.slice(-400);renderChat()}
@@ -1671,10 +1688,11 @@ const huntsLayer=L.svgOverlay(huntsSvg,bounds,{pane:'hunts',interactive:false});
 let hunts=[],huntsOn=load('ff-hunts',true),editando=false,huntSel=null;
 const fromHunt=w=>({id:w.id,nome:w.nome,x1:w.x1,y1:w.y1,x2:w.x2,y2:w.y2,z:w.z,autor:w.autor||''});
 if(!ONLINE) hunts=HUNTS_PADRAO.map(([nome,x1,y1,x2,y2,z],i)=>({id:-(i+1),nome,x1,y1,x2,y2,z,autor:''}));
-async function carregaHunts(){
+async function carregaHunts(soSeMudou){
   const {data,error}=await sb.from('hunts').select('*').order('id');
-  if(error){hunts=HUNTS_PADRAO.map(([nome,x1,y1,x2,y2,z],i)=>({id:-(i+1),nome,x1,y1,x2,y2,z,autor:''}));renderHunts();return}
-  hunts=data.map(fromHunt);renderHunts();update(false);
+  if(error){if(soSeMudou)return;hunts=HUNTS_PADRAO.map(([nome,x1,y1,x2,y2,z],i)=>({id:-(i+1),nome,x1,y1,x2,y2,z,autor:''}));renderHunts();return}
+  const novas=data.map(fromHunt);if(soSeMudou&&JSON.stringify(novas)===JSON.stringify(hunts)) return;
+  hunts=novas;renderHunts();update(false);
 }
 function poeHunt(h){const i=hunts.findIndex(q=>q.id===h.id);if(i>=0)hunts[i]=h;else hunts.push(h);renderHunts();renderBichos()}
 function tiraHunt(id){hunts=hunts.filter(q=>q.id!==id);if(huntSel&&huntSel.id===id)fechaForm();renderHunts();renderBichos()}
@@ -1798,9 +1816,10 @@ const EVENTO_JANELA_MS=24*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*6
 /* o jogo manda o nome em minusculas ("mummy"): mostra "Mummy", "Dragon Lord", "Lord of the Elements" */
 const nomeMonstro=n=>String(n||'').trim().split(/\s+/).map((w,i)=>i&&/^(of|the|a|an|and)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
 const fromEvento=w=>({id:w.id,tipo:w.tipo,raiox:w.tipo==='avistado'&&w.papel==='raiox',criatura:+w.criatura,monstro:nomeMonstro(w.monstro),x:w.x,y:w.y,z:w.z,jogador:w.jogador,papel:w.papel,loot:w.loot||'',t:Date.parse(w.quando)});
-async function carregaCacada(){
+async function carregaCacada(soSeMudou){
   const {data,error}=await sb.from('cacada').select('*').gte('quando',new Date(Date.now()-EVENTO_JANELA_MS).toISOString()).order('quando').limit(3000);
   if(error) return;   /* sem o SQL novo: o resto do site funciona igual */
+  if(soSeMudou&&data.map(w=>w.id).join()===eventos.map(e=>e.id).join()) return;
   eventos=data.map(fromEvento);update();
 }
 let eventoTimer=null;
@@ -1891,6 +1910,17 @@ function exivaQueApaga(B){
   });
   return achou;
 }
+/* leitura de exiva, feita depois do avistamento, cuja zona de exclusao cobre o ponto onde o bicho foi visto */
+const MARCADOR_FOLGA=10000;   /* o relogio de cada amigo pode estar uns segundos diferente */
+function exivaQueDesmente(e){
+  let achou=null;
+  for(const r of reads){
+    if(!r.p||!(r.t>e.t+MARCADOR_FOLGA)) continue;
+    const rr=raioExclusao(r.p);if(rr<0||cheb(r.x,r.y,e.x,e.y)>rr) continue;
+    if(!achou||r.t<achou.t) achou=r;
+  }
+  return achou;
+}
 /* bicho cuja area possivel passa a ate 10 quadrados de (x,y); -1 se nenhum (para o 👁) */
 function bichoPerto(x,y){
   let alvo=-1,melhor=11;
@@ -1956,6 +1986,10 @@ function desenhaEventos(){
     if(e.tipo==='avistado'){if(agora-e.t>AVISTADO_MOSTRA_MS)continue;const q=vivos.get(e.criatura);if(!q||q.t<e.t)vivos.set(e.criatura,e)}
     else{if(agora-e.t>MORTO_MOSTRA_MS)continue;const q=mortos.get(e.criatura);if(!q)mortos.set(e.criatura,{...e,quem:[e]});else q.quem.push(e)}
   }
+  /* exiva depois do avistamento que prova que ele nao esta mais ali (a zona de exclusao da leitura cobre o
+     ponto: "far" = nenhum endemoniado a menos de 100 sqm, "very far" = a menos de 251, "to the X" = a menos de 5):
+     o marcador (📡 ou 👁) sai do mapa, junto com a area que esse exiva apaga. Vale para qualquer andar. */
+  for(const [c,e] of vivos){const r=exivaQueDesmente(e);if(r){vivos.delete(c);e.desmentido=r}}
   /* avistado dentro da area de um bicho: o card dele vira um olho */
   bichos.forEach(B=>B.avistado=null);
   for(const [c,e] of vivos){if(mortos.has(c))continue;const n=bichoPerto(e.x,e.y);if(n>=0&&(!bichos[n].avistado||bichos[n].avistado.t<e.t))bichos[n].avistado=e}
@@ -2146,15 +2180,17 @@ function somSoulCore(){
 /* aparencia (outfit) de cada monstro, gravada pelo logger: o bicho achado aparece com a sprite dele */
 let apMon=new Map();
 const outfitDeAp=m=>{const a=apMon.get(String(m||'').toLowerCase());return a&&a.type>0?a:null};
-async function carregaAparencias(){if(!sb)return;const {data,error}=await sb.from('aparencias').select('monstro,aparencia');if(error)return;apMon=new Map(data.map(x=>[x.monstro,x.aparencia]));desenhaEventos()}
+async function carregaAparencias(soSeMudou){if(!sb)return;const {data,error}=await sb.from('aparencias').select('monstro,aparencia');if(error)return;if(soSeMudou&&data.length===apMon.size)return;apMon=new Map(data.map(x=>[x.monstro,x.aparencia]));desenhaEventos()}
 /* ===== varredura: por onde o grupo passou (o cliente enxerga 18 x 14 sqm e, em cave, 2 andares acima e abaixo).
    A parte das areas que alguem ja olhou nos ultimos 15 min, sem ver o bicho, fica escurecida no andar que voce esta vendo. */
 const VARRE_MS=15*60e3,varreL=L.layerGroup().addTo(map);
 let varreduras=[],varreTimer=0;
 const fromVarre=w=>({id:w.id,z:w.z,pts:(w.pontos||[]).map(Number),t:Date.parse(w.quando),jogador:w.jogador});
-async function carregaVarreduras(){
+async function carregaVarreduras(soSeMudou){
   if(!sb)return;const {data,error}=await sb.from('varreduras').select('id,jogador,z,pontos,quando').gte('quando',new Date(Date.now()-VARRE_MS).toISOString()).limit(5000);
-  if(error) return;varreduras=data.map(fromVarre);agendaVarre();
+  if(error) return;
+  if(soSeMudou){const tem=new Set(varreduras.map(v=>v.id));if(data.length===varreduras.length&&data.every(w=>tem.has(w.id)))return}
+  varreduras=data.map(fromVarre);agendaVarre();
 }
 function novaVarredura(w){const v=fromVarre(w);if(varreduras.some(q=>q.id===v.id))return;varreduras.push(v);agendaVarre()}
 function agendaVarre(){clearTimeout(varreTimer);varreTimer=setTimeout(desenhaVarredura,300)}
@@ -2348,9 +2384,10 @@ function fraseRip(r,completa){
   const fim=/^desconhecido$/i.test(r.monstro)?'morreu em combate':`foi obliterado pelo ${r.monstro}`;
   return completa?`${quandoRip(r.t)} ${r.jogador} ${fim}`:fim;
 }
-async function carregaMortes(){
+async function carregaMortes(soSeMudou){
   const {data,error}=await sb.from('mortes_jogadores').select('*').gte('quando',new Date(Date.now()-RECENTES_MS).toISOString()).order('quando').limit(500);
   if(error) return;
+  if(soSeMudou&&data.map(w=>w.id).join()===mortesJog.map(r=>r.id).join()) return;
   mortesJog=data.map(fromRip);renderRecentes();
 }
 function novaMorte(w){
@@ -2386,7 +2423,7 @@ function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
 $('ripTela').addEventListener('click',e=>{if(e.target===$('ripTela'))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
-if(!ONLINE) window.__teste={bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
+if(!ONLINE) window.__teste={exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
    em duas notas (re subindo para la) e um zumbido grave crescendo por baixo, com eco de salao.
    Uns 2,5 s, mais curto que o aviso. */
