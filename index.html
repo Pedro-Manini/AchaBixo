@@ -446,7 +446,33 @@ body.visitante #chatTxt{opacity:.7}
 #persLista{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 #persLista button{display:flex;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);min-height:52px;text-align:left;padding:4px 10px 4px 4px}
 #persLista button.on{border-color:#0d7a3e;box-shadow:0 0 0 2px #0d7a3e66}
-.pers-outro{display:flex;gap:8px;padding:0 18px 16px}
+.pers-outro{display:flex;gap:8px;margin-top:8px}
+.pers-outro input,.pers-par input{flex:1;min-width:0;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}
+.pers-corpo,.membros-corpo{overflow-y:auto;flex:1;min-height:0;padding:6px 18px 18px}
+.membros-corpo #membrosLista{padding:6px 0 0;overflow:visible}
+.pers-sec+.pers-sec{border-top:1px solid var(--line);margin-top:14px}
+.pers-txt{margin:0 0 8px;color:var(--mute);font-size:13px;line-height:1.4}
+.pers-par{display:flex;gap:8px;max-width:340px}
+.pers-par input{font-size:22px;font-weight:800;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
+.pers-par button,.pers-outro button{background:linear-gradient(135deg,#7a4cff,#4b2fb3);color:#fff;border:0;min-height:38px}
+.pers-lista{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.pers-lista li{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 6px}
+.pers-lista li>b,.pers-lista li>.pc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pers-lista li small{color:var(--mute);font-size:12px;white-space:nowrap}
+.pers-lista .on-av{width:34px;height:34px}.pers-lista .on-av img{left:-15px;top:-18px;width:64px;height:64px}
+.pers-lista button{min-height:30px;font-size:12.5px;padding:0 10px}
+.pers-lista .sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.pers-lista .x{width:28px;padding:0;background:transparent;color:var(--mute);border:1px solid var(--line);font-size:16px}
+.pers-lista .x:hover,.pers-lista .x.confirma{color:#fff;background:#b3263a;border-color:#b3263a}
+.pers-lista select{min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;max-width:170px}
+.pers-conf{background:color-mix(in srgb,#ffb36b 10%,var(--bg))!important;border-color:#ffb36b88!important}
+.pers-chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:4px 0 8px;cursor:pointer}
+.pers-chk input{margin-top:3px}
+.dono-de{color:var(--mute);font-weight:400}
+.arm-jog .chars,.arm-quem .chars{display:block;color:var(--mute);font-size:11.5px;line-height:1.3}
+.arm-core .por,.arm-achado .por{display:block;color:var(--mute);font-size:11.5px}
+.arm-achado .por{display:inline;margin-left:4px}
+.arm-add-mini select{min-height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;max-width:160px}
 /* detectado no raio-X (outro andar): sonar em ciano */
 .radar{width:1.25em;height:1.25em;display:block;color:#3fe0ff}
 .radar .varre{transform-box:view-box;transform-origin:12px 12px;animation:radarGira 1.6s linear infinite}
@@ -639,20 +665,19 @@ body.visitante #chatTxt{opacity:.7}
 <div id="membrosTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="membrosTitulo">
   <div class="rank-box">
     <div class="rank-top"><div><h2 id="membrosTitulo">Membros</h2><p>Quem entrou com o Discord. Aprovados podem mexer no chat, hunts, Armazém e limpar a sessão.</p></div><button class="fechar" id="membrosFechar" aria-label="Fechar">×</button></div>
-    <ul id="membrosLista"></ul>
+    <div class="membros-corpo"><ul id="membrosLista"></ul><div id="membrosPers"></div></div>
   </div>
 </div>
 <div id="persTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="persTitulo">
   <div class="rank-box">
-    <div class="rank-top"><div><h2 id="persTitulo">Seu personagem</h2><p>É o nome que aparece no chat e nas hunts que você marcar. Dá para trocar depois no menu da sua conta.</p></div><button class="fechar" id="persFechar" aria-label="Fechar">×</button></div>
-    <ul id="persLista"></ul>
-    <form class="pers-outro" id="persForm" autocomplete="off"><input id="persNome" maxlength="30" placeholder="ou digite o nome do personagem" aria-label="nome do personagem"><button>Salvar</button></form>
+    <div class="rank-top"><div><h2 id="persTitulo">Personagens e pontes</h2><p>Pareie a sua ponte e os seus personagens ficam na sua conta: no Armazém e no Highscores eles somam juntos, e só você mexe nos soul cores deles.</p></div><button class="fechar" id="persFechar" aria-label="Fechar">×</button></div>
+    <div id="persCorpo" class="pers-corpo"></div>
   </div>
 </div>
 <div id="pgPop" class="pg-pop" hidden role="dialog" aria-label="Perseguir bicho"></div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.10.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.11.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -733,7 +758,7 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 #chat{flex:1;min-height:120px;overflow-y:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.45}
 #chat .msg{margin:2px 0;overflow-wrap:anywhere}
 #chat .hora{color:var(--mute);font-variant-numeric:tabular-nums}
-#chat .dia{display:flex;justify-content:center;margin:10px 0 6px;position:sticky;top:-8px}
+#chat .dia{display:flex;justify-content:center;margin:10px 0 6px;position:sticky;top:-8px;z-index:1}
 #chat .dia span{background:var(--panel);border:1px solid var(--line);color:var(--mute);font-size:12px;font-weight:500;padding:2px 10px;border-radius:99px}
 #chat .vazio{color:var(--mute);font-size:13px;text-align:center;margin-top:20px}
 .chat-envio{display:flex;gap:8px;margin-top:8px}
@@ -897,7 +922,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.10.1';
+const VERSAO='v1.11.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -951,7 +976,7 @@ async function startLive(){
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaChat();carregaHunts();carregaCacada();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();
+  carregaPessoas();carregaChat();carregaHunts();carregaCacada();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -969,6 +994,7 @@ async function startLive(){
   ).on('postgres_changes',{event:'*',schema:'public',table:'armazem_comp_membros'},armRecarrega
   ).on('postgres_changes',{event:'*',schema:'public',table:'armazem_comp_cores'},armRecarrega
   ).on('postgres_changes',{event:'*',schema:'public',table:'armazem_interesses'},armRecarrega
+  ).on('postgres_changes',{event:'*',schema:'public',table:'personagens'},()=>{clearTimeout(carregaPessoas.t);carregaPessoas.t=setTimeout(carregaPessoas,400)}
   ).on('postgres_changes',{event:'INSERT',schema:'public',table:'mensagens'},ev=>{
     novaMensagem(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'combates'},ev=>{
@@ -1660,7 +1686,7 @@ const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
 const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
 /* versao minima de cada parte do zip. O logger manda "av" e a ponte manda "pv" junto do outfit.
    REGRA: a cada patch, subir SO o minimo da parte que mudou (LOGGER_VERSAO no .lua, PONTE_VERSAO no .ps1). */
-const LOGGER_MIN=171,PONTE_MIN=170;
+const LOGGER_MIN=172,PONTE_MIN=171;
 /* o que esta velho: '' (tudo certo), 'logger', 'ponte' ou 'zip' (os dois). So para quem manda info (o logger
    sempre manda o level); invisivel tambem conta. */
 function zipVelho(i){
@@ -1762,7 +1788,7 @@ function renderOnline(){
       :invisivel(i)?`<img class="invis" src="${INVIS_URL}" alt="invisível" title="invisível" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
     const onde=temPos?`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(p.z)} · ${p.x}, ${p.y}`:'sem posição (script do ZeroBot desligado?)';
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
-    return `<li><button data-nome="${esc(p.nome)}" class="${seguindo===p.nome?'seguindo':''}" ${temPos?'':'disabled'} title="${temPos?(seguindo===p.nome?'Parar de seguir':'Seguir no mapa (a câmera anda junto)'):''}" style="--c:${corDe(p.nome)}"><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="on-t"><b class="cor-nome${i.treino?' treinando':''}">${esc(p.nome)}${i.treino?' <span class="tr">(treinando)</span>':''}</b>${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>${onde}</small>${(()=>{const v=zipVelho(i);return v?`<small class="zip-velho" title="Com o logger ou a ponte antigos, parte das novidades (combate ao vivo, raio-X, área varrida) não aparece para ele">⚠ ${textoZipVelho[v]}</small>`:''})()}</span></button></li>`;
+    return `<li><button data-nome="${esc(p.nome)}" class="${seguindo===p.nome?'seguindo':''}" ${temPos?'':'disabled'} title="${temPos?(seguindo===p.nome?'Parar de seguir':'Seguir no mapa (a câmera anda junto)'):''}" style="--c:${corDe(p.nome)}"><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="on-t"><b class="cor-nome${i.treino?' treinando':''}">${esc(p.nome)}${i.treino?' <span class="tr">(treinando)</span>':''}</b>${(()=>{const P=pessoaDe(p.nome);return P&&P.nome!==p.nome?`<small class="dono-de" title="${esc(p.nome)} é personagem de ${esc(P.nome)}">personagem de ${esc(P.nome)}</small>`:''})()}${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>${onde}</small>${(()=>{const v=zipVelho(i);return v?`<small class="zip-velho" title="Com o logger ou a ponte antigos, parte das novidades (combate ao vivo, raio-X, área varrida) não aparece para ele">⚠ ${textoZipVelho[v]}</small>`:''})()}</span></button></li>`;
   }).join('');
   if(!lista.length) h=`<p class="hint" style="margin:0">${ONLINE||demoOn?'Ninguém com a ponte aberta agora.':'Os jogadores aparecem aqui no site online.'}</p>`;
   if(h!==onlineHtml){onlineHtml=h;$('online').innerHTML=h}
@@ -1812,9 +1838,11 @@ function renderChat(forcarFim){
   const el=$('chat'),noFim=el.scrollHeight-el.scrollTop-el.clientHeight<40;
   let h='',dia='';
   for(const m of msgs){
-    const d=diaDe(m.t);if(d!==dia){dia=d;h+=`<div class="dia"><span>${rotuloDia(m.t)}</span></div>`}
+    /* cada dia num bloco: o rotulo gruda no topo so enquanto o seu dia esta na tela (antes, os rotulos dos dias anteriores ficavam empilhados) */
+    const d=diaDe(m.t);if(d!==dia){h+=(dia?'</section>':'')+`<section class="dia-g"><div class="dia"><span>${rotuloDia(m.t)}</span></div>`;dia=d}
     h+=`<div class="msg"><span class="hora">[${horaDe(m.t)}]</span> <b class="cor-nome" style="--c:${corDe(m.nome)}">${esc(m.nome)}</b>: ${esc(m.texto)}</div>`;
   }
+  if(dia) h+='</section>';
   if(!msgs.length) h=`<p class="vazio">${ONLINE?'Nenhuma mensagem ainda. Diga oi!':'O chat funciona no site online.'}</p>`;
   if(h!==chatHtml){chatHtml=h;el.innerHTML=h;if(noFim||forcarFim)el.scrollTop=el.scrollHeight}
 }
@@ -2632,7 +2660,7 @@ function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
 $('ripTela').addEventListener('click',e=>{if(clicouFora(e,$('ripTela')))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
-if(!ONLINE) window.__teste={armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
+if(!ONLINE) window.__teste={pessoas:(c,p)=>montaPessoas(c,p),chat:l=>{msgs=l;renderChat(true)},armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
    em duas notas (re subindo para la) e um zumbido grave crescendo por baixo, com eco de salao.
    Uns 2,5 s, mais curto que o aviso. */
@@ -2695,15 +2723,15 @@ let rankPeriodo=load('ff-rank','semana');
 async function carregaRanking(){
   const el=$('rankLista');
   document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.classList.toggle('on',b.dataset.p===rankPeriodo));
-  if(!ONLINE||!sb){el.innerHTML='<p class="hint">O ranking funciona no site online.</p>';return}
+  if((!ONLINE||!sb)&&!window.__rankTeste){el.innerHTML='<p class="hint">O ranking funciona no site online.</p>';return}
   el.innerHTML='<p class="hint">carregando…</p>';
-  const {data,error}=await sb.rpc('ranking',{p_periodo:rankPeriodo});
+  const {data,error}=sb?await sb.rpc('ranking',{p_periodo:rankPeriodo}):{data:window.__rankTeste,error:null};
   if(error){el.innerHTML=`<p class="hint">${/ranking/.test(error.message)?'O ranking precisa do SQL novo no Supabase.':esc(error.message)}</p>`;return}
   if(!data.length){el.innerHTML=`<p class="hint">Ninguém matou endemoniado ${({dia:'hoje',semana:'nesta semana',mes:'neste mês'})[rankPeriodo]||'ainda'}. Bora caçar!</p>`;return}
   const med=['🥇','🥈','🥉'];
   el.innerHTML=data.map((r,k)=>{const i=r.info||{},img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
-    return `<li class="${k===0?'top1':''}" style="--c:${corDe(r.jogador)}"><span class="pos">${med[k]||k+1}</span><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="nome"><b class="cor-nome">${esc(r.jogador)}</b><small>${[voc,lvl].filter(Boolean).join(' · ')||'&nbsp;'}</small></span><span class="frags"><b>${r.abates}</b><small>${r.abates==1?'bicho':'bichos'}${r.soul_cores!=null?(+r.soul_cores?` · <span class="rank-sc">${r.soul_cores} ${+r.soul_cores==1?'soul core':'soul cores'}</span>`:''):r.com_loot?` · ${r.com_loot} com loot`:''}</small></span></li>`}).join('');
+    return `<li class="${k===0?'top1':''}" style="--c:${corDe(r.jogador)}"><span class="pos">${med[k]||k+1}</span><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="nome"><b class="cor-nome">${esc(r.jogador)}</b><small>${Array.isArray(r.personagens)&&(r.personagens.length>1||r.personagens[0]!==r.jogador)?`<span title="personagens de ${esc(r.jogador)}">${r.personagens.map(esc).join(' · ')}</span>`:[voc,lvl].filter(Boolean).join(' · ')||'&nbsp;'}</small></span><span class="frags"><b>${r.abates}</b><small>${r.abates==1?'bicho':'bichos'}${r.soul_cores!=null?(+r.soul_cores?` · <span class="rank-sc">${r.soul_cores} ${+r.soul_cores==1?'soul core':'soul cores'}</span>`:''):r.com_loot?` · ${r.com_loot} com loot`:''}</small></span></li>`}).join('');
 }
 function abreRanking(){$('rankTela').hidden=false;carregaRanking();$('rankFechar').focus()}
 function fechaRanking(){$('rankTela').hidden=true;$('btnRank').focus()}
@@ -2712,7 +2740,7 @@ $('rankTela').addEventListener('click',e=>{if(clicouFora(e,$('rankTela')))fechaR
 document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.onclick=()=>{rankPeriodo=b.dataset.p;save('ff-rank',rankPeriodo);carregaRanking()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidden)fechaRanking()});
 /* ---- O Armazem: soul cores que o grupo dropou (tirados do loot de quem fragou o endemoniado) ---- */
-const arm={dados:null,vista:'lista',quem:null,confirma:0,busca:'',filtro:'',mover:null,de:'lista',comp:null,ultComp:null};
+const arm={dados:null,vista:'lista',quem:null,confirma:0,confirmaN:null,busca:'',filtro:'',mover:null,de:'lista',comp:null,ultComp:null};
 const limpaItens=limpaLoot;
 /* "2 stone devourer soul cores", "a mummy soul core" -> {qtd, monstro} */
 function coresDoLoot(loot){
@@ -2756,6 +2784,33 @@ function orbHtml(monstro,ap){
 function avatarArm(nome,info){const img=temOutfit(info)?`<img src="${urlOutfit(info,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
   return `<span class="on-av ${img?'tem-img':''}" style="--c:${corDe(nome)}">${img}<i></i></span>`}
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+/* ===== personagens de cada pessoa (v1.11): a ponte pareada vincula os personagens a conta.
+   donos: nome do personagem (minusculo) -> conta; pessoasMap: conta -> {nome principal, foto, personagens} ===== */
+let donos=new Map(),pessoasMap=new Map();
+async function carregaPessoas(){
+  if(!sb)return;
+  const [p,q]=await Promise.all([sb.from('personagens').select('nome,user_id,vinculado_em').limit(3000),sb.rpc('pessoas')]);
+  if(p.error||q.error)return;   /* sem o SQL novo: tudo continua por personagem */
+  montaPessoas(p.data,q.data);
+}
+function montaPessoas(chars,pess){
+  donos=new Map(chars.map(c=>[String(c.nome).toLowerCase(),c.user_id]));
+  pessoasMap=new Map(pess.map(x=>[x.user_id,{id:x.user_id,nome:x.nome,foto:x.foto,chars:[]}]));
+  for(const c of [...chars].sort((a,b)=>Date.parse(a.vinculado_em)-Date.parse(b.vinculado_em))){const P=pessoasMap.get(c.user_id);if(P)P.chars.push(c.nome)}
+  for(const P of pessoasMap.values())P.chars.sort((a,b)=>(b===P.nome)-(a===P.nome));   /* o principal primeiro */
+  onlineHtml='';renderOnline();
+  if(!$('armTela').hidden&&arm.dados)armRecarrega();
+}
+const donoDe=n=>donos.get(String(n||'').trim().toLowerCase())||null;
+const pessoaDe=n=>{const u=donoDe(n);return u&&pessoasMap.get(u)||null};
+const meusChars=()=>{const P=pessoasMap.get(meuId());return P?P.chars:[]};
+/* o personagem e meu? vinculado a minha conta; quem ainda nao pareou vale pelo nome escolhido */
+function ehMeuJog(n){
+  if(!podeMexer())return false;
+  const d=donoDe(n);if(d)return d===meuId();
+  return !meusChars().length&&!!nomeConta()&&nomeConta().trim().toLowerCase()===String(n||'').trim().toLowerCase();
+}
+const haTempo=t=>{const s=(Date.now()-Date.parse(t))/1000;return s<90?'agora':s<3600?`há ${Math.round(s/60)} min`:s<86400?`há ${Math.round(s/3600)} h`:`em ${dataCurta(Date.parse(t))}`};
 /* ---- O Armazem (individual + compartilhado) ----
    carregaArmazem busca tudo no banco; montaArmazem junta; desenhaArmazem desenha a vista atual:
    'lista' (todos + busca geral), 'quem' (armazem de uma pessoa), 'comp' (armazens compartilhados), 'compUm' (um deles) */
@@ -2806,7 +2861,17 @@ function montaArmazem(R){
   const ints=new Map();
   for(const r of R.interesses||[]){const k=r.jogador+'\n'+r.monstro;if(!ints.has(k))ints.set(k,[]);ints.get(k).push(r)}
   for(const L of ints.values())L.sort((p,q)=>Date.parse(p.criado_em)-Date.parse(q.criado_em));
-  arm.dados={jogs,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
+  /* um grupo por PESSOA (personagens vinculados a mesma conta somam juntos); sem dono, o personagem sozinho */
+  const grupos=new Map();
+  for(const J of jogs.values()){
+    if(removidos.has(J.nome))continue;
+    const k=chaveG(J.nome);let G=grupos.get(k);if(!G){G=grupoVazio(k);grupos.set(k,G)}
+    G.jogs.push(J);G.total+=J.total;G.ultimo=Math.max(G.ultimo,J.ultimo);
+    for(const C of J.cores.values()){let X=G.cores.get(C.monstro);if(!X){X={monstro:C.monstro,qtd:0,manual:0,ultimo:0,por:[]};G.cores.set(C.monstro,X)}
+      X.qtd+=C.qtd;X.manual+=C.manual;X.ultimo=Math.max(X.ultimo,C.ultimo);X.por.push({J,C})}
+  }
+  for(const G of grupos.values()){G.jogs.sort((p,q)=>(q.nome===G.nome)-(p.nome===G.nome)||q.total-p.total);for(const X of G.cores.values())X.por.sort((p,q)=>q.C.qtd-p.C.qtd)}
+  arm.dados={jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
   if(arm.vista==='compUm'&&!comps.has(arm.comp))arm.vista='comp';
   desenhaArmazem();
   /* imagens originais: busca as que faltam e redesenha quando chegarem */
@@ -2820,7 +2885,6 @@ function sugestoesBichos(){
   return [...s].filter(Boolean).map(nomeMonstro).sort();
 }
 const meuId=()=>conta.user&&conta.user.id||'';
-const ehMeuJog=n=>podeMexer()&&!!nomeConta()&&nomeConta().trim().toLowerCase()===String(n||'').trim().toLowerCase();
 function statusComp(A){const id=meuId();if(!id)return '';if(A.dono===id)return 'admin';if(A.membros.some(m=>m.user_id===id))return 'membro';if(A.pend.some(m=>m.user_id===id))return 'pendente';return ''}
 function minhasComps(){const D=arm.dados,id=meuId();if(!D||!id||!podeMexer())return [];return [...D.comps.values()].filter(A=>A.membros.some(m=>m.user_id===id)).sort((p,q)=>p.nome.localeCompare(q.nome))}
 function pedidosPend(){const D=arm.dados,id=meuId();let n=0;if(D&&id)for(const A of D.comps.values())if(A.dono===id)n+=A.pend.length;return n}
@@ -2844,7 +2908,19 @@ function voltaArm(){
   if(arm.vista==='quem') vaiArm(arm.de==='compUm'&&arm.dados.comps.has(arm.comp)?'compUm':'lista');
   else vaiArm(arm.vista==='compUm'?'comp':'lista');
 }
-const abreQuem=(nome,de,filtro)=>vaiArm('quem',{quem:nome,de,filtro:filtro||''});
+const abreQuem=(k,de,filtro)=>vaiArm('quem',{quem:k,de,filtro:filtro||''});
+/* grupo do Armazem: 'u:<conta>' (pessoa com personagens vinculados) ou 'j:<personagem>' */
+function chaveG(nome){const u=donoDe(nome);return u&&pessoasMap.has(u)?'u:'+u:'j:'+nome}
+function grupoVazio(k){const u=k.startsWith('u:')?k.slice(2):null,P=u&&pessoasMap.get(u);
+  return {k,pessoa:u,nome:P?P.nome:k.slice(2),foto:P?P.foto:'',jogs:[],cores:new Map(),total:0,ultimo:0}}
+const grupoDe=(D,k)=>D.grupos.get(k)||grupoVazio(k);
+/* todos os personagens do grupo (os vinculados, mesmo sem soul core, e os que tem soul core) */
+function charsDoGrupo(G){const P=G.pessoa&&pessoasMap.get(G.pessoa),s=new Set(P?P.chars:[]);for(const J of G.jogs)s.add(J.nome);if(!s.size)s.add(G.nome);return [...s]}
+function avatarGrupo(G,D){const ch=charsDoGrupo(G),rep=ch.find(c=>D.info.get(c))||ch[0];return avatarArm(G.nome,D.info.get(rep))}
+/* linha "Cadela Do Sio · Samurai Black" quando a pessoa tem mais de um personagem (ou um com outro nome) */
+function linhaChars(G){const ch=charsDoGrupo(G);return G.pessoa&&(ch.length>1||ch[0]!==G.nome)?`<small class="chars" title="personagens de ${esc(G.nome)}">${ch.map(esc).join(' · ')}</small>`:''}
+const porChar=(G,X)=>G.jogs.length>1||(G.pessoa&&X.por[0]&&X.por[0].J.nome!==G.nome)?X.por.map(({J,C})=>`${esc(J.nome)}${C.qtd>1?' ×'+C.qtd:''}`).join(' · '):'';
+const grupoEhMeu=G=>G.pessoa?G.pessoa===meuId()&&podeMexer():ehMeuJog(G.nome);
 
 /* ---- tela inicial: todos os armazens individuais + busca geral ---- */
 function armLista(D,el){
@@ -2857,47 +2933,50 @@ function armLista(D,el){
   $('armBuscaTxt').oninput=ev=>{arm.busca=ev.target.value.trim();armResultado(D)};
   $('armPessoa').onsubmit=ev=>{ev.preventDefault();const n=$('armPessoaNome').value.trim().slice(0,30);if(!n)return;
     if(D.removidos.has(n)){toast(`${n} foi tirado do Armazém: devolva pelo link do rodapé`);return}
-    if(!D.jogs.has(n)){(arm.extras=arm.extras||[]).push(n);D.jogs.set(n,{nome:n,cores:new Map(),total:0,ultimo:0})}
-    abreQuem(n,'lista');setTimeout(()=>$('armAddNome')&&$('armAddNome').focus(),0)};
+    if(!D.jogs.has(n)){(arm.extras=arm.extras||[]).push(n);const J={nome:n,cores:new Map(),total:0,ultimo:0};D.jogs.set(n,J);const k=chaveG(n);if(!D.grupos.has(k))D.grupos.set(k,grupoVazio(k));D.grupos.get(k).jogs.push(J)}
+    abreQuem(chaveG(n),'lista');setTimeout(()=>$('armAddNome')&&$('armAddNome').focus(),0)};
   const vr=$('armVerRem');if(vr)vr.onclick=ev=>{ev.preventDefault();
     $('armRem').innerHTML=[...D.removidos.keys()].map(n=>`<div class="arm-rem"><span>${esc(n)}</span><button data-nome="${esc(n)}">Devolver ao Armazém</button></div>`).join('');
     $('armRem').querySelectorAll('button').forEach(b=>b.onclick=async()=>{if(!exigeConta('mexer no Armazém'))return;const {error}=await rpcArm('armazem_restaurar',{p_nome:b.dataset.nome});if(error){toast(error.message);return}toast(`${b.dataset.nome} voltou ao Armazém`);carregaArmazem()})};
 }
 function armResultado(D){
   const box=$('armRes');if(!box)return;
-  const lista=[...D.jogs.values()].filter(J=>!D.removidos.has(J.nome)&&J.total>0),q=normBusca(arm.busca);
+  const lista=[...D.grupos.values()].filter(G=>G.total>0),q=normBusca(arm.busca);
   if(!q){
-    box.innerHTML=lista.length?`<div class="arm-jogs">${lista.sort((p,r)=>r.total-p.total||r.ultimo-p.ultimo).map(J=>`<button class="arm-jog" data-nome="${esc(J.nome)}">${avatarArm(J.nome,D.info.get(J.nome))}<b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${J.total} ${scs(J.total)}</small></button>`).join('')}</div>`
+    box.innerHTML=lista.length?`<div class="arm-jogs">${lista.sort((p,r)=>r.total-p.total||r.ultimo-p.ultimo).map(G=>`<button class="arm-jog" data-k="${esc(G.k)}">${avatarGrupo(G,D)}<b class="cor-nome" style="--c:${corDe(G.nome)}">${esc(G.nome)}</b>${linhaChars(G)}<small>${G.total} ${scs(G.total)}</small></button>`).join('')}</div>`
       :'<p class="hint">O Armazém ainda está vazio. Quando alguém do grupo fragar um endemoniado e cair soul core no loot, a pessoa aparece aqui.</p>';
-    box.querySelectorAll('.arm-jog').forEach(b=>b.onclick=()=>abreQuem(b.dataset.nome,'lista'));return;
+    box.querySelectorAll('.arm-jog').forEach(b=>b.onclick=()=>abreQuem(b.dataset.k,'lista'));return;
   }
   const ach=[];
-  for(const J of lista){const cs=[...J.cores.values()].filter(C=>C.monstro.includes(q)).sort((a,b)=>b.qtd-a.qtd);if(cs.length)ach.push({J,cs,n:cs.reduce((s,C)=>s+C.qtd,0)})}
-  ach.sort((a,b)=>b.n-a.n||a.J.nome.localeCompare(b.J.nome));
-  box.innerHTML=ach.length?`<p class="arm-res-tit">${ach.length} ${ach.length>1?'pessoas têm':'pessoa tem'} soul core de “${esc(arm.busca)}”</p><div class="arm-achados">${ach.map(({J,cs})=>`<div class="arm-achado">${avatarArm(J.nome,D.info.get(J.nome))}<div class="t">${cs.map(C=>`<p><b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b> tem ${C.qtd} ${esc(nomeMonstro(C.monstro))} ${scs(C.qtd)}</p>`).join('')}<button class="ver" data-nome="${esc(J.nome)}">ver seu armazém ›</button></div></div>`).join('')}</div>`
+  for(const G of lista){const cs=[...G.cores.values()].filter(X=>X.monstro.includes(q)).sort((a,b)=>b.qtd-a.qtd);if(cs.length)ach.push({G,cs,n:cs.reduce((s,X)=>s+X.qtd,0)})}
+  ach.sort((a,b)=>b.n-a.n||a.G.nome.localeCompare(b.G.nome));
+  box.innerHTML=ach.length?`<p class="arm-res-tit">${ach.length} ${ach.length>1?'pessoas têm':'pessoa tem'} soul core de “${esc(arm.busca)}”</p><div class="arm-achados">${ach.map(({G,cs})=>`<div class="arm-achado">${avatarGrupo(G,D)}<div class="t">${cs.map(X=>{const pc=porChar(G,X);return `<p><b class="cor-nome" style="--c:${corDe(G.nome)}">${esc(G.nome)}</b> tem ${X.qtd} ${esc(nomeMonstro(X.monstro))} ${scs(X.qtd)}${pc?`<span class="por">(${pc})</span>`:''}</p>`}).join('')}<button class="ver" data-k="${esc(G.k)}">ver seu armazém ›</button></div></div>`).join('')}</div>`
     :`<p class="hint">Ninguém tem soul core de “${esc(arm.busca)}” no Armazém.</p>`;
-  box.querySelectorAll('.ver').forEach(b=>b.onclick=()=>abreQuem(b.dataset.nome,'lista',arm.busca));
+  box.querySelectorAll('.ver').forEach(b=>b.onclick=()=>abreQuem(b.dataset.k,'lista',arm.busca));
 }
-
 /* ---- armazem de uma pessoa ---- */
-function cardCore(J,C,D,eu){
-  const k=J.nome+'\n'+C.monstro,al=D.aloc.get(k)||[],ints=D.ints.get(k)||[],nm=nomeMonstro(C.monstro),meuInt=ints.some(r=>r.user_id===meuId());
-  const det=C.manual===C.qtd?'colocado à mão':C.manual?`${C.manual} à mão · último em ${dataCurta(C.ultimo)}`:`último em ${dataCurta(C.ultimo)}`;
-  const compL=al.length?`<small class="comp-l" title="Em armazéns compartilhados">⛓ ${al.map(r=>`${r.ef} em ${esc(D.comps.get(r.armazem_id).nome)}`).join(' · ')}</small>`:'';
+/* um soul core do grupo (somando os personagens da pessoa) */
+function alocDe(G,X,D){const al=[];for(const {J} of X.por)for(const r of D.aloc.get(J.nome+'\n'+X.monstro)||[])al.push(r);return al}
+function intsDe(G,X,D){const vistos=new Set(),L=[];for(const {J} of X.por)for(const r of D.ints.get(J.nome+'\n'+X.monstro)||[])if(!vistos.has(r.user_id)){vistos.add(r.user_id);L.push(r)}return L}
+function cardCore(G,X,D,eu){
+  const al=alocDe(G,X,D),ints=intsDe(G,X,D),nm=nomeMonstro(X.monstro),meuInt=ints.some(r=>r.user_id===meuId()),pc=porChar(G,X);
+  const det=X.manual===X.qtd?'colocado à mão':X.manual?`${X.manual} à mão · último em ${dataCurta(X.ultimo)}`:`último em ${dataCurta(X.ultimo)}`;
+  const porComp=new Map();for(const r of al)porComp.set(r.armazem_id,(porComp.get(r.armazem_id)||0)+r.ef);
+  const compL=porComp.size?`<small class="comp-l" title="Em armazéns compartilhados">⛓ ${[...porComp].map(([id,n])=>`${n} em ${esc(D.comps.get(id).nome)}`).join(' · ')}</small>`:'';
   const intH=ints.length?`<span class="arm-int" title="Interesse: ${esc(ints.map(r=>r.nome||'?').join(', '))}"><em aria-hidden="true">✋</em>${ints.slice(0,3).map(r=>`<i>${avMini(r)}</i>`).join('')}<b>${esc(ints[0].nome||'?')}${ints.length>1?` +${ints.length-1}`:''}</b></span>`:'';
   let acao='';
-  if(eu){if(minhasComps().length)acao=`<button class="mov${arm.mover===C.monstro?' on':''}" data-m="${esc(C.monstro)}" title="Mover para um armazém compartilhado" aria-label="Mover ${esc(nm)} Soul Core para um armazém compartilhado" aria-expanded="${arm.mover===C.monstro}">⇄</button>`}
-  else if(podeMexer()&&conta.perfil) acao=`<button class="quero${meuInt?' on':''}" data-m="${esc(C.monstro)}" title="${meuInt?'Tirar o meu interesse':'Tenho interesse neste soul core'}" aria-label="${meuInt?'Tirar o meu interesse em':'Tenho interesse em'} ${esc(nm)} Soul Core" aria-pressed="${meuInt}">✋</button>`;
-  return `<div class="arm-core${ints.length?' com-int':''}" data-m="${esc(C.monstro)}" data-n="${esc(nm.toLowerCase())}">${intH}${orbHtml(C.monstro,D.ap.get(C.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${det}</small>${compL}</span>${C.qtd>1?`<span class="qtd">×${C.qtd}</span>`:''}${C.manual?`<button class="menos" data-m="${esc(C.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nm)} Soul Core colocado à mão">−</button>`:''}${acao}</div>`
-    +(eu&&arm.mover===C.monstro?movHtml(J,C,D):'');
+  if(eu){if(minhasComps().length)acao=`<button class="mov${arm.mover===X.monstro?' on':''}" data-m="${esc(X.monstro)}" title="Mover para um armazém compartilhado" aria-label="Mover ${esc(nm)} Soul Core para um armazém compartilhado" aria-expanded="${arm.mover===X.monstro}">⇄</button>`}
+  else if(podeMexer()&&conta.perfil) acao=`<button class="quero${meuInt?' on':''}" data-m="${esc(X.monstro)}" title="${meuInt?'Tirar o meu interesse':'Tenho interesse neste soul core'}" aria-label="${meuInt?'Tirar o meu interesse em':'Tenho interesse em'} ${esc(nm)} Soul Core" aria-pressed="${meuInt}">✋</button>`;
+  return `<div class="arm-core${ints.length?' com-int':''}" data-m="${esc(X.monstro)}" data-n="${esc(nm.toLowerCase())}">${intH}${orbHtml(X.monstro,D.ap.get(X.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${det}</small>${pc?`<small class="por">${pc}</small>`:''}${compL}</span>${X.qtd>1?`<span class="qtd">×${X.qtd}</span>`:''}${X.manual?`<button class="menos" data-m="${esc(X.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nm)} Soul Core colocado à mão">−</button>`:''}${acao}</div>`
+    +(eu&&arm.mover===X.monstro?movHtml(G,X,D):'');
 }
-function movHtml(J,C,D){
-  const al=D.aloc.get(J.nome+'\n'+C.monstro)||[],usado=al.reduce((s,r)=>s+r.ef,0),livre=C.qtd-usado,nm=nomeMonstro(C.monstro),mc=minhasComps();
-  const pref=mc.find(A=>A.id===arm.ultComp)||mc[0];
-  return `<div class="arm-mov" data-m="${esc(C.monstro)}" role="group" aria-label="Mover ${esc(nm)} Soul Core"><div class="mv-top"><b>Mover ${esc(nm)} Soul Core</b><small>${livre} de ${C.qtd} ${livre===1?'livre':'livres'}</small><button class="x" title="Fechar" aria-label="Fechar">×</button></div>`
+function movHtml(G,X,D){
+  const al=alocDe(G,X,D),usado=al.reduce((s,r)=>s+r.ef,0),livre=X.qtd-usado,nm=nomeMonstro(X.monstro),mc=minhasComps();
+  const pref=mc.find(A=>A.id===arm.ultComp)||mc[0],porComp=new Map();for(const r of al)porComp.set(r.armazem_id,(porComp.get(r.armazem_id)||0)+r.ef);
+  return `<div class="arm-mov" data-m="${esc(X.monstro)}" role="group" aria-label="Mover ${esc(nm)} Soul Core"><div class="mv-top"><b>Mover ${esc(nm)} Soul Core</b><small>${livre} de ${X.qtd} ${livre===1?'livre':'livres'}</small><button class="x" title="Fechar" aria-label="Fechar">×</button></div>`
     +(livre>0?`<form class="mv-form" autocomplete="off"><input type="number" min="1" max="${livre}" value="1" aria-label="quantidade"><span>para</span><select aria-label="armazém compartilhado">${mc.map(A=>`<option value="${A.id}"${A===pref?' selected':''}>${esc(A.nome)}</option>`).join('')}</select><button>Mover</button></form>`
       :'<p class="mv-cheio">Todos já estão em armazéns compartilhados. Cada soul core fica em um armazém só.</p>')
-    +(al.length?`<ul class="mv-al">${al.map(r=>`<li><span>${r.ef} em <b>${esc(D.comps.get(r.armazem_id).nome)}</b></span><button data-id="${r.armazem_id}">tirar 1</button></li>`).join('')}</ul>`:'')
+    +(porComp.size?`<ul class="mv-al">${[...porComp].map(([id,n])=>`<li><span>${n} em <b>${esc(D.comps.get(id).nome)}</b></span><button data-id="${id}">tirar 1</button></li>`).join('')}</ul>`:'')
     +'<p class="arm-erro mv-erro" role="alert"></p></div>';
 }
 function filtraCards(el){
@@ -2908,68 +2987,79 @@ function filtraCards(el){
 }
 const filtroHtml=ph=>`<div class="arm-filtro"><input id="armFiltro" type="search" maxlength="40" placeholder="${ph}" aria-label="${ph}" value="${esc(arm.filtro||'')}"></div>`;
 function armQuem(D,el){
-  const J=D.jogs.get(arm.quem)||{nome:arm.quem,cores:new Map(),total:0,ultimo:0};
-  if(D.removidos.has(arm.quem)){arm.vista='lista';return armLista(D,el)}
-  const eu=ehMeuJog(J.nome),cores=[...J.cores.values()].sort((p,q)=>q.ultimo-p.ultimo);
-  if(arm.mover&&!J.cores.has(arm.mover))arm.mover=null;
-  $('armSub').textContent=J.total?`${J.total} ${scs(J.total)} de ${J.nome}`:`Soul cores de ${J.nome}`;
-  el.innerHTML=`<div class="arm-quem">${avatarArm(J.nome,D.info.get(J.nome))}<span><b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${cores.length?`${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(J.ultimo)}`:'nenhum soul core ainda'}</small></span></div>`
+  const G=grupoDe(D,arm.quem);
+  if(G.k.startsWith('j:')&&D.removidos.has(G.nome)){arm.vista='lista';return armLista(D,el)}
+  const eu=grupoEhMeu(G),cores=[...G.cores.values()].sort((p,q)=>q.ultimo-p.ultimo),chars=charsDoGrupo(G);
+  if(arm.mover&&!G.cores.has(arm.mover))arm.mover=null;
+  $('armSub').textContent=G.total?`${G.total} ${scs(G.total)} de ${G.nome}`:`Soul cores de ${G.nome}`;
+  const tirar=G.jogs.length?G.jogs.map(J=>`<button class="tirar" data-n="${esc(J.nome)}">Tirar ${esc(J.nome)} do Armazém</button>`).join(''):`<button class="tirar" data-n="${esc(G.nome)}">Tirar ${esc(G.nome)} do Armazém</button>`;
+  el.innerHTML=`<div class="arm-quem">${avatarGrupo(G,D)}<span><b class="cor-nome" style="--c:${corDe(G.nome)}">${esc(G.nome)}</b>${linhaChars(G)}<small>${cores.length?`${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(G.ultimo)}`:'nenhum soul core ainda'}</small></span></div>`
     +(cores.length>1?filtroHtml('buscar neste armazém'):'')
-    +`<div class="arm-cores">${cores.map(C=>cardCore(J,C,D,eu)).join('')}</div><p class="hint" id="armFiltroVazio" hidden></p>`
+    +`<div class="arm-cores">${cores.map(X=>cardCore(G,X,D,eu)).join('')}</div><p class="hint" id="armFiltroVazio" hidden></p>`
     +(eu&&!minhasComps().length&&!D.semComp?`<p class="arm-rodape dica">Faça parte de um <a href="#" id="armIrComp">armazém compartilhado</a> para mover os seus soul cores para lá.</p>`:'')
     +(!eu&&podeMexer()&&conta.perfil&&cores.length?'<p class="arm-rodape">Gostou de algum? Toque em ✋ para marcar o seu interesse nele.</p>':'')
-    +`<form class="arm-add arm-add-mini" id="armAdd" autocomplete="off"><label for="armAddNome">Colocar à mão:</label><input id="armAddNome" list="armBichos" maxlength="40" placeholder="nome da criatura (ex.: Dragon Lord)" required><input id="armAddQtd" type="number" min="1" max="50" value="1" aria-label="quantidade" title="quantidade"><button>Adicionar</button><datalist id="armBichos">${sugestoesBichos().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>
+    +`<form class="arm-add arm-add-mini" id="armAdd" autocomplete="off"><label for="armAddNome">Colocar à mão:</label>${chars.length>1?`<select id="armAddChar" aria-label="personagem">${chars.map(c=>`<option>${esc(c)}</option>`).join('')}</select>`:''}<input id="armAddNome" list="armBichos" maxlength="40" placeholder="nome da criatura (ex.: Dragon Lord)" required><input id="armAddQtd" type="number" min="1" max="50" value="1" aria-label="quantidade" title="quantidade"><button>Adicionar</button><datalist id="armBichos">${sugestoesBichos().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>
       <p class="arm-erro" id="armAddErro" role="alert"></p>
-      <div class="arm-acoes"><button class="tirar" id="armTirar">Tirar ${esc(J.nome)} do Armazém</button></div>
+      <div class="arm-acoes">${tirar}</div>
       ${D.semSql||D.semManual?'<p class="arm-rodape">Para colocar soul cores à mão, tirar alguém e ver as imagens dos bichos, rode o SQL novo no Supabase.</p>':''}`;
   filtraCards(el);
   const f=$('armFiltro');if(f)f.oninput=()=>{arm.filtro=f.value;filtraCards(el)};
   const ic=$('armIrComp');if(ic)ic.onclick=ev=>{ev.preventDefault();vaiArm('comp')};
   $('armAdd').onsubmit=async ev=>{ev.preventDefault();if(!exigeConta('mexer no Armazém'))return;
     const nome=$('armAddNome').value.replace(/\s+soul\s+cores?\s*$/i,'').trim(),qtd=Math.max(1,Math.min(50,parseInt($('armAddQtd').value,10)||1));
+    const quem=$('armAddChar')?$('armAddChar').value:chars[0];
     if(!nome){$('armAddErro').textContent='Digite o nome da criatura.';return}
     $('armAdd').querySelector('button').disabled=true;
-    const {error}=await rpcArm('armazem_adicionar',{p_jogador:J.nome,p_monstro:nome,p_qtd:qtd});
+    const {error}=await rpcArm('armazem_adicionar',{p_jogador:quem,p_monstro:nome,p_qtd:qtd});
     $('armAdd').querySelector('button').disabled=false;
     if(error){$('armAddErro').textContent=/armazem_adicionar/.test(error.message)?'Colocar à mão precisa do SQL novo no Supabase.':error.message;return}
-    toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(nome)} Soul Core no Armazém de ${J.nome}`);carregaArmazem()};
+    toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(nome)} Soul Core no Armazém de ${quem}`);carregaArmazem()};
   el.querySelectorAll('.arm-core .menos').forEach(b=>b.onclick=async()=>{
     if(!exigeConta('mexer no Armazém'))return;
-    const {error}=await rpcArm('armazem_tirar_um',{p_jogador:J.nome,p_monstro:b.dataset.m});
+    const X=G.cores.get(b.dataset.m),alvo=X&&X.por.find(p=>p.C.manual>0);if(!alvo)return;
+    const {error}=await rpcArm('armazem_tirar_um',{p_jogador:alvo.J.nome,p_monstro:b.dataset.m});
     if(error){toast(error.message);return}carregaArmazem()});
   el.querySelectorAll('.arm-core .mov').forEach(b=>b.onclick=()=>{arm.mover=arm.mover===b.dataset.m?null:b.dataset.m;desenhaArmazem()});
   el.querySelectorAll('.arm-core .quero').forEach(b=>b.onclick=async()=>{
     if(!exigeConta('marcar interesse'))return;
+    const X=G.cores.get(b.dataset.m);if(!X)return;
     const quer=!b.classList.contains('on');b.disabled=true;
-    const {error}=await rpcArm('armazem_interesse',{p_jogador:J.nome,p_monstro:b.dataset.m,p_quer:quer});
+    /* marca no personagem que tem mais; desmarca em todos os personagens da pessoa */
+    const alvos=quer?[X.por[0].J.nome]:intsDe(G,X,D).filter(r=>r.user_id===meuId()).map(r=>r.jogador);
+    let erro=null;for(const j of alvos){const {error}=await rpcArm('armazem_interesse',{p_jogador:j,p_monstro:X.monstro,p_quer:quer});if(error){erro=error;break}}
     b.disabled=false;
-    if(error){toast(/armazem_interesse/.test(error.message)?'Marcar interesse precisa do SQL novo no Supabase.':error.message);return}
-    toast(quer?`Interesse marcado: ${nomeMonstro(b.dataset.m)} Soul Core de ${J.nome}`:'Interesse tirado');carregaArmazem()});
+    if(erro){toast(/armazem_interesse/.test(erro.message)?'Marcar interesse precisa do SQL novo no Supabase.':erro.message);return}
+    toast(quer?`Interesse marcado: ${nomeMonstro(X.monstro)} Soul Core de ${G.nome}`:'Interesse tirado');carregaArmazem()});
   const mv=el.querySelector('.arm-mov');
   if(mv){
-    const m=mv.dataset.m,erro=mv.querySelector('.mv-erro');
+    const X=G.cores.get(mv.dataset.m),erro=mv.querySelector('.mv-erro');
     mv.querySelector('.x').onclick=()=>{arm.mover=null;desenhaArmazem()};
     const fm=mv.querySelector('form');
     if(fm)fm.onsubmit=async ev=>{ev.preventDefault();if(!exigeConta('mover soul cores'))return;
-      const inp=fm.querySelector('input'),qtd=Math.max(1,Math.min(+inp.max,parseInt(inp.value,10)||1)),id=+fm.querySelector('select').value,A=D.comps.get(id);
+      const inp=fm.querySelector('input'),id=+fm.querySelector('select').value,A=D.comps.get(id);
+      let falta=Math.max(1,Math.min(+inp.max,parseInt(inp.value,10)||1));const total=falta;
       fm.querySelector('button').disabled=true;
-      const {error}=await rpcArm('comp_mover',{p_id:id,p_jogador:J.nome,p_monstro:m,p_qtd:qtd});
+      /* reparte entre os personagens da pessoa: cada unidade vai de um personagem que ainda tem livre */
+      for(const {J,C} of X.por){if(falta<=0)break;
+        const usado=(D.aloc.get(J.nome+'\n'+X.monstro)||[]).reduce((s,r)=>s+r.ef,0),pode=Math.min(falta,C.qtd-usado);if(pode<=0)continue;
+        const {error}=await rpcArm('comp_mover',{p_id:id,p_jogador:J.nome,p_monstro:X.monstro,p_qtd:pode});
+        if(error){fm.querySelector('button').disabled=false;erro.textContent=error.message;if(falta<total)carregaArmazem();return}
+        falta-=pode}
       fm.querySelector('button').disabled=false;
-      if(error){erro.textContent=error.message;return}
-      arm.ultComp=id;toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(m)} Soul Core movido para ${A?A.nome:'o armazém compartilhado'}`);carregaArmazem()};
+      arm.ultComp=id;toast(`${total>1?total+'× ':''}${nomeMonstro(X.monstro)} Soul Core movido para ${A?A.nome:'o armazém compartilhado'}`);carregaArmazem()};
     mv.querySelectorAll('.mv-al button').forEach(b=>b.onclick=async()=>{if(!exigeConta('mexer no Armazém'))return;
-      const r=(D.aloc.get(J.nome+'\n'+m)||[]).find(x=>x.armazem_id===+b.dataset.id);if(!r)return;
-      const {error}=await rpcArm('comp_tirar',{p_id:r.armazem_id,p_jogador:J.nome,p_monstro:m,p_qtd:r.qtd-r.ef+1});
+      const r=alocDe(G,X,D).find(x=>x.armazem_id===+b.dataset.id);if(!r)return;
+      const {error}=await rpcArm('comp_tirar',{p_id:r.armazem_id,p_jogador:r.jogador,p_monstro:X.monstro,p_qtd:r.qtd-r.ef+1});
       if(error){erro.textContent=error.message;return}carregaArmazem()});
   }
-  $('armTirar').onclick=async()=>{
+  el.querySelectorAll('.arm-acoes .tirar').forEach(b=>b.onclick=async()=>{
     if(!exigeConta('mexer no Armazém'))return;
-    if(Date.now()>arm.confirma){arm.confirma=Date.now()+4000;$('armTirar').textContent='Clique de novo para tirar de vez';$('armTirar').classList.add('confirma');return}
-    const {error}=await rpcArm('armazem_remover',{p_nome:J.nome});
+    const n=b.dataset.n;
+    if(arm.confirmaN!==n||Date.now()>arm.confirma){arm.confirma=Date.now()+4000;arm.confirmaN=n;b.textContent='Clique de novo para tirar de vez';b.classList.add('confirma');return}
+    const {error}=await rpcArm('armazem_remover',{p_nome:n});
     if(error){toast(/armazem_remover/.test(error.message)?'Tirar do Armazém precisa do SQL novo no Supabase.':error.message);return}
-    toast(`${J.nome} saiu do Armazém`);arm.vista='lista';carregaArmazem()};
+    toast(`${n} saiu do Armazém`);if(G.jogs.length<=1)arm.vista='lista';carregaArmazem()});
 }
-
 /* ---- armazens compartilhados ---- */
 function armComps(D,el){
   $('armSub').textContent='Gestão coletiva de soul cores';
@@ -2995,7 +3085,7 @@ function armCompUm(D,el){
   $('armSub').textContent=A.nome;
   const porM=new Map();
   for(const r of A.rows){let G=porM.get(r.monstro);if(!G){G={monstro:r.monstro,qtd:0,quem:new Map(),meu:0};porM.set(r.monstro,G)}
-    G.qtd+=r.ef;G.quem.set(r.jogador,(G.quem.get(r.jogador)||0)+r.ef);if(r.user_id===id)G.meu+=r.ef}
+    G.qtd+=r.ef;const lb=(pessoaDe(r.jogador)||{}).nome||r.jogador;G.quem.set(lb,(G.quem.get(lb)||0)+r.ef);if(r.user_id===id)G.meu+=r.ef}
   const cores=[...porM.values()].sort((a,b)=>b.qtd-a.qtd||a.monstro.localeCompare(b.monstro));
   const membros=[...A.membros].sort((a,b)=>(b.user_id===A.dono)-(a.user_id===A.dono)||String(a.nome).localeCompare(String(b.nome)));
   const acao=st==='admin'?'<button class="tirar" id="compApagar">Apagar armazém</button>':st==='membro'?'<button class="tirar" id="compSair">Sair do armazém</button>'
@@ -3026,7 +3116,7 @@ function armCompUm(D,el){
   el.querySelectorAll('.arm-core .menos').forEach(b=>b.onclick=()=>{
     const r=A.rows.find(x=>x.user_id===id&&x.monstro===b.dataset.m);if(!r)return;
     faz('comp_tirar',{p_id:A.id,p_jogador:r.jogador,p_monstro:r.monstro,p_qtd:r.qtd-r.ef+1})});
-  if(bt('compMeu'))bt('compMeu').onclick=()=>{const n=nomeConta().trim().toLowerCase(),J=[...D.jogs.keys()].find(k=>k.toLowerCase()===n);abreQuem(J||nomeConta(),'compUm')};
+  if(bt('compMeu'))bt('compMeu').onclick=()=>{if(meusChars().length){abreQuem('u:'+meuId(),'compUm');return}const n=nomeConta().trim().toLowerCase(),J=[...D.jogs.keys()].find(k=>k.toLowerCase()===n);abreQuem(chaveG(J||nomeConta()),'compUm')};
 }
 function abreArmazem(){Object.assign(arm,{vista:'lista',mover:null,confirma:0});$('armTela').hidden=false;if(arm.dados)desenhaArmazem();carregaArmazem();$('armFechar').focus()}
 function fechaArmazem(){$('armTela').hidden=true;$('btnArm').focus()}
@@ -3147,6 +3237,7 @@ async function contaMudou(session){
   conta={estado:data.status,perfil:data,user:session.user};aplicaConta();contaTelaEntrada();
   if(window.__voltouLogin){window.__voltouLogin=false;window.__entraNoMapa()}   /* voltou do Discord: entra direto */
   if(conta.estado==='aprovado'&&!data.personagem) setTimeout(abrePersonagem,900);
+  carregaPessoas();
 }
 function contaTelaEntrada(){
   const b=$('entDiscord'),sai=$('entSair');if(!b) return;
@@ -3185,7 +3276,7 @@ $('conta').onclick=e=>{
   const r=$('conta').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6+scrollY)+'px';
   const p=conta.perfil||{};
   m.innerHTML=`<div class="info">Discord: <b>${esc(p.discord_nome||'')}</b>${p.personagem?`<br>Personagem: <b>${esc(p.personagem)}</b>`:''}<br>${conta.estado==='aprovado'?(p.admin?'admin':'membro aprovado'):conta.estado}</div>`+
-    (conta.estado==='aprovado'?'<button data-a="pers">Escolher personagem</button>':'')+
+    (conta.estado==='aprovado'?'<button data-a="pers">Personagens e pontes</button>':'')+
     (p.admin?`<button data-a="membros">Membros${membrosPend?` <span class="bdg" style="background:#ff3b5c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px">${membrosPend}</span>`:''}</button>`:'')+
     '<button data-a="sair">Sair</button>';
   m.hidden=false;
@@ -3196,25 +3287,82 @@ $('conta').onclick=e=>{
    o mapa e os paineis param a propagacao do clique, entao um ouvinte comum nunca recebia esses cliques */
 document.addEventListener('pointerdown',e=>{const m=$('contaMenu');if(!m.hidden&&!m.contains(e.target)&&!$('conta').contains(e.target))m.hidden=true},true);
 addEventListener('blur',()=>{$('contaMenu').hidden=true});addEventListener('resize',()=>{$('contaMenu').hidden=true});
-/* escolher personagem */
-function abrePersonagem(){
+/* personagens e pontes da minha conta */
+async function abrePersonagem(){
   $('persTela').hidden=false;
-  const nomes=[...new Set([...jog.values()].filter(p=>p.info&&p.info.level).map(p=>p.nome))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-  const atual=conta.perfil&&conta.perfil.personagem;
-  $('persLista').innerHTML=nomes.length?nomes.map(n=>{const i=(jog.get(n)||{}).info||{};
-    return `<li><button data-n="${esc(n)}" class="${n===atual?'on':''}"><span class="on-av ${temOutfit(i)?'tem-img':''}">${temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:''}<i></i></span>${esc(n)}</button></li>`}).join('')
-    :'<p class="hint">Ninguém do grupo apareceu ainda. Digite o nome do seu personagem embaixo.</p>';
-  $('persLista').querySelectorAll('button').forEach(b=>b.onclick=()=>salvaPersonagem(b.dataset.n));
-  $('persNome').value=atual||'';
+  if(!$('persCorpo').innerHTML)$('persCorpo').innerHTML='<p class="hint">carregando…</p>';
+  let pontes=[],semSql=false;
+  if(sb){const [r]=await Promise.all([sb.rpc('minhas_pontes'),carregaPessoas()]);if(r.error)semSql=true;else pontes=r.data}
+  else if(window.__pontesTeste) pontes=window.__pontesTeste;
+  desenhaPers(pontes,semSql);
 }
+function desenhaPers(pontes,semSql){
+  const el=$('persCorpo'),meus=meusChars(),atual=conta.perfil&&conta.perfil.personagem,inf=n=>(jog.get(n)||{}).info||{};
+  const av=n=>{const i=inf(n);return `<span class="on-av ${temOutfit(i)?'tem-img':''}" style="--c:${corDe(n)}">${temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:''}<i></i></span>`};
+  el.innerHTML=(semSql?'<p class="hint">Personagens e pontes precisam do SQL novo no Supabase.</p>':'')
+    +`<section class="pers-sec"><h4 class="arm-h">Parear uma ponte</h4>
+      <p class="pers-txt">Abra a AchaBixoPonte (versão nova) no PC: ela mostra um código de 6 dígitos. Digite aqui e os personagens que essa ponte mandar passam a ser seus. Com vários clientes no mesmo PC, uma ponte só atende todos.</p>
+      <form class="pers-par" id="persPar" autocomplete="off"><input id="persCod" inputmode="numeric" maxlength="7" placeholder="000000" aria-label="código de 6 dígitos da ponte"><button>Parear</button></form>
+      <p class="arm-erro" id="persParErro" role="alert"></p></section>`
+    +`<section class="pers-sec"><h4 class="arm-h">Seus personagens</h4>`
+    +(meus.length?`<ul class="pers-lista">${meus.map(n=>`<li>${av(n)}<b>${esc(n)}</b>${n===atual?'<span class="tag membro">principal</span>':`<button class="sec" data-prin="${esc(n)}">Tornar principal</button>`}<button class="x" data-solta="${esc(n)}" title="Não é mais seu? Soltar ${esc(n)}" aria-label="Soltar ${esc(n)}">×</button></li>`).join('')}</ul>
+        <p class="pers-txt">O principal é o seu nome no chat, no Armazém e no Highscores. Personagem novo aparece aqui sozinho quando a sua ponte mandar ele.</p>`
+      :`<p class="pers-txt">Nenhum ainda. Pareie a sua ponte: os seus personagens aparecem aqui sozinhos, assim que ela mandar a posição deles.</p>
+        <form class="pers-outro" id="persForm" autocomplete="off"><input id="persNome" maxlength="30" placeholder="enquanto isso: o nome que aparece no chat" aria-label="nome que aparece no chat" value="${esc(atual||'')}"><button>Salvar</button></form>`)
+    +`</section><section class="pers-sec"><h4 class="arm-h">Suas pontes</h4>`
+    +(pontes.length?`<ul class="pers-lista">${pontes.map(p=>`<li><span class="pc">🖥️ ${esc(p.pc||'PC')}</span><small>visto ${haTempo(p.visto_em)}</small><button class="sec" data-desc="${p.id}">Desconectar</button></li>`).join('')}</ul>
+        <p class="pers-txt">Desconectar faz aquela ponte parar de mandar com a sua conta (ela pede um código novo).</p>`
+      :'<p class="pers-txt">Nenhuma ponte pareada.</p>')+'</section>';
+  const rpcP=(f,a)=>sb?sb.rpc(f,a):(window.__rpcTeste?window.__rpcTeste(f,a):Promise.resolve({error:{message:'funciona no site online'}}));
+  $('persPar').onsubmit=async e=>{e.preventDefault();if(!exigeConta('parear a ponte'))return;
+    const c=$('persCod').value.replace(/\D/g,'');if(c.length!==6){$('persParErro').textContent='O código tem 6 dígitos.';return}
+    $('persPar').querySelector('button').disabled=true;
+    const {data,error}=await rpcP('ponte_parear_confirmar',{p_codigo:c});
+    $('persPar').querySelector('button').disabled=false;
+    if(error){$('persParErro').textContent=/ponte_parear_confirmar/.test(error.message)?'O pareamento precisa do SQL novo no Supabase.':error.message;return}
+    toast(`Ponte${data&&data.pc?' do '+data.pc:''} pareada! Os personagens dela aparecem em alguns segundos.`);
+    $('persCod').value='';setTimeout(()=>{if(!$('persTela').hidden)abrePersonagem()},6000);setTimeout(()=>{if(!$('persTela').hidden)abrePersonagem()},20000)};
+  const pf=$('persForm');if(pf)pf.onsubmit=e=>{e.preventDefault();const n=$('persNome').value.trim();if(n)salvaPersonagem(n)};
+  el.querySelectorAll('[data-prin]').forEach(b=>b.onclick=()=>salvaPersonagem(b.dataset.prin));
+  el.querySelectorAll('[data-solta]').forEach(b=>b.onclick=async()=>{
+    if(!b.classList.contains('confirma')){b.classList.add('confirma');b.textContent='?';b.title='Clique de novo para soltar';setTimeout(()=>{if(b.isConnected){b.classList.remove('confirma');b.textContent='×'}},4000);return}
+    const {error}=await rpcP('soltar_personagem',{p_nome:b.dataset.solta});if(error){toast(error.message);return}
+    toast(`${b.dataset.solta} não é mais seu no AchaBixo`);atualizaPerfil();abrePersonagem()});
+  el.querySelectorAll('[data-desc]').forEach(b=>b.onclick=async()=>{
+    const {error}=await rpcP('desconectar_ponte',{p_id:+b.dataset.desc});if(error){toast(error.message);return}
+    toast('Ponte desconectada');abrePersonagem()});
+}
+async function atualizaPerfil(){if(!sb)return;const {data}=await sb.rpc('meu_perfil');if(data){conta.perfil=data;aplicaConta();contaTelaEntrada()}}
 async function salvaPersonagem(nome){
+  if(!sb){toast('funciona no site online');return}
   const {error}=await sb.rpc('definir_personagem',{p_nome:nome});if(error){toast(error.message);return}
-  const {data}=await sb.rpc('meu_perfil');if(data){conta.perfil=data;aplicaConta();contaTelaEntrada()}
-  $('persTela').hidden=true;toast(`Agora você é ${nomeConta()} no AchaBixo`);
+  await atualizaPerfil();carregaPessoas();
+  toast(`Agora você é ${nomeConta()} no AchaBixo`);abrePersonagem();
 }
-$('persForm').onsubmit=e=>{e.preventDefault();const n=$('persNome').value.trim();if(n)salvaPersonagem(n)};
 $('persFechar').onclick=()=>$('persTela').hidden=true;
 $('persTela').addEventListener('click',e=>{if(clicouFora(e,$('persTela')))$('persTela').hidden=true});
+/* admin: personagens de cada um, conflitos e "exigir ponte pareada" */
+async function membrosPersonagens(membros){
+  const box=$('membrosPers');if(!sb){box.innerHTML='';return}
+  const [pc,cf,aj]=await Promise.all([sb.from('personagens').select('nome,user_id,via,vinculado_em').order('nome').limit(3000),sb.rpc('listar_conflitos'),sb.from('ajustes').select('chave,valor')]);
+  if(pc.error||cf.error){box.innerHTML='<p class="hint">Personagens e pontes precisam do SQL novo no Supabase.</p>';return}
+  const aprov=membros.filter(m=>m.status==='aprovado'),nomeM=u=>{const m=membros.find(x=>x.user_id===u);return m?(m.personagem||m.discord_nome):'?'};
+  const exigir=(aj.data||[]).some(a=>a.chave==='exigir_pareamento'&&a.valor==='sim');
+  const sel=(u,id)=>`<select data-sel="${esc(id)}" aria-label="dono">${aprov.map(m=>`<option value="${m.user_id}"${m.user_id===u?' selected':''}>${esc(m.personagem||m.discord_nome||'?')}</option>`).join('')}</select>`;
+  box.innerHTML=`<h4 class="arm-h">Personagens</h4>
+    <label class="pers-chk"><input type="checkbox" id="exigirPar"${exigir?' checked':''}><span><b>Exigir ponte pareada</b><br><small class="pers-txt">Ligado: a chave do grupo só serve para parear; ponte sem pareamento não manda nada, e bloquear uma conta corta a ponte dela.</small></span></label>`
+    +(cf.data.length?`<p class="pers-txt">Conflitos: a ponte de alguém mandou um personagem que já tem dono.</p><ul class="pers-lista">${cf.data.map(c=>`<li class="pers-conf"><b>${esc(c.nome)}</b><small>dono: ${esc(nomeM(donoDe(c.nome)))} · veio da ponte de ${esc(c.quem||'?')}</small><button class="sec" data-dar="${esc(c.nome)}" data-u="${c.user_id}">Dar para ${esc(c.quem||'?')}</button><button class="sec" data-manter="${esc(c.nome)}" data-u="${donoDe(c.nome)||''}">Manter</button></li>`).join('')}</ul>`:'')
+    +(pc.data.length?`<ul class="pers-lista">${pc.data.map(c=>`<li><b>${esc(c.nome)}</b><small>${c.via==='admin'?'pelo admin':'pela ponte'}</small>${sel(c.user_id,c.nome)}<button class="x" data-tira="${esc(c.nome)}" title="Desvincular" aria-label="Desvincular ${esc(c.nome)}">×</button></li>`).join('')}</ul>`:'<p class="pers-txt">Nenhum personagem vinculado ainda (vincula sozinho quando alguém pareia a ponte).</p>')
+    +`<form class="pers-outro" id="admVinc" autocomplete="off"><input id="admVincNome" maxlength="30" placeholder="vincular à mão: nome do personagem" aria-label="nome do personagem">${sel(meuId(),'_novo')}<button>Vincular</button></form>`;
+  const faz=async(f,a,ok)=>{const {error}=await sb.rpc(f,a);if(error){toast(error.message);return}if(ok)toast(ok);await carregaPessoas();membrosPersonagens(membros)};
+  $('exigirPar').onchange=e=>faz('definir_ajuste',{p_chave:'exigir_pareamento',p_valor:e.target.checked?'sim':'nao'},e.target.checked?'Agora só ponte pareada manda dados':'A chave do grupo voltou a valer');
+  box.querySelectorAll('select[data-sel]').forEach(s=>{if(s.dataset.sel!=='_novo')s.onchange=()=>faz('admin_personagem',{p_nome:s.dataset.sel,p_user:s.value},`${s.dataset.sel} agora é de ${nomeM(s.value)}`)});
+  box.querySelectorAll('[data-dar],[data-manter]').forEach(b=>b.onclick=()=>faz('admin_personagem',{p_nome:b.dataset.dar||b.dataset.manter,p_user:b.dataset.u||null},'Resolvido'));
+  box.querySelectorAll('[data-tira]').forEach(b=>b.onclick=()=>{
+    if(!b.classList.contains('confirma')){b.classList.add('confirma');b.textContent='?';setTimeout(()=>{if(b.isConnected){b.classList.remove('confirma');b.textContent='×'}},4000);return}
+    faz('admin_personagem',{p_nome:b.dataset.tira,p_user:null},`${b.dataset.tira} desvinculado`)});
+  $('admVinc').onsubmit=e=>{e.preventDefault();const n=$('admVincNome').value.trim();if(!n)return;faz('admin_personagem',{p_nome:n,p_user:$('admVinc').querySelector('select').value},`${n} vinculado`)};
+}
 /* membros (so admin) */
 async function abreMembros(){
   $('membrosTela').hidden=false;$('membrosLista').innerHTML='<p class="hint">carregando…</p>';
@@ -3229,6 +3377,7 @@ async function abreMembros(){
   $('membrosLista').querySelectorAll('button[data-u]').forEach(b=>b.onclick=async()=>{
     const {error}=await sb.rpc('definir_membro',{p_user:b.dataset.u,p_status:b.dataset.s,p_admin:b.dataset.adm==null?null:b.dataset.adm==='1'});
     if(error){toast(error.message);return}abreMembros();contaPendentes()});
+  membrosPersonagens(data);
 }
 $('membrosFechar').onclick=()=>$('membrosTela').hidden=true;
 $('membrosTela').addEventListener('click',e=>{if(clicouFora(e,$('membrosTela')))$('membrosTela').hidden=true});
