@@ -35,22 +35,26 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
 .entrada input{flex:1;font-size:18px;padding:12px 14px;border-radius:10px;border:2px solid #fff6;background:#0004;color:#fff;text-align:center}
 .entrada input::placeholder{color:#fffa}
 .entrada button{min-height:50px;padding:0 22px;border-radius:10px;background:#fff;color:#10233a;font-weight:700;font-size:17px}
-.entrada input.senha{-webkit-text-security:disc;text-security:disc}
-.entrada input.senha:focus::placeholder{color:transparent}
+.entrada-botoes{display:grid;gap:10px;width:min(340px,100%)}
+.entrada button.discord{background:#5865F2;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px}
+.entrada button.discord img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.entrada button.visitante{background:transparent;color:#fff;border:2px solid #fff8;font-weight:600;font-size:16px}
+.entrada-nota{margin:2px 0 0;opacity:.75;font-size:13.5px;line-height:1.4;max-width:340px}
+.entrada-sair{background:none!important;border:0;color:#fffc!important;text-decoration:underline;font-size:14px!important;min-height:auto!important;padding:0!important;font-weight:500!important}
 .entrada-erro{min-height:1.4em;margin:0;color:#ffd0d0;font-weight:500;text-align:center}
 .entrada,header,main{will-change:auto}
 </style>
 <div id="entrada" class="entrada">
-  <form id="entrar" class="entrada-box" autocomplete="off">
+  <div id="entrar" class="entrada-box">
     <h1 class="entrada-logo">AchaBixo!</h1>
-    <div class="entrada-linha">
-      <div class="entrada-campo">
-        <input id="senha" type="text" class="senha" name="ab-chave" placeholder="senha" aria-label="senha" autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore autofocus>
-        <p id="senhaErro" class="entrada-erro" role="alert"></p>
-      </div>
-      <button>Entrar</button>
+    <div class="entrada-botoes">
+      <button id="entDiscord" class="discord" type="button">Entrar com Discord</button>
+      <button id="entVisitante" class="visitante" type="button">Entrar sem login (só ver)</button>
+      <button id="entSair" class="entrada-sair" type="button" hidden>sair desta conta</button>
     </div>
-  </form>
+    <p id="entNota" class="entrada-nota">Sem login você vê tudo ao vivo, mas não mexe: chat, hunts, Armazém, desenho e limpar sessão são só para contas aprovadas.</p>
+    <p id="senhaErro" class="entrada-erro" role="alert"></p>
+  </div>
 </div>
 <!-- filtros da transicao de entrada: ruido em faixas horizontais que "arrasta" os pixels -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -65,8 +69,11 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
   </filter>
 </defs></svg>
 <script>
-/* senha simples so para afastar curiosos (nao e seguranca de verdade). Pede sempre que abre a pagina.
-   O campo e de texto com os caracteres escondidos por CSS: assim o navegador nao oferece salvar a senha. */
+/* tela de entrada: "Entrar com Discord" (conta, precisa de aprovacao de um admin para mexer) ou
+   "Entrar sem login" (so ver). O login de verdade fica no script principal (Supabase Auth); aqui os botoes
+   so avisam o script principal pelo evento "ab-entrar". */
+window.__voltouLogin=/access_token=|[?&#]code=/.test(location.hash+location.search);
+window.__erroLogin=(()=>{const m=(location.hash+location.search).match(/error_description=([^&]+)/);try{return m?decodeURIComponent(m[1].replace(/\+/g,' ')):''}catch(e){return ''}})();
 (function(){
   const tela=document.getElementById('entrada');
   /* Entrada: a tela da senha acelera para a esquerda se desfazendo em faixas (os pixels "escorrem"),
@@ -98,9 +105,16 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
     requestAnimationFrame(quadro);
   }
   try{localStorage.removeItem('ff-entrou')}catch(e){}
-  document.getElementById('entrar').addEventListener('submit',e=>{
+  window.__entraNoMapa=()=>{if(!tela.hidden&&!tela.dataset.saindo){tela.dataset.saindo='1';entraNoMapa()}};
+  const vai=modo=>window.dispatchEvent(new CustomEvent('ab-entrar',{detail:modo}));
+  document.getElementById('entDiscord').onclick=()=>vai(document.getElementById('entDiscord').dataset.logado?'continuar':'discord');
+  document.getElementById('entVisitante').onclick=()=>vai('visitante');
+  document.getElementById('entSair').onclick=()=>vai('sair');
+  if(window.__erroLogin) document.getElementById('senhaErro').textContent='O login do Discord não deu certo: '+window.__erroLogin;
+  /* (a antiga tela de senha tinha uma tremida; fica guardada aqui sem uso) */
+  if(false) document.getElementById('entrar').addEventListener('submit',e=>{
     e.preventDefault();const box=e.currentTarget,inp=document.getElementById('senha');
-    if(inp.value.trim().toLowerCase()==='bixo'){inp.value='';inp.blur();entraNoMapa()}
+    if(false){}
     else{document.getElementById('senhaErro').textContent='Senha errada';
       /* tremida pela Web Animations API: funciona mesmo com "efeitos de animacao" desligados no Windows */
       box.animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(9px)'},{transform:'translateX(-6px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:350,easing:'ease-out'});
@@ -274,6 +288,38 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .achado.outro .achado-img,.achado.outro .achado-bola{opacity:.55}
 .bix-andar{display:none;top:66px}.av.bix.outro-andar .bix-andar{display:block}
 .leaflet-image-layer.varrido{image-rendering:pixelated}
+/* ---- conta (login com Discord) ---- */
+.conta-chip{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0 6px;vertical-align:top;min-height:24px;padding:2px 10px 2px 3px;border-radius:99px;
+  background:#0003;color:#fff;font-size:13px;font-weight:600;border:1px solid #fff5;max-width:220px}
+.conta-chip img{width:20px;height:20px;border-radius:50%;object-fit:cover;flex:none}
+.conta-chip .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conta-chip.visit{padding-left:10px;background:#5865F2;border-color:#5865F2}
+.conta-chip.pend{background:#8a6400}
+.conta-chip.bloq{background:#7a1f28}
+.conta-chip .bdg{background:#ff3b5c;color:#fff;border-radius:99px;font-size:11px;padding:0 6px;line-height:16px}
+.conta-menu{position:absolute;z-index:16000;min-width:210px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px #0008;padding:6px;display:grid}
+.conta-menu button{background:transparent;color:var(--ink);text-align:left;min-height:34px;font-size:14px;border-radius:7px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.conta-menu button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+.conta-menu .info{font-size:12.5px;color:var(--mute);padding:4px 10px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+/* visitante: ve tudo, mas os controles de mexer ficam apagados */
+body.visitante .so-membro{opacity:.45;cursor:not-allowed}
+body.visitante .arm-add,body.visitante .arm-acoes,body.visitante .arm-core .menos,body.visitante #armRem button{display:none!important}
+body.visitante #chatTxt{opacity:.7}
+.chat-quem{font-size:12.5px;color:var(--mute);margin:0 0 6px}
+#membrosLista,#persLista{list-style:none;margin:0;padding:12px 18px 16px;overflow-y:auto;display:grid;gap:6px}
+#membrosLista li{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+#membrosLista li img{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:var(--line)}
+#membrosLista .nm{flex:1;line-height:1.3}
+#membrosLista .nm small{display:block;color:var(--mute);font-size:12.5px}
+#membrosLista .st{font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px;color:#fff}
+#membrosLista .st.pendente{background:#b07d00}#membrosLista .st.aprovado{background:#0d7a3e}#membrosLista .st.bloqueado{background:#a8202a}
+#membrosLista .ac{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+#membrosLista .ac button{min-height:30px;font-size:12.5px;padding:0 9px}
+#membrosLista .ac button.ok{background:#0d7a3e;color:#fff}#membrosLista .ac button.no{background:#a8202a;color:#fff}
+#persLista{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#persLista button{display:flex;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);min-height:52px;text-align:left;padding:4px 10px 4px 4px}
+#persLista button.on{border-color:#0d7a3e;box-shadow:0 0 0 2px #0d7a3e66}
+.pers-outro{display:flex;gap:8px;padding:0 18px 16px}
 /* detectado no raio-X (outro andar): sonar em ciano */
 .radar{width:1.25em;height:1.25em;display:block;color:#3fe0ff}
 .radar .varre{transform-box:view-box;transform-origin:12px 12px;animation:radarGira 1.6s linear infinite}
@@ -463,13 +509,27 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
     <p class="rank-rodape">Entra aqui quem morre com um endemoniado na tela (até 1 minuto antes), com o AchaBixoLogger e a ponte ligados. O culpado é quem deu o último dano. Clique numa morte para ver o lugar no mapa.</p>
   </div>
 </div>
+<div id="membrosTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="membrosTitulo">
+  <div class="rank-box">
+    <div class="rank-top"><div><h2 id="membrosTitulo">Membros</h2><p>Quem entrou com o Discord. Aprovados podem mexer no chat, hunts, Armazém e limpar a sessão.</p></div><button class="fechar" id="membrosFechar" aria-label="Fechar">×</button></div>
+    <ul id="membrosLista"></ul>
+  </div>
+</div>
+<div id="persTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="persTitulo">
+  <div class="rank-box">
+    <div class="rank-top"><div><h2 id="persTitulo">Seu personagem</h2><p>É o nome que aparece no chat e nas hunts que você marcar. Dá para trocar depois no menu da sua conta.</p></div><button class="fechar" id="persFechar" aria-label="Fechar">×</button></div>
+    <ul id="persLista"></ul>
+    <form class="pers-outro" id="persForm" autocomplete="off"><input id="persNome" maxlength="30" placeholder="ou digite o nome do personagem" aria-label="nome do personagem"><button>Salvar</button></form>
+  </div>
+</div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.7.5</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.8.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
-    <p id="live" class="live">modo local</p>
+    <p id="live" class="live">modo local</p><button id="conta" class="conta-chip" type="button" hidden aria-haspopup="menu"></button>
+    <div id="contaMenu" class="conta-menu" role="menu" hidden></div>
   </div>
   <div class="h-acoes">
     <div class="h-col h-txt">
@@ -478,14 +538,14 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
       <button id="btnMortes" class="limpar rip-btn" title="R.I.P.: histórico de mortes do grupo" aria-label="Histórico de mortes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7.5 7.5 0 0 0-7.5 7.5c0 2.5 1.2 4.4 2.9 5.5V19a1.5 1.5 0 0 0 1.5 1.5h6.2a1.5 1.5 0 0 0 1.5-1.5v-3c1.7-1.1 2.9-3 2.9-5.5A7.5 7.5 0 0 0 12 3z"/><circle class="ch" cx="9" cy="11.2" r="1.9"/><circle class="ch" cx="15" cy="11.2" r="1.9"/><path class="ch" d="M12 13.6l1.1 2h-2.2z"/><path d="M10.2 20.5v-2.2M13.8 20.5v-2.2"/></svg><span>R.I.P.</span></button>
     </div>
     <div class="h-col h-ico">
-      <button id="btnDesenho" class="icone" title="Modo desenho: rabisque no mapa para mostrar um caminho (some em 15 s)" aria-label="Modo desenho" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
-      <button id="btnMarcador" class="icone" title="Desenhar e editar hunts no mapa" aria-label="Desenhar e editar hunts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6.3-7-11.8a7 7 0 0 1 14 0c0 5.5-7 11.8-7 11.8z"/><circle cx="12" cy="9.7" r="2.6"/></svg></button>
+      <button id="btnDesenho" class="icone so-membro" title="Modo desenho: rabisque no mapa para mostrar um caminho (some em 15 s)" aria-label="Modo desenho" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
+      <button id="btnMarcador" class="icone so-membro" title="Desenhar e editar hunts no mapa" aria-label="Desenhar e editar hunts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6.3-7-11.8a7 7 0 0 1 14 0c0 5.5-7 11.8-7 11.8z"/><circle cx="12" cy="9.7" r="2.6"/></svg></button>
       <button id="btnOlho" class="icone" title="Mostrar/esconder as hunts no mapa" aria-label="Mostrar ou esconder as hunts" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="olho-aberto"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="olho-fechado"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
     </div>
   </div></div>
   <div class="h-meio">
     <div class="h-contas"><div class="h-conta"><b id="sBest">—</b><span>bichos</span></div><div class="h-conta"><b id="sN">0</b><span>leituras</span></div></div>
-    <button id="limpar" class="limpar" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
+    <button id="limpar" class="limpar so-membro" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
   </div>
   <section id="recentes" class="recentes" aria-label="Endemoniados nas últimas 24 horas">
     <button id="recEsq" class="rec-seta" aria-label="Mais recentes" title="Mais recentes">‹</button>
@@ -643,6 +703,7 @@ details summary{cursor:pointer;font-weight:700}
     <section class="chat-sec">
       <h2>Chat com todos</h2>
       <input id="nick" maxlength="30" placeholder="seu nick (aparece nas mensagens)" aria-label="seu nick" list="nicks" autocomplete="off">
+      <p id="chatQuem" class="chat-quem" hidden></p>
       <datalist id="nicks"></datalist>
       <div id="chat" aria-live="polite"></div>
       <form id="chatForm" class="chat-envio" autocomplete="off">
@@ -708,7 +769,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.7.5';
+const VERSAO='v1.8.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -756,6 +817,7 @@ async function startLive(){
      desacelera os relogios da pagina, o aviso atrasava e o Supabase derrubava a conexao */
   try{sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{realtime:{worker:!!window.Worker}})}
   catch(e){sb=window.supabase.createClient(SUPA_URL,SUPA_KEY)}
+  iniciaConta();
   const data=await leExivas();
   if(!data){setLive('erro ao ler o banco','err');return}
   avisaAberto();await acertaRelogioSrv();
@@ -1045,7 +1107,7 @@ function setDesenho(v){
   if(v){if(editando)setEditando(false);if(mira)poeMira(null);desPainel();map.dragging.disable();map.boxZoom.disable();map.doubleClickZoom.disable()}
   else{if(meuTraco){meuTraco.fimT=Date.now();enviaTraco(true);meuTraco=null}desPan=null;map.dragging.enable();map.boxZoom.enable();map.doubleClickZoom.enable()}
 }
-$('btnDesenho').onclick=()=>setDesenho(!desenhoOn);
+$('btnDesenho').onclick=()=>{if(!desenhoOn&&!exigeConta('desenhar no mapa'))return;setDesenho(!desenhoOn)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&desenhoOn&&!e.target.closest('input,textarea'))setDesenho(false)});
 desTamanho();
 
@@ -1379,6 +1441,7 @@ $('list').onclick=e=>{const del=e.target.closest('[data-del]');if(del){hideRead(
 let confirmaAte=0,confirmaT=null;
 function limparTela(){hidden.clear();save('ff-hidden',[]);rebuild();sel=-1;selB=-1;update()}
 $('limpar').onclick=async()=>{
+  if(!exigeConta('limpar a sessão')) return;
   const bt=$('limpar');
   if(Date.now()>confirmaAte){confirmaAte=Date.now()+4000;bt.textContent='Confirmar limpeza?';bt.classList.add('confirma');
     clearTimeout(confirmaT);confirmaT=setTimeout(()=>{bt.textContent='Limpar sessão';bt.classList.remove('confirma')},4000);return}
@@ -1628,7 +1691,8 @@ $('nick').value=load('ff-nick','');
 $('nick').addEventListener('input',()=>{save('ff-nick',$('nick').value.trim());$('nick').classList.remove('falta')});
 $('chatForm').addEventListener('submit',async e=>{
   e.preventDefault();
-  const nome=$('nick').value.trim(),txt=$('chatTxt').value.trim();
+  if(!exigeConta('conversar no chat')) return;
+  const nome=ONLINE?(nomeConta()||$('nick').value.trim()):$('nick').value.trim(),txt=$('chatTxt').value.trim();
   if(!txt) return;
   if(!nome){$('chatErro').textContent='Escreva seu nick antes de mandar.';$('nick').focus();return}
   if(!ONLINE||!sb){$('chatErro').textContent='O chat funciona no site online.';return}
@@ -1804,7 +1868,7 @@ $('huntApagar').onclick=async()=>{
   if(ONLINE&&sb){const {error}=await sb.rpc('apagar_hunt',{p_id:q.id});if(error){$('huntErro').textContent=error.message;return}}
   tiraHunt(q.id);fechaForm();
 };
-$('btnMarcador').onclick=()=>setEditando(!editando);
+$('btnMarcador').onclick=()=>{if(!editando&&!exigeConta('marcar hunts'))return;setEditando(!editando)};
 $('btnOlho').onclick=()=>setHuntsOn(!huntsOn);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('huntForm').hidden){if(desenho)cancelaDesenho();else setEditando(false)}});
 setHuntsOn(huntsOn);window.__huntsOk=true;
@@ -2088,7 +2152,7 @@ $('recTrilho').addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(
 window.addEventListener('resize',()=>recPos(Math.min(rec.pos,recMax())));window.__recOk=true;renderRecentes();
 /* ---- avisos (banner que desce do topo), um de cada vez, com pelo menos 3 s entre eles ---- */
 const filaAvisos=[];let avisoAte=0,avisoRodando=false;
-function avisar(icone,titulo,sub,cor,ev,op){const a={icone,titulo,sub,cor,ev,op:op||{}};filaAvisos.push(a);if(!avisoRodando)proximoAviso();return a}
+function avisar(icone,titulo,sub,cor,ev,op){const a={icone,titulo,sub,cor,ev,op:op||{},chegou:Date.now()};filaAvisos.push(a);if(!avisoRodando)proximoAviso();return a}
 function proximoAviso(){
   const a=filaAvisos.shift();if(!a){avisoRodando=false;return}avisoRodando=true;
   const espera=Math.max(0,avisoAte-Date.now());
@@ -2100,6 +2164,9 @@ function proximoAviso(){
     if(a.op.rip) el.classList.add('aviso-rip');
     if(a.op.raiox) el.classList.add('aviso-raiox');
     a.el=el;
+    /* diagnostico: aviso que apareceu muito depois de chegar (fila cheia ou aba escondida) mostra o atraso */
+    const atraso=Math.round((Date.now()-a.chegou)/1000);
+    if(atraso>=10){a.sub+=` · (apareceu ${atraso} s depois de chegar${document.hidden?', aba escondida':''})`;console.log(`AchaBixo: aviso atrasado ${atraso} s (fila: ${filaAvisos.length}, aba ${document.hidden?'escondida':'visivel'})`)}
     el.innerHTML=`<span class="ic">${a.icone}${core&&core.url?`<img class="ic-core" src="${esc(core.url)}" alt="${esc(core.nome)}" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="tx">${a.titulo}<small>${a.sub}</small></span>`;
     el.onclick=()=>{if(a.ev)irParaEvento(a.ev);el.classList.remove('on');setTimeout(()=>el.remove(),400)};
     $('avisos').appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
@@ -2423,7 +2490,7 @@ function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
 $('ripTela').addEventListener('click',e=>{if(e.target===$('ripTela'))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
-if(!ONLINE) window.__teste={exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
+if(!ONLINE) window.__teste={aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
    em duas notas (re subindo para la) e um zumbido grave crescendo por baixo, com eco de salao.
    Uns 2,5 s, mais curto que o aviso. */
@@ -2592,7 +2659,7 @@ function desenhaArmazem(){
       <div class="arm-cores">${cores.map(C=>`<div class="arm-core">${orbHtml(C.monstro,D.ap.get(C.monstro))}<span class="t"><b>${esc(nomeMonstro(C.monstro))} Soul Core</b><small>${C.manual===C.qtd?'colocado à mão':C.manual?`${C.manual} à mão · último em ${dataCurta(C.ultimo)}`:`último em ${dataCurta(C.ultimo)}`}</small></span>${C.qtd>1?`<span class="qtd">×${C.qtd}</span>`:''}${C.manual?`<button class="menos" data-m="${esc(C.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nomeMonstro(C.monstro))} Soul Core colocado à mão">−</button>`:''}</div>`).join('')}</div>
       <div class="arm-acoes"><button class="tirar" id="armTirar">Tirar ${esc(J.nome)} do Armazém</button></div>
       ${D.semSql||D.semManual?'<p class="arm-rodape">Para colocar soul cores à mão, tirar alguém e ver as imagens dos bichos, rode o SQL novo no Supabase.</p>':''}`;
-    $('armAdd').onsubmit=async ev=>{ev.preventDefault();
+    $('armAdd').onsubmit=async ev=>{ev.preventDefault();if(!exigeConta('mexer no Armazém'))return;
       const nome=$('armAddNome').value.replace(/\s+soul\s+cores?\s*$/i,'').trim(),qtd=Math.max(1,Math.min(50,parseInt($('armAddQtd').value,10)||1));
       if(!nome){$('armAddErro').textContent='Digite o nome da criatura.';return}
       $('armAdd').querySelector('button').disabled=true;
@@ -2601,9 +2668,11 @@ function desenhaArmazem(){
       if(error){$('armAddErro').textContent=/armazem_adicionar/.test(error.message)?'Colocar à mão precisa do SQL novo no Supabase.':error.message;return}
       toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(nome)} Soul Core no Armazém de ${J.nome}`);carregaArmazem()};
     el.querySelectorAll('.menos').forEach(b=>b.onclick=async()=>{
+      if(!exigeConta('mexer no Armazém'))return;
       const {error}=await sb.rpc('armazem_tirar_um',{p_jogador:J.nome,p_monstro:b.dataset.m});
       if(error){toast(error.message);return}carregaArmazem()});
     $('armTirar').onclick=async()=>{
+      if(!exigeConta('mexer no Armazém'))return;
       if(Date.now()>arm.confirma){arm.confirma=Date.now()+4000;$('armTirar').textContent='Clique de novo para tirar de vez';$('armTirar').classList.add('confirma');return}
       const {error}=await sb.rpc('armazem_remover',{p_nome:J.nome});
       if(error){toast(/armazem_remover/.test(error.message)?'Tirar do Armazém precisa do SQL novo no Supabase.':error.message);return}
@@ -2623,7 +2692,7 @@ function desenhaArmazem(){
     arm.vista='quem';arm.quem=n;arm.confirma=0;desenhaArmazem();el.scrollTop=0;setTimeout(()=>$('armAddNome')&&$('armAddNome').focus(),0)};
   const vr=$('armVerRem');if(vr)vr.onclick=ev=>{ev.preventDefault();
     $('armRem').innerHTML=[...D.removidos.keys()].map(n=>`<div class="arm-rem"><span>${esc(n)}</span><button data-nome="${esc(n)}">Devolver ao Armazém</button></div>`).join('');
-    $('armRem').querySelectorAll('button').forEach(b=>b.onclick=async()=>{const {error}=await sb.rpc('armazem_restaurar',{p_nome:b.dataset.nome});if(error){toast(error.message);return}toast(`${b.dataset.nome} voltou ao Armazém`);carregaArmazem()})};
+    $('armRem').querySelectorAll('button').forEach(b=>b.onclick=async()=>{if(!exigeConta('mexer no Armazém'))return;const {error}=await sb.rpc('armazem_restaurar',{p_nome:b.dataset.nome});if(error){toast(error.message);return}toast(`${b.dataset.nome} voltou ao Armazém`);carregaArmazem()})};
 }
 function abreArmazem(){arm.vista='lista';$('armTela').hidden=false;carregaArmazem();$('armFechar').focus()}
 function fechaArmazem(){$('armTela').hidden=true;$('btnArm').focus()}
@@ -2639,6 +2708,120 @@ im.onerror=()=>update();
 im.src='walk.png?v='+VERSAO;
 {const f=parseInt(load('ff-floor',7),10);setFloor(Number.isFinite(f)?f:7)}
 all.forEach(r=>r.p=parse(r.m));rebuild();
+/* ===== CONTA: login com Discord (Supabase Auth) =====
+   visitante = ve tudo, nao mexe. Quem entra com o Discord fica "pendente" ate um admin aprovar.
+   As travas de verdade ficam no banco (as funcoes recusam quem nao e membro aprovado); aqui e so a tela. */
+let conta={estado:ONLINE?'visitante':'local',perfil:null,user:null},contaPoll=0,membrosPend=0;
+const podeMexer=()=>conta.estado==='local'||conta.estado==='aprovado';
+const nomeConta=()=>conta.perfil?(conta.perfil.personagem||conta.perfil.discord_nome):'';
+function exigeConta(acao){
+  if(podeMexer()) return true;
+  toast(conta.estado==='pendente'?`Sua conta ainda não foi aprovada para ${acao}.`:conta.estado==='bloqueado'?'Sua conta está bloqueada.':`Entre com o Discord para ${acao}.`);
+  return false;
+}
+function iniciaConta(){
+  sb.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>contaMudou(session),0)});   /* fora do callback: evita travar o cliente */
+  window.addEventListener('ab-entrar',async e=>{
+    const modo=e.detail;
+    if(modo==='discord'){
+      const {error}=await sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}});
+      if(error) $('senhaErro').textContent='Não consegui abrir o login do Discord: '+error.message;
+    }else if(modo==='sair'){await sb.auth.signOut();contaTelaEntrada()}
+    else window.__entraNoMapa();
+  });
+}
+async function contaMudou(session){
+  if(!session){conta={estado:'visitante',perfil:null,user:null};aplicaConta();contaTelaEntrada();return}
+  const {data,error}=await sb.rpc('meu_perfil');
+  if(error||!data){conta={estado:'visitante',perfil:null,user:session.user};aplicaConta();contaTelaEntrada();
+    if(error) $('senhaErro').textContent=/meu_perfil/.test(error.message)?'O login precisa do SQL novo no Supabase.':error.message;return}
+  conta={estado:data.status,perfil:data,user:session.user};aplicaConta();contaTelaEntrada();
+  if(window.__voltouLogin){window.__voltouLogin=false;window.__entraNoMapa()}   /* voltou do Discord: entra direto */
+  if(conta.estado==='aprovado'&&!data.personagem) setTimeout(abrePersonagem,900);
+}
+function contaTelaEntrada(){
+  const b=$('entDiscord'),sai=$('entSair');if(!b) return;
+  if(conta.perfil){const f=conta.perfil.discord_avatar;b.dataset.logado='1';
+    b.innerHTML=`${f?`<img src="${esc(f)}" alt="" referrerpolicy="no-referrer">`:''}<span>Continuar como ${esc(nomeConta())}</span>`;sai.hidden=false}
+  else{delete b.dataset.logado;b.textContent='Entrar com Discord';sai.hidden=true}
+}
+function aplicaConta(){
+  document.body.classList.toggle('visitante',!podeMexer());
+  const c=$('conta');c.hidden=!ONLINE;c.className='conta-chip';
+  const f=conta.perfil&&conta.perfil.discord_avatar,img=f?`<img src="${esc(f)}" alt="" referrerpolicy="no-referrer">`:'';
+  if(conta.estado==='visitante'){c.classList.add('visit');c.innerHTML='<span class="nm">Visitante · entrar com Discord</span>';c.title='Sem login você só vê'}
+  else if(conta.estado==='pendente'){c.classList.add('pend');c.innerHTML=`${img}<span class="nm">⏳ aguardando aprovação</span>`;c.title='Um admin precisa aprovar sua conta para você mexer no site'}
+  else if(conta.estado==='bloqueado'){c.classList.add('bloq');c.innerHTML=`${img}<span class="nm">conta bloqueada</span>`;c.title=''}
+  else if(conta.perfil){c.innerHTML=`${img}<span class="nm">${esc(nomeConta())}</span>${conta.perfil.admin&&membrosPend?`<span class="bdg">${membrosPend}</span>`:''}`;c.title='Sua conta'}
+  /* chat: o nome vem da conta */
+  if(ONLINE){$('nick').hidden=true;const q=$('chatQuem');q.hidden=false;
+    q.textContent=podeMexer()?`falando como ${nomeConta()}`:conta.estado==='pendente'?'o chat libera quando sua conta for aprovada':'entre com o Discord para conversar';
+    $('chatTxt').placeholder=podeMexer()?'mensagem':'só para contas aprovadas'}
+  ['btnMarcador','btnDesenho','limpar'].forEach(id=>{const b=$(id);if(b)b.title=podeMexer()?b.dataset.tituloOk||b.title:'Entre com o Discord (conta aprovada) para usar'});
+  if(!podeMexer()){if(typeof editando!=='undefined'&&editando)setEditando(false);if(desenhoOn)setDesenho(false)}
+  /* pendente: confere de tempos em tempos se ja foi aprovado; admin: conta quem esta esperando */
+  clearInterval(contaPoll);
+  if(conta.estado==='pendente') contaPoll=setInterval(async()=>{const {data}=await sb.rpc('meu_perfil');if(data&&data.status!=='pendente'){conta.perfil=data;conta.estado=data.status;aplicaConta();
+    if(data.status==='aprovado'){toast('Sua conta foi aprovada! 🎉');if(!data.personagem)abrePersonagem()}}},20000);
+  else if(conta.perfil&&conta.perfil.admin){contaPendentes();contaPoll=setInterval(contaPendentes,60000)}
+}
+['btnMarcador','btnDesenho','limpar'].forEach(id=>{const b=$(id);if(b)b.dataset.tituloOk=b.title||''});
+async function contaPendentes(){if(!sb)return;const {data,error}=await sb.rpc('listar_membros');if(error)return;const n=data.filter(m=>m.status==='pendente').length;
+  if(n!==membrosPend){if(n>membrosPend&&membrosPend>=0)toast(`${n} ${n>1?'pessoas esperando':'pessoa esperando'} aprovação (menu da sua conta → Membros)`);membrosPend=n;aplicaConta()}}
+/* menu da conta */
+$('conta').onclick=e=>{
+  e.stopPropagation();
+  if(conta.estado==='visitante'){window.dispatchEvent(new CustomEvent('ab-entrar',{detail:'discord'}));return}
+  const m=$('contaMenu');if(!m.hidden){m.hidden=true;return}
+  const r=$('conta').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6+scrollY)+'px';
+  const p=conta.perfil||{};
+  m.innerHTML=`<div class="info">Discord: <b>${esc(p.discord_nome||'')}</b>${p.personagem?`<br>Personagem: <b>${esc(p.personagem)}</b>`:''}<br>${conta.estado==='aprovado'?(p.admin?'admin':'membro aprovado'):conta.estado}</div>`+
+    (conta.estado==='aprovado'?'<button data-a="pers">Escolher personagem</button>':'')+
+    (p.admin?`<button data-a="membros">Membros${membrosPend?` <span class="bdg" style="background:#ff3b5c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px">${membrosPend}</span>`:''}</button>`:'')+
+    '<button data-a="sair">Sair</button>';
+  m.hidden=false;
+  m.querySelectorAll('button').forEach(b=>b.onclick=async()=>{m.hidden=true;const a=b.dataset.a;
+    if(a==='pers')abrePersonagem();else if(a==='membros')abreMembros();else if(a==='sair'){await sb.auth.signOut();toast('Você saiu. Agora está como visitante.')}});
+};
+document.addEventListener('click',e=>{const m=$('contaMenu');if(!m.hidden&&!m.contains(e.target))m.hidden=true});
+/* escolher personagem */
+function abrePersonagem(){
+  $('persTela').hidden=false;
+  const nomes=[...new Set([...jog.values()].filter(p=>p.info&&p.info.level).map(p=>p.nome))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const atual=conta.perfil&&conta.perfil.personagem;
+  $('persLista').innerHTML=nomes.length?nomes.map(n=>{const i=(jog.get(n)||{}).info||{};
+    return `<li><button data-n="${esc(n)}" class="${n===atual?'on':''}"><span class="on-av ${temOutfit(i)?'tem-img':''}">${temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:''}<i></i></span>${esc(n)}</button></li>`}).join('')
+    :'<p class="hint">Ninguém do grupo apareceu ainda. Digite o nome do seu personagem embaixo.</p>';
+  $('persLista').querySelectorAll('button').forEach(b=>b.onclick=()=>salvaPersonagem(b.dataset.n));
+  $('persNome').value=atual||'';
+}
+async function salvaPersonagem(nome){
+  const {error}=await sb.rpc('definir_personagem',{p_nome:nome});if(error){toast(error.message);return}
+  const {data}=await sb.rpc('meu_perfil');if(data){conta.perfil=data;aplicaConta();contaTelaEntrada()}
+  $('persTela').hidden=true;toast(`Agora você é ${nomeConta()} no AchaBixo`);
+}
+$('persForm').onsubmit=e=>{e.preventDefault();const n=$('persNome').value.trim();if(n)salvaPersonagem(n)};
+$('persFechar').onclick=()=>$('persTela').hidden=true;
+$('persTela').addEventListener('click',e=>{if(e.target===$('persTela'))$('persTela').hidden=true});
+/* membros (so admin) */
+async function abreMembros(){
+  $('membrosTela').hidden=false;$('membrosLista').innerHTML='<p class="hint">carregando…</p>';
+  const {data,error}=await sb.rpc('listar_membros');
+  if(error){$('membrosLista').innerHTML=`<p class="hint">${esc(error.message)}</p>`;return}
+  const eu=conta.user&&conta.user.id;
+  $('membrosLista').innerHTML=data.map(m=>`<li><img src="${esc(m.discord_avatar||'')}" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'"><span class="nm"><b>${esc(m.discord_nome||'sem nome')}</b>${m.admin?' · admin':''}<small>${m.personagem?esc(m.personagem):'sem personagem'} · desde ${new Date(m.criado_em).toLocaleDateString('pt-BR')}</small></span>`+
+    `<span class="st ${m.status}">${m.status}</span><span class="ac">${m.user_id===eu?'<small>você</small>':
+      (m.status!=='aprovado'?`<button class="ok" data-u="${m.user_id}" data-s="aprovado">Aprovar</button>`:'')+
+      (m.status!=='bloqueado'?`<button class="no" data-u="${m.user_id}" data-s="bloqueado">Bloquear</button>`:'')+
+      (m.status==='aprovado'?`<button data-u="${m.user_id}" data-s="aprovado" data-adm="${m.admin?'0':'1'}">${m.admin?'Tirar admin':'Tornar admin'}</button>`:'')}</span></li>`).join('')||'<p class="hint">Ninguém ainda.</p>';
+  $('membrosLista').querySelectorAll('button[data-u]').forEach(b=>b.onclick=async()=>{
+    const {error}=await sb.rpc('definir_membro',{p_user:b.dataset.u,p_status:b.dataset.s,p_admin:b.dataset.adm==null?null:b.dataset.adm==='1'});
+    if(error){toast(error.message);return}abreMembros();contaPendentes()});
+}
+$('membrosFechar').onclick=()=>$('membrosTela').hidden=true;
+$('membrosTela').addEventListener('click',e=>{if(e.target===$('membrosTela'))$('membrosTela').hidden=true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('membrosTela').hidden=true;$('persTela').hidden=true;$('contaMenu').hidden=true}});
+if(!ONLINE){aplicaConta();window.addEventListener('ab-entrar',()=>window.__entraNoMapa());$('entDiscord').hidden=true;$('entVisitante').textContent='Entrar';$('entNota').hidden=true}
 if(ONLINE) startLive();
 /* leituras velhas saem da conta sozinhas */
 setInterval(()=>{const n=reads.length;rebuild();if(reads.length!==n)update();else renderList()},30000);
