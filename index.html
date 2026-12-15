@@ -346,6 +346,22 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .tag{flex:none;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid var(--line);color:var(--mute)}
 .tag.admin{color:#ffd24a;border-color:#ffd24a88}.tag.membro{color:#8be0a4;border-color:#8be0a488}.tag.pendente{color:#ffb36b;border-color:#ffb36b88}
 .comp-ic{width:56px;height:56px;border-radius:14px}.comp-ic svg{width:28px;height:28px}
+.comp-ic,.arm-compc .cx{overflow:hidden;position:relative}
+.comp-ic img,.arm-compc .cx img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.comp-ic img~.cx-padrao,.arm-compc .cx img~.cx-padrao{display:none}
+.comp-ic-w{position:relative;flex:none}
+.comp-ic.troca{padding:0;min-height:0;border:0;cursor:pointer;color:#e3d4ff}
+.comp-ic.troca .cam{position:absolute;right:3px;bottom:3px;width:20px;height:20px;border-radius:50%;background:#000a;display:grid;place-items:center;opacity:.85;transition:opacity .15s}
+.comp-ic.troca .cam svg{width:12px;height:12px;fill:none;stroke:#fff;stroke-width:2}
+.comp-ic.troca:hover{box-shadow:0 0 0 2px #b993ff,0 0 16px #8d62ff88}.comp-ic.troca:hover .cam{opacity:1}
+.comp-ic.troca.subindo{opacity:.5;pointer-events:none}
+.comp-ic-x{position:absolute;top:-6px;right:-6px;width:20px;min-height:20px;height:20px;padding:0;border-radius:50%;background:var(--panel);color:var(--mute);border:1px solid var(--line);font-size:13px;line-height:1;opacity:0;transition:opacity .15s}
+.comp-ic-w:hover .comp-ic-x,.comp-ic-x:focus-visible{opacity:1}.comp-ic-x:hover{color:#ff8a8a;border-color:#ff8a8a}
+.arm-criar-ic{position:relative;flex:none;width:38px;min-height:38px;height:38px;padding:0;border-radius:10px;overflow:hidden;display:grid;place-items:center;color:#e3d4ff;background:radial-gradient(circle at 30% 25%,#8d62ff,#2d1a66);border:0}
+.arm-criar-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.arm-criar-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.arm-criar-ic i{position:absolute;right:1px;bottom:0;font-style:normal;font-weight:800;font-size:13px;line-height:1;color:#fff;text-shadow:0 0 3px #000}
+.arm-criar-ic:hover{box-shadow:0 0 0 2px #b993ff}
 .comp-quem{flex-wrap:wrap}
 .comp-quem>span:nth-child(2){flex:1;min-width:0}
 .comp-acao button{min-height:34px;font-size:13.5px}
@@ -678,7 +694,7 @@ body.visitante #chatTxt{opacity:.7}
 <div id="pgPop" class="pg-pop" hidden role="dialog" aria-label="Perseguir bicho"></div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.11.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.12.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -923,7 +939,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.11.1';
+const VERSAO='v1.12.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2818,6 +2834,34 @@ const haTempo=t=>{const s=(Date.now()-Date.parse(t))/1000;return s<90?'agora':s<
 const rpcArm=(f,a)=>sb?sb.rpc(f,a):(window.__rpcTeste?window.__rpcTeste(f,a):Promise.resolve({error:{message:'O Armazém funciona no site online.'}}));
 const scs=n=>n===1?'soul core':'soul cores';
 const CAIXAS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 10.5L7 8.2l4.5 2.3v5.2L7 18l-4.5-2.3z"/><path d="M12.5 10.5L17 8.2l4.5 2.3v5.2L17 18l-4.5-2.3z"/><path d="M2.5 10.5L7 12.8l4.5-2.3M12.5 10.5l4.5 2.3 4.5-2.3M7 12.8V18M17 12.8V18"/><path d="M8.5 5.5Q12 2.8 15.5 5.5"/></svg>';
+/* icone do armazem compartilhado (v1.12): fica no Storage do Supabase, pasta publica "icones" */
+function urlIcone(A){if(!A||!A.icone)return '';if(!SUPA_URL)return (window.__icones||{})[A.icone]||'';return `${SUPA_URL}/storage/v1/object/public/icones/${A.icone.split('/').map(encodeURIComponent).join('/')}`}
+const iconeComp=A=>{const u=urlIcone(A);return (u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`:'')+CAIXAS.replace('<svg','<svg class="cx-padrao"')};
+/* corta em quadrado pelo centro e deixa com 128x128 (sprite pequeno amplia sem borrar) */
+async function preparaIcone(file){
+  if(!file||!/^image\//.test(file.type))throw new Error('Escolha uma imagem.');
+  if(file.size>15e6)throw new Error('Imagem grande demais (máximo 15 MB).');
+  let bmp;try{bmp=await createImageBitmap(file)}catch(e){throw new Error('Não consegui abrir essa imagem.')}
+  const lado=Math.min(bmp.width,bmp.height),sx=(bmp.width-lado)/2,sy=(bmp.height-lado)/2,T=128;
+  const c=document.createElement('canvas');c.width=c.height=T;const x=c.getContext('2d');
+  x.imageSmoothingEnabled=lado>T;x.imageSmoothingQuality='high';
+  x.drawImage(bmp,sx,sy,lado,lado,0,0,T,T);if(bmp.close)bmp.close();
+  let blob=await new Promise(r=>c.toBlob(r,'image/webp',.88));
+  if(!blob||blob.type!=='image/webp')blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  if(!blob)throw new Error('Não consegui preparar a imagem.');
+  return blob;
+}
+async function subirIcone(id,file){
+  const blob=await preparaIcone(file),ext=blob.type==='image/webp'?'webp':'png';
+  const path=`comp/${id}/${Date.now().toString(36)}${Math.random().toString(36).slice(2,6)}.${ext}`;
+  const up=sb?await sb.storage.from('icones').upload(path,blob,{contentType:blob.type,cacheControl:'31536000',upsert:false})
+    :window.__uploadTeste?await window.__uploadTeste(path,blob):{error:{message:'O ícone funciona no site online.'}};
+  if(up.error){const m=String(up.error.message||'');throw new Error(/bucket/i.test(m)?'O ícone precisa do SQL novo no Supabase.':/row-level|policy|unauthorized|403/i.test(m)?'Só quem criou o armazém troca o ícone.':m)}
+  const {error}=await rpcArm('comp_icone',{p_id:id,p_caminho:path});
+  if(error){if(sb)sb.storage.from('icones').remove([path]).catch(()=>{});throw new Error(/comp_icone/.test(error.message)?'O ícone precisa do SQL novo no Supabase.':error.message)}
+  return path;
+}
+const apagaIcone=path=>{if(path&&sb)sb.storage.from('icones').remove([path]).catch(()=>{})};
 async function carregaArmazem(){
   if(!ONLINE||!sb){if(window.__armTeste)montaArmazem(window.__armTeste());else if(!arm.dados)$('armCorpo').innerHTML='<p class="hint">O Armazém funciona no site online.</p>';return}
   if(!arm.dados) $('armCorpo').innerHTML='<p class="hint">abrindo o Armazém…</p>';
@@ -2827,7 +2871,7 @@ async function carregaArmazem(){
     sb.from('aparencias').select('monstro,aparencia'),
     sb.from('jogadores').select('nome,info'),
     sb.from('armazem_manuais').select('jogador,monstro,qtd,criado_em').limit(5000),
-    sb.from('armazens_comp').select('id,nome,dono,criado_em'),
+    sb.from('armazens_comp').select('*'),
     sb.from('armazem_comp_membros').select('armazem_id,user_id,nome,foto,status,pedido_em'),
     sb.from('armazem_comp_cores').select('armazem_id,jogador,monstro,user_id,qtd,atualizado_em').limit(5000),
     sb.from('armazem_interesses').select('user_id,jogador,monstro,nome,foto,criado_em').limit(5000)]);
@@ -3068,9 +3112,9 @@ function armComps(D,el){
   const ordem={admin:0,membro:1,pendente:2,'':3},L=[...D.comps.values()].sort((a,b)=>ordem[statusComp(a)]-ordem[statusComp(b)]||b.total-a.total||a.nome.localeCompare(b.nome));
   el.innerHTML=(D.semComp?'<p class="hint">Para usar o armazém compartilhado, rode o SQL novo no Supabase.</p>':'')
     +(L.length?`<div class="arm-comps">${L.map(A=>{const st=statusComp(A),dono=A.membros.find(m=>m.user_id===A.dono)||{};
-      return `<button class="arm-compc" data-id="${A.id}"><span class="cx">${CAIXAS}</span><span class="t"><b>${esc(A.nome)}</b><small>admin: ${esc(dono.nome||'?')}</small><small>${A.membros.length} ${A.membros.length>1?'membros':'membro'} · ${A.total} ${scs(A.total)}</small>${st?`<span class="tag ${st}">${{admin:'Admin',membro:'Membro',pendente:'Pedido enviado'}[st]}</span>`:''}</span>${st==='admin'&&A.pend.length?`<b class="bdg" title="${A.pend.length} ${A.pend.length>1?'pedidos':'pedido'} para entrar">${A.pend.length}</b>`:''}</button>`}).join('')}</div>`
+      return `<button class="arm-compc" data-id="${A.id}"><span class="cx">${iconeComp(A)}</span><span class="t"><b>${esc(A.nome)}</b><small>admin: ${esc(dono.nome||'?')}</small><small>${A.membros.length} ${A.membros.length>1?'membros':'membro'} · ${A.total} ${scs(A.total)}</small>${st?`<span class="tag ${st}">${{admin:'Admin',membro:'Membro',pendente:'Pedido enviado'}[st]}</span>`:''}</span>${st==='admin'&&A.pend.length?`<b class="bdg" title="${A.pend.length} ${A.pend.length>1?'pedidos':'pedido'} para entrar">${A.pend.length}</b>`:''}</button>`}).join('')}</div>`
       :D.semComp?'':'<p class="hint" style="margin-bottom:14px">Ainda não existe nenhum armazém compartilhado. Crie o primeiro!</p>')
-    +(D.semComp?'':`<form class="arm-add arm-criar" id="armCriar" autocomplete="off"><input id="armCriarNome" maxlength="30" placeholder="nome do novo armazém compartilhado" aria-label="nome do novo armazém compartilhado" required><button>Criar armazém</button></form><p class="arm-erro" id="armCriarErro" role="alert"></p>`)
+    +(D.semComp?'':`<form class="arm-add arm-criar" id="armCriar" autocomplete="off"><button type="button" class="arm-criar-ic" id="armCriarIc" title="Ícone do armazém (opcional): escolher imagem" aria-label="Escolher ícone do armazém (opcional)">${arm.novoIcone?`<img src="${arm.novoIcone.url}" alt="">`:CAIXAS}<i aria-hidden="true">+</i></button><input type="file" id="armCriarArq" accept="image/*" hidden><input id="armCriarNome" maxlength="30" placeholder="nome do novo armazém compartilhado" aria-label="nome do novo armazém compartilhado" required><button>Criar armazém</button></form><p class="arm-erro" id="armCriarErro" role="alert"></p>`)
     +`<p class="arm-rodape">Quem cria vira admin e aceita quem pedir para entrar. Cada membro move os seus soul cores pelo próprio armazém (botão ⇄): eles continuam no armazém individual, e cada soul core só pode estar em um armazém compartilhado.${podeMexer()&&conta.perfil&&!conta.perfil.personagem?' Para mover os seus, escolha o seu personagem no menu da conta.':''}</p>`;
   el.querySelectorAll('.arm-compc').forEach(b=>b.onclick=()=>vaiArm('compUm',{comp:+b.dataset.id,filtro:''}));
   const fc=$('armCriar');if(fc)fc.onsubmit=async ev=>{ev.preventDefault();if(!exigeConta('criar um armazém compartilhado'))return;
@@ -3079,7 +3123,14 @@ function armComps(D,el){
     const {data,error}=await rpcArm('comp_criar',{p_nome:nome});
     fc.querySelector('button').disabled=false;
     if(error){$('armCriarErro').textContent=/comp_criar/.test(error.message)?'O armazém compartilhado precisa do SQL novo no Supabase.':error.message;return}
-    toast(`Armazém “${nome}” criado. Você é o admin.`);Object.assign(arm,{vista:'compUm',comp:+data,filtro:''});carregaArmazem()};
+    const ic=arm.novoIcone;arm.novoIcone=null;
+    if(ic){try{await subirIcone(+data,ic.file);toast(`Armazém “${nome}” criado, com ícone. Você é o admin.`)}catch(e){toast(`Armazém criado, mas o ícone não subiu: ${e.message}`)}URL.revokeObjectURL(ic.url)}
+    else toast(`Armazém “${nome}” criado. Você é o admin.`);
+    Object.assign(arm,{vista:'compUm',comp:+data,filtro:''});carregaArmazem()};
+  if($('armCriarIc')){const arq=$('armCriarArq');$('armCriarIc').onclick=()=>arq.click();
+    arq.onchange=()=>{const f=arq.files[0];arq.value='';if(!f)return;if(!/^image\//.test(f.type)){toast('Escolha uma imagem.');return}
+      if(arm.novoIcone)URL.revokeObjectURL(arm.novoIcone.url);arm.novoIcone={file:f,url:URL.createObjectURL(f)};
+      $('armCriarIc').innerHTML=`<img src="${arm.novoIcone.url}" alt=""><i aria-hidden="true">+</i>`;$('armCriarIc').title='Trocar o ícone escolhido'}}
 }
 function armCompUm(D,el){
   const A=D.comps.get(arm.comp);if(!A){arm.vista='comp';return armComps(D,el)}
@@ -3092,7 +3143,9 @@ function armCompUm(D,el){
   const membros=[...A.membros].sort((a,b)=>(b.user_id===A.dono)-(a.user_id===A.dono)||String(a.nome).localeCompare(String(b.nome)));
   const acao=st==='admin'?'<button class="tirar" id="compApagar">Apagar armazém</button>':st==='membro'?'<button class="tirar" id="compSair">Sair do armazém</button>'
     :st==='pendente'?'<button class="sec" id="compCancelar">Cancelar pedido</button>':'<button class="pedir" id="compPedir">Pedir para entrar</button>';
-  el.innerHTML=`<div class="arm-quem comp-quem"><span class="comp-ic">${CAIXAS}</span><span><b>${esc(A.nome)}</b><small>admin: ${esc(dono.nome||'?')} · ${A.membros.length} ${A.membros.length>1?'membros':'membro'} · ${A.total} ${scs(A.total)}</small></span><span class="comp-acao">${acao}</span></div>`
+  const icone=st==='admin'?`<span class="comp-ic-w"><button class="comp-ic troca" id="compIcone" title="Trocar o ícone do armazém" aria-label="Trocar o ícone do armazém">${iconeComp(A)}<i class="cam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i></button>${A.icone?'<button class="comp-ic-x" id="compIconeTira" title="Tirar o ícone" aria-label="Tirar o ícone">×</button>':''}<input type="file" id="compIconeArq" accept="image/*" hidden></span>`
+    :`<span class="comp-ic">${iconeComp(A)}</span>`;
+  el.innerHTML=`<div class="arm-quem comp-quem">${icone}<span><b>${esc(A.nome)}</b><small>admin: ${esc(dono.nome||'?')} · ${A.membros.length} ${A.membros.length>1?'membros':'membro'} · ${A.total} ${scs(A.total)}</small></span><span class="comp-acao">${acao}</span></div>`
     +(st==='pendente'?'<p class="arm-aviso">Pedido enviado. Quando o admin aceitar, você poderá mover os seus soul cores para cá.</p>':'')
     +(st==='admin'&&A.pend.length?`<div class="arm-pend"><h4 class="arm-h">Pedidos para entrar (${A.pend.length})</h4>${A.pend.map(m=>`<div class="arm-pend-l">${avConta(m.nome,m.foto)}<span>${esc(m.nome||'?')}</span><button class="ok" data-u="${esc(m.user_id)}">Aceitar</button><button class="nao" data-u="${esc(m.user_id)}">Recusar</button></div>`).join('')}</div>`:'')
     +`<h4 class="arm-h">Membros</h4><div class="arm-membros">${membros.map(m=>`<span class="arm-mb">${avConta(m.nome,m.foto)}<span>${esc(m.nome||'?')}</span>${m.user_id===A.dono?'<i class="coroa" title="admin">★</i>':''}${st==='admin'&&m.user_id!==A.dono?`<button class="tira-mb" data-u="${esc(m.user_id)}" data-n="${esc(m.nome||'?')}" title="Tirar do armazém" aria-label="Tirar ${esc(m.nome||'?')} do armazém">×</button>`:''}</span>`).join('')}</div>`
@@ -3118,6 +3171,11 @@ function armCompUm(D,el){
   el.querySelectorAll('.arm-core .menos').forEach(b=>b.onclick=()=>{
     const r=A.rows.find(x=>x.user_id===id&&x.monstro===b.dataset.m);if(!r)return;
     faz('comp_tirar',{p_id:A.id,p_jogador:r.jogador,p_monstro:r.monstro,p_qtd:r.qtd-r.ef+1})});
+  if(bt('compIcone')){const arq=$('compIconeArq'),b=bt('compIcone');b.onclick=()=>arq.click();
+    arq.onchange=async()=>{const f=arq.files[0];arq.value='';if(!f)return;b.classList.add('subindo');
+      try{const antigo=A.icone;await subirIcone(A.id,f);apagaIcone(antigo);toast('Ícone trocado');carregaArmazem()}catch(e){toast(e.message)}finally{b.classList.remove('subindo')}}}
+  if(bt('compIconeTira'))bt('compIconeTira').onclick=async()=>{const antigo=A.icone;const {error}=await rpcArm('comp_icone',{p_id:A.id,p_caminho:null});
+    if(error){toast(error.message);return}apagaIcone(antigo);toast('Ícone tirado');carregaArmazem()};
   if(bt('compMeu'))bt('compMeu').onclick=()=>{if(meusChars().length){abreQuem('u:'+meuId(),'compUm');return}const n=nomeConta().trim().toLowerCase(),J=[...D.jogs.keys()].find(k=>k.toLowerCase()===n);abreQuem(chaveG(J||nomeConta()),'compUm')};
 }
 function abreArmazem(){Object.assign(arm,{vista:'lista',mover:null,confirma:0});$('armTela').hidden=false;if(arm.dados)desenhaArmazem();carregaArmazem();$('armFechar').focus()}
