@@ -205,7 +205,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .rank-abas{display:flex;gap:6px;padding:12px 18px 0}
 .rank-abas button{background:transparent;color:var(--ink);border:1px solid var(--line);min-height:34px;font-size:14px}
 .rank-abas button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#rankLista{list-style:none;margin:0;padding:12px 18px 16px;overflow-y:auto;display:grid;gap:6px}
+#rankLista{list-style:none;margin:0;padding:12px 18px 16px;overflow-y:auto;display:grid;gap:6px;flex:1;min-height:0;align-content:start}
 #rankLista li{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 14px 6px 8px}
 #rankLista li.top1{border-color:#e8b923;box-shadow:inset 4px 0 0 #e8b923}
 #rankLista .pos{flex:none;width:34px;text-align:center;font-size:20px;font-weight:800;color:var(--mute)}
@@ -228,7 +228,11 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .arm-box{width:min(720px,100%)}
 .arm-top{background:radial-gradient(120% 140% at 0% 0%,#6b3fd6,#22134a 55%,#0f1d3a);align-items:center}
 .arm-top .voltar{background:#fff2;color:#fff;min-height:34px;width:34px;padding:0;font-size:22px;flex:none}
-.arm-corpo{overflow-y:auto;padding:16px 18px}
+.arm-corpo{overflow-y:auto;padding:16px 18px;flex:1;min-height:0}
+/* Highscores, R.I.P. e Armazem: tamanho fixo, so o meio rola (a janela nao fica mudando de tamanho) */
+.rank-box.fixa{height:min(720px,100%)}
+.rank-box.fixa>.rank-top,.rank-box.fixa>.rank-abas,.rank-box.fixa>.rank-rodape{flex:none}
+.rank-sc{color:#b993ff;font-weight:700}
 .arm-jogs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .arm-jog{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 8px;min-height:0;font-weight:400;text-align:center}
 .arm-jog:hover{border-color:#9a6bff;box-shadow:0 0 0 1px #9a6bff55,0 4px 16px #9a6bff33}
@@ -562,7 +566,7 @@ body.visitante #chatTxt{opacity:.7}
 .rip-btn svg .ch{fill:currentColor;stroke:none}
 .rip-btn span,.rank-btn{letter-spacing:.01em}
 .rip-top{background:linear-gradient(135deg,#6b1b26,#1d0c10)}
-#ripLista{list-style:none;margin:0;padding:12px 18px 16px;overflow-y:auto;display:grid;gap:6px}
+#ripLista{list-style:none;margin:0;padding:12px 18px 16px;overflow-y:auto;display:grid;gap:6px;flex:1;min-height:0;align-content:start}
 #ripLista li{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 14px 6px 8px;cursor:pointer}
 #ripLista li:hover{border-color:#e0393e88}
 #ripLista .rip-cruz{flex:none;width:28px;text-align:center;font-size:22px;color:light-dark(#b3263a,#ff8a8a)}
@@ -609,7 +613,7 @@ body.visitante #chatTxt{opacity:.7}
 #huntErro{color:light-dark(#b00020,#ff8a8a);font-size:13px;min-height:0;margin:0}
 </style>
 <div id="rankTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="rankTitulo">
-  <div class="rank-box">
+  <div class="rank-box fixa">
     <div class="rank-top"><div><h2 id="rankTitulo">🏆 Highscores</h2><p>Quem mais matou endemoniados</p></div><button class="fechar" id="rankFechar" aria-label="Fechar">×</button></div>
     <div class="rank-abas" role="tablist">
       <button data-p="dia" role="tab">Hoje</button><button data-p="semana" role="tab">Semana</button><button data-p="mes" role="tab">Mês</button><button data-p="sempre" role="tab">Sempre</button>
@@ -619,13 +623,13 @@ body.visitante #chatTxt{opacity:.7}
   </div>
 </div>
 <div id="armTela" class="rank arm" hidden role="dialog" aria-modal="true" aria-labelledby="armTitulo">
-  <div class="rank-box arm-box">
+  <div class="rank-box arm-box fixa">
     <div class="rank-top arm-top"><button class="voltar" id="armVoltar" hidden aria-label="Voltar para a lista">‹</button><div><h2 id="armTitulo">O Armazém</h2><p id="armSub">Os soul cores que o grupo já dropou</p></div><button class="arm-comp-btn" id="armCompBtn" hidden title="Armazéns compartilhados: gestão coletiva de soul cores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 10.5L7 8.2l4.5 2.3v5.2L7 18l-4.5-2.3z"/><path d="M12.5 10.5L17 8.2l4.5 2.3v5.2L17 18l-4.5-2.3z"/><path d="M2.5 10.5L7 12.8l4.5-2.3M12.5 10.5l4.5 2.3 4.5-2.3M7 12.8V18M17 12.8V18"/><path d="M8.5 5.5Q12 2.8 15.5 5.5"/></svg><span>Armazém compartilhado</span><b class="bdg" hidden></b></button><button class="fechar" id="armFechar" aria-label="Fechar">×</button></div>
     <div id="armCorpo" class="arm-corpo"></div>
   </div>
 </div>
 <div id="ripTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="ripTitulo">
-  <div class="rank-box">
+  <div class="rank-box fixa">
     <div class="rank-top rip-top"><div><h2 id="ripTitulo"><svg class="cruz" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 2h3.2v5.2h5.2v3.2h-5.2V22h-3.2V10.4H5.2V7.2h5.2z"/></svg> R.I.P.</h2><p>Histórico de mortes do grupo enfrentando endemoniados</p></div><button class="fechar" id="ripFechar" aria-label="Fechar">×</button></div>
     <div id="ripFiltro" class="rank-abas" role="tablist"></div>
     <ul id="ripLista"></ul>
@@ -648,7 +652,7 @@ body.visitante #chatTxt{opacity:.7}
 <div id="pgPop" class="pg-pop" hidden role="dialog" aria-label="Perseguir bicho"></div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.10.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.10.1</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -893,7 +897,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.10.0';
+const VERSAO='v1.10.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1850,6 +1854,9 @@ $('direitaBtn').onclick=e=>{e.stopPropagation();direita($('main').classList.cont
 L.DomEvent.disableClickPropagation($('direitaBtn'));
 direita(load('ff-direita',true));
 let toastT=null;
+/* fechar janela clicando fora: so se o clique tambem COMECOU fora (selecionar texto e soltar fora nao fecha) */
+let downEm=null;document.addEventListener('pointerdown',e=>{downEm=e.target},true);
+const clicouFora=(e,t)=>e.target===t&&downEm===t;
 function toast(txt){const t=$('toast');t.textContent=txt;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3000)}
 renderChat();
 /* pilula do topo: conexao do site + quantas pontes estao abertas agora */
@@ -2623,7 +2630,7 @@ function desenhaHistorico(){
 function abreHistorico(){$('ripTela').hidden=false;carregaHistorico();$('ripFechar').focus()}
 function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
-$('ripTela').addEventListener('click',e=>{if(e.target===$('ripTela'))fechaHistorico()});
+$('ripTela').addEventListener('click',e=>{if(clicouFora(e,$('ripTela')))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
 if(!ONLINE) window.__teste={armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
@@ -2696,12 +2703,12 @@ async function carregaRanking(){
   const med=['🥇','🥈','🥉'];
   el.innerHTML=data.map((r,k)=>{const i=r.info||{},img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
-    return `<li class="${k===0?'top1':''}" style="--c:${corDe(r.jogador)}"><span class="pos">${med[k]||k+1}</span><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="nome"><b class="cor-nome">${esc(r.jogador)}</b><small>${[voc,lvl].filter(Boolean).join(' · ')||'&nbsp;'}</small></span><span class="frags"><b>${r.abates}</b><small>${r.abates==1?'bicho':'bichos'}${r.com_loot?` · ${r.com_loot} com loot`:''}</small></span></li>`}).join('');
+    return `<li class="${k===0?'top1':''}" style="--c:${corDe(r.jogador)}"><span class="pos">${med[k]||k+1}</span><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="nome"><b class="cor-nome">${esc(r.jogador)}</b><small>${[voc,lvl].filter(Boolean).join(' · ')||'&nbsp;'}</small></span><span class="frags"><b>${r.abates}</b><small>${r.abates==1?'bicho':'bichos'}${r.soul_cores!=null?(+r.soul_cores?` · <span class="rank-sc">${r.soul_cores} ${+r.soul_cores==1?'soul core':'soul cores'}</span>`:''):r.com_loot?` · ${r.com_loot} com loot`:''}</small></span></li>`}).join('');
 }
 function abreRanking(){$('rankTela').hidden=false;carregaRanking();$('rankFechar').focus()}
 function fechaRanking(){$('rankTela').hidden=true;$('btnRank').focus()}
 $('btnRank').onclick=abreRanking;$('rankFechar').onclick=fechaRanking;
-$('rankTela').addEventListener('click',e=>{if(e.target===$('rankTela'))fechaRanking()});
+$('rankTela').addEventListener('click',e=>{if(clicouFora(e,$('rankTela')))fechaRanking()});
 document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.onclick=()=>{rankPeriodo=b.dataset.p;save('ff-rank',rankPeriodo);carregaRanking()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidden)fechaRanking()});
 /* ---- O Armazem: soul cores que o grupo dropou (tirados do loot de quem fragou o endemoniado) ---- */
@@ -3026,7 +3033,7 @@ function fechaArmazem(){$('armTela').hidden=true;$('btnArm').focus()}
 $('btnArm').onclick=abreArmazem;$('armFechar').onclick=fechaArmazem;
 $('armVoltar').onclick=voltaArm;
 $('armCompBtn').onclick=()=>vaiArm('comp');
-$('armTela').addEventListener('click',e=>{if(e.target===$('armTela'))fechaArmazem()});
+$('armTela').addEventListener('click',e=>{if(clicouFora(e,$('armTela')))fechaArmazem()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('armTela').hidden){if(arm.vista!=='lista')voltaArm();else fechaArmazem()}});
 
 /* walkable mask */
@@ -3207,7 +3214,7 @@ async function salvaPersonagem(nome){
 }
 $('persForm').onsubmit=e=>{e.preventDefault();const n=$('persNome').value.trim();if(n)salvaPersonagem(n)};
 $('persFechar').onclick=()=>$('persTela').hidden=true;
-$('persTela').addEventListener('click',e=>{if(e.target===$('persTela'))$('persTela').hidden=true});
+$('persTela').addEventListener('click',e=>{if(clicouFora(e,$('persTela')))$('persTela').hidden=true});
 /* membros (so admin) */
 async function abreMembros(){
   $('membrosTela').hidden=false;$('membrosLista').innerHTML='<p class="hint">carregando…</p>';
@@ -3224,7 +3231,7 @@ async function abreMembros(){
     if(error){toast(error.message);return}abreMembros();contaPendentes()});
 }
 $('membrosFechar').onclick=()=>$('membrosTela').hidden=true;
-$('membrosTela').addEventListener('click',e=>{if(e.target===$('membrosTela'))$('membrosTela').hidden=true});
+$('membrosTela').addEventListener('click',e=>{if(clicouFora(e,$('membrosTela')))$('membrosTela').hidden=true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('membrosTela').hidden=true;$('persTela').hidden=true;$('contaMenu').hidden=true}});
 if(!ONLINE){aplicaConta();window.addEventListener('ab-entrar',()=>window.__entraNoMapa());$('entDiscord').hidden=true;$('entVisitante').textContent='Entrar';$('entNota').hidden=true}
 if(ONLINE) startLive();
