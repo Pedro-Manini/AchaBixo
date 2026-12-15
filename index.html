@@ -238,7 +238,7 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .arm-quem{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .arm-quem .on-av{width:56px;height:56px}.arm-quem .on-av img{left:-16px;top:-21px;width:84px;height:84px}
 .arm-quem b{font-size:18px}.arm-quem small{display:block;color:var(--mute)}
-.arm-cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.arm-cores{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .arm-core{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .arm-core .t{flex:1;min-width:0;line-height:1.25}
 .arm-core .t b{display:block;font-size:13.5px}
@@ -272,6 +272,101 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .arm-rem{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .arm-rem span{flex:1}
 .arm-rem button{min-height:30px;font-size:13px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+/* armazem compartilhado, buscas e interesse (v1.10.0) */
+.arm-top>div:first-of-type{min-width:0}
+.arm-comp-btn{margin-left:auto;position:relative;display:inline-flex;align-items:center;gap:7px;background:#ffffff1c;color:#fff;border:1px solid #ffffff4d;min-height:34px;padding:0 12px;font-size:13.5px;border-radius:9px;white-space:nowrap;flex:none}
+.arm-comp-btn:hover{background:#ffffff33;box-shadow:0 0 14px #b48cff80}
+.arm-comp-btn svg,.comp-ic svg,.arm-compc .cx svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+.arm-comp-btn:not([hidden])+.fechar{margin-left:0}
+.arm-comp-btn .bdg,.arm-compc .bdg{position:absolute;top:-7px;right:-7px;background:#ff3b5c;color:#fff;border-radius:99px;font-size:11px;font-weight:800;padding:0 6px;line-height:17px}
+@media (max-width:560px){.arm-comp-btn span{display:none}}
+.arm-busca{display:flex;gap:8px;margin:0 0 14px}
+.arm-busca input,.arm-filtro input{flex:1;min-width:0;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px 0 34px;font:inherit;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.2'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5l5 5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:16px;background-position:11px 50%}
+.arm-busca input:focus,.arm-filtro input:focus{outline:none;border-color:#9a6bff;box-shadow:0 0 0 2px #9a6bff44}
+.arm-busca button{min-height:38px;background:linear-gradient(135deg,#7a4cff,#4b2fb3);color:#fff;border:0}
+.arm-filtro{display:flex;margin:0 0 12px}
+.arm-filtro input{min-height:34px;font-size:13.5px}
+.arm-res-tit{margin:0 0 10px;color:var(--mute);font-size:13px}
+.arm-achados{display:flex;flex-direction:column;gap:8px}
+.arm-achado{display:flex;align-items:center;gap:12px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px 8px 8px}
+.arm-achado .on-av{width:52px;height:52px}.arm-achado .on-av img{left:-14px;top:-19px;width:78px;height:78px}
+.arm-achado .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.arm-achado .t p{margin:0;font-size:14px;line-height:1.35}
+.arm-achado .ver{align-self:flex-start;margin-top:3px;min-height:0;padding:0;background:none;border:0;color:#b993ff;font-size:13px;font-weight:700}
+.arm-achado .ver:hover{text-decoration:underline}
+.arm-core{position:relative}
+.arm-core.com-int{margin-top:8px}
+.arm-core .comp-l{display:block;color:#9fd0ff;font-size:11.5px;margin-top:1px}
+.arm-core .mov,.arm-core .quero{flex:none;width:30px;min-height:30px;height:30px;padding:0;border-radius:9px;background:transparent;color:var(--mute);border:1px solid var(--line);font-size:15px;line-height:1}
+.arm-core .mov:hover,.arm-core .mov.on{color:#fff;border-color:#9a6bff;background:#9a6bff33}
+.arm-core .quero{filter:grayscale(1);opacity:.75}
+.arm-core .quero:hover{filter:none;opacity:1;border-color:#ffc94a}
+.arm-core .quero.on{filter:none;opacity:1;background:#ffc94a2e;border-color:#ffc94a;box-shadow:0 0 10px #ffc94a55}
+.arm-int{position:absolute;top:-10px;right:10px;z-index:1;display:inline-flex;align-items:center;gap:4px;max-width:calc(100% - 20px);background:#3a2a07;border:1px solid #ffc94a;color:#ffe7a8;border-radius:99px;padding:1px 8px 1px 2px;font-size:11px;line-height:16px;box-shadow:0 2px 8px #0008}
+.arm-int i{flex:none;width:16px;height:16px;border-radius:50%;overflow:hidden;background:#ffc94a44;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:9.5px;margin-left:-5px;border:1px solid #3a2a07}
+.arm-int i:first-child{margin-left:0}
+.arm-int i img{width:100%;height:100%;object-fit:cover}
+.arm-int b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.arm-int em{font-style:normal;margin-right:1px}
+.arm-mov{grid-column:1/-1;background:color-mix(in srgb,#7a4cff 12%,var(--bg));border:1px solid #9a6bff88;border-radius:12px;padding:10px 12px}
+.arm-mov .mv-top{display:flex;align-items:baseline;gap:10px}
+.arm-mov .mv-top b{font-size:14px}
+.arm-mov .mv-top small{color:var(--mute);font-size:12.5px}
+.arm-mov .x{margin-left:auto;min-height:26px;width:26px;padding:0;background:transparent;color:var(--mute);border:0;font-size:18px}
+.arm-mov .mv-form{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.arm-mov input,.arm-mov select{min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font:inherit}
+.arm-mov input{width:62px;text-align:center}
+.arm-mov select{flex:1;min-width:140px}
+.arm-mov .mv-form button{min-height:34px;background:linear-gradient(135deg,#7a4cff,#4b2fb3);color:#fff;border:0}
+.arm-mov .mv-cheio{margin:6px 0 0;color:var(--mute);font-size:13px}
+.arm-mov .mv-al{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:4px}
+.arm-mov .mv-al li{display:flex;align-items:center;gap:8px;font-size:13px}
+.arm-mov .mv-al li span{flex:1}
+.arm-mov .mv-al button{min-height:26px;font-size:12px;padding:0 8px;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.arm-mov .arm-erro{margin:6px 0 0;min-height:0}
+.arm-add-mini{margin-top:18px;padding-top:12px;border-top:1px solid var(--line);align-items:center;flex-wrap:wrap}
+.arm-add-mini label{color:var(--mute);font-size:12.5px;flex:none}
+.arm-add-mini input{min-height:32px;font-size:13px;max-width:260px}
+.arm-add-mini input[type=number]{width:54px}
+.arm-add-mini button{min-height:32px;font-size:13px;padding:0 12px}
+.arm-comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:16px}
+.arm-compc{position:relative;display:flex;align-items:center;gap:10px;text-align:left;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:0;font-weight:400}
+.arm-compc:hover{border-color:#9a6bff;box-shadow:0 0 0 1px #9a6bff55,0 4px 16px #9a6bff33}
+.arm-compc .cx,.comp-ic{flex:none;width:42px;height:42px;border-radius:11px;display:grid;place-items:center;color:#e3d4ff;background:radial-gradient(circle at 30% 25%,#8d62ff,#2d1a66);box-shadow:0 0 12px #8d62ff55}
+.arm-compc .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.arm-compc .t b{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arm-compc .t small{color:var(--mute);font-size:12px}
+.arm-compc .tag{align-self:flex-start;margin-top:4px}
+.tag{flex:none;font-size:11px;font-weight:700;border-radius:99px;padding:1px 8px;border:1px solid var(--line);color:var(--mute)}
+.tag.admin{color:#ffd24a;border-color:#ffd24a88}.tag.membro{color:#8be0a4;border-color:#8be0a488}.tag.pendente{color:#ffb36b;border-color:#ffb36b88}
+.comp-ic{width:56px;height:56px;border-radius:14px}.comp-ic svg{width:28px;height:28px}
+.comp-quem{flex-wrap:wrap}
+.comp-quem>span:nth-child(2){flex:1;min-width:0}
+.comp-acao button{min-height:34px;font-size:13.5px}
+.comp-acao .pedir{background:linear-gradient(135deg,#7a4cff,#4b2fb3);color:#fff;border:0}
+.comp-acao .tirar{background:transparent;color:#ff8a8a;border:1px solid #ff8a8a77}
+.comp-acao .tirar.confirma{background:#b3263a;color:#fff;border-color:#b3263a}
+.comp-acao .sec,.arm-acoes .sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.arm-aviso{margin:-4px 0 12px;font-size:13px;color:#ffb36b}
+.arm-h{margin:16px 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.arm-pend{background:color-mix(in srgb,#ffb36b 9%,var(--bg));border:1px solid #ffb36b66;border-radius:12px;padding:2px 12px 10px;margin-bottom:4px}
+.arm-pend .arm-h{margin-top:10px;color:#ffb36b}
+.arm-pend-l{display:flex;align-items:center;gap:10px;padding:4px 0}
+.arm-pend-l>span:not(.pg-av){flex:1;font-weight:700}
+.arm-pend-l button{min-height:30px;font-size:13px;padding:0 10px}
+.arm-pend-l .ok{background:#2f8f55;color:#fff;border:0}
+.arm-pend-l .nao{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.arm-membros{display:flex;flex-wrap:wrap;gap:8px}
+.arm-mb{display:inline-flex;align-items:center;gap:7px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 10px 3px 3px;font-size:13px}
+.arm-mb .pg-av{width:26px;height:26px;border-radius:50%;font-size:12px}
+.arm-mb .pg-av,.arm-pend-l .pg-av{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.arm-mb .pg-av img.o{left:-11px;top:-14px;width:48px;height:48px}
+.arm-mb .coroa{font-style:normal;color:#ffd24a}
+.arm-mb .tira-mb{min-height:20px;width:20px;padding:0;border-radius:50%;background:transparent;color:var(--mute);border:0;font-size:15px;line-height:1}
+.arm-mb .tira-mb:hover{color:#ff8a8a}
+.arm-rodape.dica{border-top:1px dashed var(--line);padding-top:10px}
+body.visitante .arm-core .mov,body.visitante .arm-core .quero,body.visitante .tira-mb,body.visitante .arm-pend{display:none!important}
 /* ---- avistados e mortos no mapa ---- */
 .ev-wrap{position:relative;width:26px;height:26px}
 .ev-nome{position:absolute;left:50%;bottom:100%;transform:translate(-50%,-3px);white-space:nowrap;font:700 12px/1 Rubik,system-ui,sans-serif;color:#ff6bf0;pointer-events:none;
@@ -525,7 +620,7 @@ body.visitante #chatTxt{opacity:.7}
 </div>
 <div id="armTela" class="rank arm" hidden role="dialog" aria-modal="true" aria-labelledby="armTitulo">
   <div class="rank-box arm-box">
-    <div class="rank-top arm-top"><button class="voltar" id="armVoltar" hidden aria-label="Voltar para a lista">‹</button><div><h2 id="armTitulo">O Armazém</h2><p id="armSub">Os soul cores que o grupo já dropou</p></div><button class="fechar" id="armFechar" aria-label="Fechar">×</button></div>
+    <div class="rank-top arm-top"><button class="voltar" id="armVoltar" hidden aria-label="Voltar para a lista">‹</button><div><h2 id="armTitulo">O Armazém</h2><p id="armSub">Os soul cores que o grupo já dropou</p></div><button class="arm-comp-btn" id="armCompBtn" hidden title="Armazéns compartilhados: gestão coletiva de soul cores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 10.5L7 8.2l4.5 2.3v5.2L7 18l-4.5-2.3z"/><path d="M12.5 10.5L17 8.2l4.5 2.3v5.2L17 18l-4.5-2.3z"/><path d="M2.5 10.5L7 12.8l4.5-2.3M12.5 10.5l4.5 2.3 4.5-2.3M7 12.8V18M17 12.8V18"/><path d="M8.5 5.5Q12 2.8 15.5 5.5"/></svg><span>Armazém compartilhado</span><b class="bdg" hidden></b></button><button class="fechar" id="armFechar" aria-label="Fechar">×</button></div>
     <div id="armCorpo" class="arm-corpo"></div>
   </div>
 </div>
@@ -553,7 +648,7 @@ body.visitante #chatTxt{opacity:.7}
 <div id="pgPop" class="pg-pop" hidden role="dialog" aria-label="Perseguir bicho"></div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.9.2</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.10.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -798,7 +893,7 @@ details summary{cursor:pointer;font-weight:700}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js"></script>
 <script>
 {
-const VERSAO='v1.9.2';
+const VERSAO='v1.10.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -864,11 +959,13 @@ async function startLive(){
     if(ev.eventType==='DELETE'){if(ev.old&&ev.old.id!=null)tiraHunt(ev.old.id)}else if(ev.new)poeHunt(fromHunt(ev.new));
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'cacada'},ev=>{
     novoEvento(ev.new);
-  }).on('postgres_changes',{event:'*',schema:'public',table:'armazem_manuais'},()=>{
-    if(!$('armTela').hidden) carregaArmazem();
-  }).on('postgres_changes',{event:'*',schema:'public',table:'armazem_removidos'},()=>{
-    if(!$('armTela').hidden) carregaArmazem();
-  }).on('postgres_changes',{event:'INSERT',schema:'public',table:'mensagens'},ev=>{
+  }).on('postgres_changes',{event:'*',schema:'public',table:'armazem_manuais'},armRecarrega
+  ).on('postgres_changes',{event:'*',schema:'public',table:'armazem_removidos'},armRecarrega
+  ).on('postgres_changes',{event:'*',schema:'public',table:'armazens_comp'},armRecarrega
+  ).on('postgres_changes',{event:'*',schema:'public',table:'armazem_comp_membros'},armRecarrega
+  ).on('postgres_changes',{event:'*',schema:'public',table:'armazem_comp_cores'},armRecarrega
+  ).on('postgres_changes',{event:'*',schema:'public',table:'armazem_interesses'},armRecarrega
+  ).on('postgres_changes',{event:'INSERT',schema:'public',table:'mensagens'},ev=>{
     novaMensagem(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'combates'},ev=>{
     poeCombate(ev.new);
@@ -2528,7 +2625,7 @@ function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
 $('ripTela').addEventListener('click',e=>{if(e.target===$('ripTela'))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
-if(!ONLINE) window.__teste={persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
+if(!ONLINE) window.__teste={armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
    em duas notas (re subindo para la) e um zumbido grave crescendo por baixo, com eco de salao.
    Uns 2,5 s, mais curto que o aviso. */
@@ -2608,7 +2705,7 @@ $('rankTela').addEventListener('click',e=>{if(e.target===$('rankTela'))fechaRank
 document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.onclick=()=>{rankPeriodo=b.dataset.p;save('ff-rank',rankPeriodo);carregaRanking()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidden)fechaRanking()});
 /* ---- O Armazem: soul cores que o grupo dropou (tirados do loot de quem fragou o endemoniado) ---- */
-const arm={dados:null,vista:'lista',quem:null,confirma:0};
+const arm={dados:null,vista:'lista',quem:null,confirma:0,busca:'',filtro:'',mover:null,de:'lista',comp:null,ultComp:null};
 const limpaItens=limpaLoot;
 /* "2 stone devourer soul cores", "a mummy soul core" -> {qtd, monstro} */
 function coresDoLoot(loot){
@@ -2652,26 +2749,58 @@ function orbHtml(monstro,ap){
 function avatarArm(nome,info){const img=temOutfit(info)?`<img src="${urlOutfit(info,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
   return `<span class="on-av ${img?'tem-img':''}" style="--c:${corDe(nome)}">${img}<i></i></span>`}
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+/* ---- O Armazem (individual + compartilhado) ----
+   carregaArmazem busca tudo no banco; montaArmazem junta; desenhaArmazem desenha a vista atual:
+   'lista' (todos + busca geral), 'quem' (armazem de uma pessoa), 'comp' (armazens compartilhados), 'compUm' (um deles) */
+const rpcArm=(f,a)=>sb?sb.rpc(f,a):(window.__rpcTeste?window.__rpcTeste(f,a):Promise.resolve({error:{message:'O Armazém funciona no site online.'}}));
+const scs=n=>n===1?'soul core':'soul cores';
+const CAIXAS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 10.5L7 8.2l4.5 2.3v5.2L7 18l-4.5-2.3z"/><path d="M12.5 10.5L17 8.2l4.5 2.3v5.2L17 18l-4.5-2.3z"/><path d="M2.5 10.5L7 12.8l4.5-2.3M12.5 10.5l4.5 2.3 4.5-2.3M7 12.8V18M17 12.8V18"/><path d="M8.5 5.5Q12 2.8 15.5 5.5"/></svg>';
 async function carregaArmazem(){
-  if(!ONLINE||!sb){$('armCorpo').innerHTML='<p class="hint">O Armazém funciona no site online.</p>';return}
+  if(!ONLINE||!sb){if(window.__armTeste)montaArmazem(window.__armTeste());else if(!arm.dados)$('armCorpo').innerHTML='<p class="hint">O Armazém funciona no site online.</p>';return}
   if(!arm.dados) $('armCorpo').innerHTML='<p class="hint">abrindo o Armazém…</p>';
-  const [c,r,a,j,mn]=await Promise.all([
+  const q=await Promise.all([
     sb.from('cacada').select('jogador,monstro,loot,quando').eq('tipo','abate').eq('papel','loot').ilike('loot','%soul core%').order('quando',{ascending:false}).limit(5000),
     sb.from('armazem_removidos').select('nome,removido_em'),
     sb.from('aparencias').select('monstro,aparencia'),
     sb.from('jogadores').select('nome,info'),
-    sb.from('armazem_manuais').select('jogador,monstro,qtd,criado_em').limit(5000)]);
-  if(c.error){$('armCorpo').innerHTML=`<p class="hint">Não consegui abrir o Armazém: ${esc(c.error.message)}</p>`;return}
-  const ap=new Map((a.data||[]).map(x=>[x.monstro,x.aparencia])),info=new Map((j.data||[]).map(x=>[x.nome,x.info]));
-  const removidos=new Map((r.data||[]).map(x=>[x.nome,x.removido_em]));
+    sb.from('armazem_manuais').select('jogador,monstro,qtd,criado_em').limit(5000),
+    sb.from('armazens_comp').select('id,nome,dono,criado_em'),
+    sb.from('armazem_comp_membros').select('armazem_id,user_id,nome,foto,status,pedido_em'),
+    sb.from('armazem_comp_cores').select('armazem_id,jogador,monstro,user_id,qtd,atualizado_em').limit(5000),
+    sb.from('armazem_interesses').select('user_id,jogador,monstro,nome,foto,criado_em').limit(5000)]);
+  if(q[0].error){$('armCorpo').innerHTML=`<p class="hint">Não consegui abrir o Armazém: ${esc(q[0].error.message)}</p>`;return}
+  const semComp=!!(q[5].error||q[6].error||q[7].error);
+  montaArmazem({cacada:q[0].data,removidos:q[1].data||[],aparencias:q[2].data||[],jogadores:q[3].data||[],manuais:q[4].data||[],
+    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,
+    semSql:!!(q[1].error||q[2].error),semManual:!!q[4].error,semComp});
+}
+function armRecarrega(){if($('armTela').hidden)return;clearTimeout(armRecarrega.t);armRecarrega.t=setTimeout(carregaArmazem,250)}
+function montaArmazem(R){
+  const ap=new Map(R.aparencias.map(x=>[x.monstro,x.aparencia])),info=new Map(R.jogadores.map(x=>[x.nome,x.info]));
+  const removidos=new Map(R.removidos.map(x=>[x.nome,x.removido_em]));
   const jogs=new Map(),soma=(nome,monstro,qtd,t,manual)=>{
     let J=jogs.get(nome);if(!J){J={nome,cores:new Map(),total:0,ultimo:0};jogs.set(nome,J)}
     let C=J.cores.get(monstro);if(!C){C={monstro,qtd:0,manual:0,ultimo:0};J.cores.set(monstro,C)}
     C.qtd+=qtd;if(manual)C.manual+=qtd;C.ultimo=Math.max(C.ultimo,t);J.total+=qtd;J.ultimo=Math.max(J.ultimo,t)};
-  for(const row of c.data) for(const k of coresDoLoot(row.loot)) soma(row.jogador,k.monstro,k.qtd,Date.parse(row.quando),false);
-  for(const row of (mn.data||[])) soma(row.jogador,row.monstro,row.qtd,Date.parse(row.criado_em),true);
+  for(const row of R.cacada) for(const k of coresDoLoot(row.loot)) soma(row.jogador,k.monstro,k.qtd,Date.parse(row.quando),false);
+  for(const row of R.manuais) soma(row.jogador,row.monstro,row.qtd,Date.parse(row.criado_em),true);
   for(const n of arm.extras||[]) if(!jogs.has(n)) jogs.set(n,{nome:n,cores:new Map(),total:0,ultimo:0});   /* pessoa nova, ainda sem nenhum */
-  arm.dados={jogs,ap,info,removidos,semSql:!!(r.error||a.error),semManual:!!mn.error};
+  /* compartilhados: membros, pedidos e o que cada um colocou */
+  const comps=new Map();
+  for(const a of R.comps||[]) comps.set(a.id,{...a,membros:[],pend:[],rows:[],total:0});
+  for(const m of R.compMembros||[]){const A=comps.get(m.armazem_id);if(A)(m.status==='membro'?A.membros:A.pend).push(m)}
+  /* nunca mostra mais do que a pessoa tem: se ela tirou algum do armazem individual, o colocado por ultimo sai primeiro */
+  const porCore=new Map(),aloc=new Map();
+  for(const r of R.compCores||[]){if(!comps.has(r.armazem_id))continue;const k=r.jogador+'\n'+r.monstro;if(!porCore.has(k))porCore.set(k,[]);porCore.get(k).push({...r,t:Date.parse(r.atualizado_em)||0})}
+  for(const [k,rows] of porCore){const [jn,mo]=k.split('\n'),J=jogs.get(jn);let tem=removidos.has(jn)||!J?0:((J.cores.get(mo)||{}).qtd||0);
+    rows.sort((p,q)=>p.t-q.t);const ok=[];
+    for(const r of rows){r.ef=Math.min(r.qtd,tem);tem-=r.ef;if(r.ef>0){ok.push(r);const A=comps.get(r.armazem_id);A.rows.push(r);A.total+=r.ef}}
+    if(ok.length)aloc.set(k,ok)}
+  const ints=new Map();
+  for(const r of R.interesses||[]){const k=r.jogador+'\n'+r.monstro;if(!ints.has(k))ints.set(k,[]);ints.get(k).push(r)}
+  for(const L of ints.values())L.sort((p,q)=>Date.parse(p.criado_em)-Date.parse(q.criado_em));
+  arm.dados={jogs,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
+  if(arm.vista==='compUm'&&!comps.has(arm.comp))arm.vista='comp';
   desenhaArmazem();
   /* imagens originais: busca as que faltam e redesenha quando chegarem */
   const todos=[];for(const J of jogs.values())for(const m of J.cores.keys())todos.push(m);
@@ -2683,61 +2812,222 @@ function sugestoesBichos(){
   for(const e of eventos)s.add(String(e.monstro||'').toLowerCase());
   return [...s].filter(Boolean).map(nomeMonstro).sort();
 }
+const meuId=()=>conta.user&&conta.user.id||'';
+const ehMeuJog=n=>podeMexer()&&!!nomeConta()&&nomeConta().trim().toLowerCase()===String(n||'').trim().toLowerCase();
+function statusComp(A){const id=meuId();if(!id)return '';if(A.dono===id)return 'admin';if(A.membros.some(m=>m.user_id===id))return 'membro';if(A.pend.some(m=>m.user_id===id))return 'pendente';return ''}
+function minhasComps(){const D=arm.dados,id=meuId();if(!D||!id||!podeMexer())return [];return [...D.comps.values()].filter(A=>A.membros.some(m=>m.user_id===id)).sort((p,q)=>p.nome.localeCompare(q.nome))}
+function pedidosPend(){const D=arm.dados,id=meuId();let n=0;if(D&&id)for(const A of D.comps.values())if(A.dono===id)n+=A.pend.length;return n}
+function avConta(nome,foto){const i=arm.dados&&arm.dados.info.get(nome);
+  if(temOutfit(i)) return `<span class="pg-av"><img class="o" src="${urlOutfit(i,3,false)}" alt="" onerror="this.remove()"></span>`;
+  if(foto) return `<span class="pg-av"><img class="d" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+  return `<span class="pg-av">${esc((nome||'?').slice(0,1).toUpperCase())}</span>`}
+const avMini=r=>r.foto?`<img src="${esc(r.foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:esc((r.nome||'?').slice(0,1).toUpperCase());
+const normBusca=s=>String(s||'').toLowerCase().replace(/\s+soul\s+cores?\s*$/,'').replace(/\s+soul\s*$/,'').replace(/\s+/g,' ').trim();
 function desenhaArmazem(){
   const D=arm.dados;if(!D)return;const el=$('armCorpo');
+  const foco=document.activeElement,fid=foco&&el.contains(foco)&&foco.id,sel=fid&&/^(text|search)$/.test(foco.type)?[foco.selectionStart,foco.selectionEnd]:null;
   $('armVoltar').hidden=arm.vista==='lista';
-  if(arm.vista==='quem'){
-    const J=D.jogs.get(arm.quem)||{nome:arm.quem,cores:new Map(),total:0,ultimo:0};
-    if(D.removidos.has(arm.quem)){arm.vista='lista';return desenhaArmazem()}
-    const cores=[...J.cores.values()].sort((p,q)=>q.ultimo-p.ultimo);
-    $('armSub').textContent=J.total?`${J.total} ${J.total>1?'soul cores':'soul core'} de ${J.nome}`:`Soul cores de ${J.nome}`;
-    el.innerHTML=`<div class="arm-quem">${avatarArm(J.nome,D.info.get(J.nome))}<span><b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${cores.length?`${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(J.ultimo)}`:'nenhum soul core ainda'}</small></span></div>
-      <form class="arm-add" id="armAdd" autocomplete="off"><input id="armAddNome" list="armBichos" maxlength="40" placeholder="nome da criatura (ex.: Dragon Lord)" aria-label="nome da criatura" required><input id="armAddQtd" type="number" min="1" max="50" value="1" aria-label="quantidade" title="quantidade"><button>Adicionar</button><datalist id="armBichos">${sugestoesBichos().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>
-      <p class="arm-erro" id="armAddErro" role="alert"></p>
-      <div class="arm-cores">${cores.map(C=>`<div class="arm-core">${orbHtml(C.monstro,D.ap.get(C.monstro))}<span class="t"><b>${esc(nomeMonstro(C.monstro))} Soul Core</b><small>${C.manual===C.qtd?'colocado à mão':C.manual?`${C.manual} à mão · último em ${dataCurta(C.ultimo)}`:`último em ${dataCurta(C.ultimo)}`}</small></span>${C.qtd>1?`<span class="qtd">×${C.qtd}</span>`:''}${C.manual?`<button class="menos" data-m="${esc(C.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nomeMonstro(C.monstro))} Soul Core colocado à mão">−</button>`:''}</div>`).join('')}</div>
-      <div class="arm-acoes"><button class="tirar" id="armTirar">Tirar ${esc(J.nome)} do Armazém</button></div>
-      ${D.semSql||D.semManual?'<p class="arm-rodape">Para colocar soul cores à mão, tirar alguém e ver as imagens dos bichos, rode o SQL novo no Supabase.</p>':''}`;
-    $('armAdd').onsubmit=async ev=>{ev.preventDefault();if(!exigeConta('mexer no Armazém'))return;
-      const nome=$('armAddNome').value.replace(/\s+soul\s+cores?\s*$/i,'').trim(),qtd=Math.max(1,Math.min(50,parseInt($('armAddQtd').value,10)||1));
-      if(!nome){$('armAddErro').textContent='Digite o nome da criatura.';return}
-      $('armAdd').querySelector('button').disabled=true;
-      const {error}=await sb.rpc('armazem_adicionar',{p_jogador:J.nome,p_monstro:nome,p_qtd:qtd});
-      $('armAdd').querySelector('button').disabled=false;
-      if(error){$('armAddErro').textContent=/armazem_adicionar/.test(error.message)?'Colocar à mão precisa do SQL novo no Supabase.':error.message;return}
-      toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(nome)} Soul Core no Armazém de ${J.nome}`);carregaArmazem()};
-    el.querySelectorAll('.menos').forEach(b=>b.onclick=async()=>{
-      if(!exigeConta('mexer no Armazém'))return;
-      const {error}=await sb.rpc('armazem_tirar_um',{p_jogador:J.nome,p_monstro:b.dataset.m});
-      if(error){toast(error.message);return}carregaArmazem()});
-    $('armTirar').onclick=async()=>{
-      if(!exigeConta('mexer no Armazém'))return;
-      if(Date.now()>arm.confirma){arm.confirma=Date.now()+4000;$('armTirar').textContent='Clique de novo para tirar de vez';$('armTirar').classList.add('confirma');return}
-      const {error}=await sb.rpc('armazem_remover',{p_nome:J.nome});
-      if(error){toast(/armazem_remover/.test(error.message)?'Tirar do Armazém precisa do SQL novo no Supabase.':error.message);return}
-      toast(`${J.nome} saiu do Armazém`);arm.vista='lista';carregaArmazem()};
-    return;
-  }
+  const cb=$('armCompBtn'),np=pedidosPend();cb.hidden=arm.vista!=='lista';cb.querySelector('.bdg').textContent=np||'';cb.querySelector('.bdg').hidden=!np;
+  $('armTitulo').textContent=arm.vista==='comp'||arm.vista==='compUm'?'Armazém compartilhado':'O Armazém';
+  ({quem:armQuem,comp:armComps,compUm:armCompUm}[arm.vista]||armLista)(D,el);
+  if(fid){const n=$(fid);if(n&&n!==document.activeElement){n.focus();if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+}
+function vaiArm(vista,extra){Object.assign(arm,{vista,mover:null,confirma:0},extra||{});desenhaArmazem();$('armCorpo').scrollTop=0}
+function voltaArm(){
+  if(arm.vista==='quem') vaiArm(arm.de==='compUm'&&arm.dados.comps.has(arm.comp)?'compUm':'lista');
+  else vaiArm(arm.vista==='compUm'?'comp':'lista');
+}
+const abreQuem=(nome,de,filtro)=>vaiArm('quem',{quem:nome,de,filtro:filtro||''});
+
+/* ---- tela inicial: todos os armazens individuais + busca geral ---- */
+function armLista(D,el){
   $('armSub').textContent='Os soul cores que o grupo já dropou';
-  const lista=[...D.jogs.values()].filter(J=>!D.removidos.has(J.nome)&&J.total>0).sort((p,q)=>q.total-p.total||q.ultimo-p.ultimo);
-  el.innerHTML=(lista.length?`<div class="arm-jogs">${lista.map(J=>`<button class="arm-jog" data-nome="${esc(J.nome)}">${avatarArm(J.nome,D.info.get(J.nome))}<b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${J.total} ${J.total>1?'soul cores':'soul core'}</small></button>`).join('')}</div>`
-      :'<p class="hint">O Armazém ainda está vazio. Quando alguém do grupo fragar um endemoniado e cair soul core no loot, a pessoa aparece aqui.</p>')
+  el.innerHTML=`<form class="arm-busca" id="armBusca" role="search" autocomplete="off"><input id="armBuscaTxt" type="search" list="armBichos" maxlength="40" placeholder="Buscar soul core (ex.: Dragon Lord)" aria-label="buscar soul core em todos os armazéns" value="${esc(arm.busca||'')}"><button>Buscar</button><datalist id="armBichos">${sugestoesBichos().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form><div id="armRes"></div>`
     +`<form class="arm-add arm-pessoa" id="armPessoa" autocomplete="off"><input id="armPessoaNome" list="armNicks" maxlength="30" placeholder="colocar soul cores de outra pessoa: nick" aria-label="nick da pessoa"><button>Abrir</button><datalist id="armNicks">${[...new Set([...D.info.keys(),...jog.keys()])].filter(n=>!D.jogs.has(n)||!D.jogs.get(n).total).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>`
     +`<p class="arm-rodape">Os soul cores vêm do loot de quem levou o loot do endemoniado (precisa do AchaBixoLogger e da ponte ligados), mais os colocados à mão. Imagens da TibiaWiki.${D.removidos.size?` · <a href="#" id="armVerRem">${D.removidos.size} ${D.removidos.size>1?'pessoas tiradas':'pessoa tirada'}</a>`:''}</p><div id="armRem"></div>`;
-  el.querySelectorAll('.arm-jog').forEach(b=>b.onclick=()=>{arm.vista='quem';arm.quem=b.dataset.nome;arm.confirma=0;desenhaArmazem();el.scrollTop=0});
+  armResultado(D);
+  $('armBusca').onsubmit=ev=>{ev.preventDefault();arm.busca=$('armBuscaTxt').value.trim();armResultado(D)};
+  $('armBuscaTxt').oninput=ev=>{arm.busca=ev.target.value.trim();armResultado(D)};
   $('armPessoa').onsubmit=ev=>{ev.preventDefault();const n=$('armPessoaNome').value.trim().slice(0,30);if(!n)return;
     if(D.removidos.has(n)){toast(`${n} foi tirado do Armazém: devolva pelo link do rodapé`);return}
     if(!D.jogs.has(n)){(arm.extras=arm.extras||[]).push(n);D.jogs.set(n,{nome:n,cores:new Map(),total:0,ultimo:0})}
-    arm.vista='quem';arm.quem=n;arm.confirma=0;desenhaArmazem();el.scrollTop=0;setTimeout(()=>$('armAddNome')&&$('armAddNome').focus(),0)};
+    abreQuem(n,'lista');setTimeout(()=>$('armAddNome')&&$('armAddNome').focus(),0)};
   const vr=$('armVerRem');if(vr)vr.onclick=ev=>{ev.preventDefault();
     $('armRem').innerHTML=[...D.removidos.keys()].map(n=>`<div class="arm-rem"><span>${esc(n)}</span><button data-nome="${esc(n)}">Devolver ao Armazém</button></div>`).join('');
-    $('armRem').querySelectorAll('button').forEach(b=>b.onclick=async()=>{if(!exigeConta('mexer no Armazém'))return;const {error}=await sb.rpc('armazem_restaurar',{p_nome:b.dataset.nome});if(error){toast(error.message);return}toast(`${b.dataset.nome} voltou ao Armazém`);carregaArmazem()})};
+    $('armRem').querySelectorAll('button').forEach(b=>b.onclick=async()=>{if(!exigeConta('mexer no Armazém'))return;const {error}=await rpcArm('armazem_restaurar',{p_nome:b.dataset.nome});if(error){toast(error.message);return}toast(`${b.dataset.nome} voltou ao Armazém`);carregaArmazem()})};
 }
-function abreArmazem(){arm.vista='lista';$('armTela').hidden=false;carregaArmazem();$('armFechar').focus()}
+function armResultado(D){
+  const box=$('armRes');if(!box)return;
+  const lista=[...D.jogs.values()].filter(J=>!D.removidos.has(J.nome)&&J.total>0),q=normBusca(arm.busca);
+  if(!q){
+    box.innerHTML=lista.length?`<div class="arm-jogs">${lista.sort((p,r)=>r.total-p.total||r.ultimo-p.ultimo).map(J=>`<button class="arm-jog" data-nome="${esc(J.nome)}">${avatarArm(J.nome,D.info.get(J.nome))}<b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${J.total} ${scs(J.total)}</small></button>`).join('')}</div>`
+      :'<p class="hint">O Armazém ainda está vazio. Quando alguém do grupo fragar um endemoniado e cair soul core no loot, a pessoa aparece aqui.</p>';
+    box.querySelectorAll('.arm-jog').forEach(b=>b.onclick=()=>abreQuem(b.dataset.nome,'lista'));return;
+  }
+  const ach=[];
+  for(const J of lista){const cs=[...J.cores.values()].filter(C=>C.monstro.includes(q)).sort((a,b)=>b.qtd-a.qtd);if(cs.length)ach.push({J,cs,n:cs.reduce((s,C)=>s+C.qtd,0)})}
+  ach.sort((a,b)=>b.n-a.n||a.J.nome.localeCompare(b.J.nome));
+  box.innerHTML=ach.length?`<p class="arm-res-tit">${ach.length} ${ach.length>1?'pessoas têm':'pessoa tem'} soul core de “${esc(arm.busca)}”</p><div class="arm-achados">${ach.map(({J,cs})=>`<div class="arm-achado">${avatarArm(J.nome,D.info.get(J.nome))}<div class="t">${cs.map(C=>`<p><b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b> tem ${C.qtd} ${esc(nomeMonstro(C.monstro))} ${scs(C.qtd)}</p>`).join('')}<button class="ver" data-nome="${esc(J.nome)}">ver seu armazém ›</button></div></div>`).join('')}</div>`
+    :`<p class="hint">Ninguém tem soul core de “${esc(arm.busca)}” no Armazém.</p>`;
+  box.querySelectorAll('.ver').forEach(b=>b.onclick=()=>abreQuem(b.dataset.nome,'lista',arm.busca));
+}
+
+/* ---- armazem de uma pessoa ---- */
+function cardCore(J,C,D,eu){
+  const k=J.nome+'\n'+C.monstro,al=D.aloc.get(k)||[],ints=D.ints.get(k)||[],nm=nomeMonstro(C.monstro),meuInt=ints.some(r=>r.user_id===meuId());
+  const det=C.manual===C.qtd?'colocado à mão':C.manual?`${C.manual} à mão · último em ${dataCurta(C.ultimo)}`:`último em ${dataCurta(C.ultimo)}`;
+  const compL=al.length?`<small class="comp-l" title="Em armazéns compartilhados">⛓ ${al.map(r=>`${r.ef} em ${esc(D.comps.get(r.armazem_id).nome)}`).join(' · ')}</small>`:'';
+  const intH=ints.length?`<span class="arm-int" title="Interesse: ${esc(ints.map(r=>r.nome||'?').join(', '))}"><em aria-hidden="true">✋</em>${ints.slice(0,3).map(r=>`<i>${avMini(r)}</i>`).join('')}<b>${esc(ints[0].nome||'?')}${ints.length>1?` +${ints.length-1}`:''}</b></span>`:'';
+  let acao='';
+  if(eu){if(minhasComps().length)acao=`<button class="mov${arm.mover===C.monstro?' on':''}" data-m="${esc(C.monstro)}" title="Mover para um armazém compartilhado" aria-label="Mover ${esc(nm)} Soul Core para um armazém compartilhado" aria-expanded="${arm.mover===C.monstro}">⇄</button>`}
+  else if(podeMexer()&&conta.perfil) acao=`<button class="quero${meuInt?' on':''}" data-m="${esc(C.monstro)}" title="${meuInt?'Tirar o meu interesse':'Tenho interesse neste soul core'}" aria-label="${meuInt?'Tirar o meu interesse em':'Tenho interesse em'} ${esc(nm)} Soul Core" aria-pressed="${meuInt}">✋</button>`;
+  return `<div class="arm-core${ints.length?' com-int':''}" data-m="${esc(C.monstro)}" data-n="${esc(nm.toLowerCase())}">${intH}${orbHtml(C.monstro,D.ap.get(C.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${det}</small>${compL}</span>${C.qtd>1?`<span class="qtd">×${C.qtd}</span>`:''}${C.manual?`<button class="menos" data-m="${esc(C.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nm)} Soul Core colocado à mão">−</button>`:''}${acao}</div>`
+    +(eu&&arm.mover===C.monstro?movHtml(J,C,D):'');
+}
+function movHtml(J,C,D){
+  const al=D.aloc.get(J.nome+'\n'+C.monstro)||[],usado=al.reduce((s,r)=>s+r.ef,0),livre=C.qtd-usado,nm=nomeMonstro(C.monstro),mc=minhasComps();
+  const pref=mc.find(A=>A.id===arm.ultComp)||mc[0];
+  return `<div class="arm-mov" data-m="${esc(C.monstro)}" role="group" aria-label="Mover ${esc(nm)} Soul Core"><div class="mv-top"><b>Mover ${esc(nm)} Soul Core</b><small>${livre} de ${C.qtd} ${livre===1?'livre':'livres'}</small><button class="x" title="Fechar" aria-label="Fechar">×</button></div>`
+    +(livre>0?`<form class="mv-form" autocomplete="off"><input type="number" min="1" max="${livre}" value="1" aria-label="quantidade"><span>para</span><select aria-label="armazém compartilhado">${mc.map(A=>`<option value="${A.id}"${A===pref?' selected':''}>${esc(A.nome)}</option>`).join('')}</select><button>Mover</button></form>`
+      :'<p class="mv-cheio">Todos já estão em armazéns compartilhados. Cada soul core fica em um armazém só.</p>')
+    +(al.length?`<ul class="mv-al">${al.map(r=>`<li><span>${r.ef} em <b>${esc(D.comps.get(r.armazem_id).nome)}</b></span><button data-id="${r.armazem_id}">tirar 1</button></li>`).join('')}</ul>`:'')
+    +'<p class="arm-erro mv-erro" role="alert"></p></div>';
+}
+function filtraCards(el){
+  const q=normBusca(arm.filtro);let n=0;
+  el.querySelectorAll('.arm-cores .arm-core').forEach(c=>{const ok=!q||c.dataset.n.includes(q);c.hidden=!ok;if(ok)n++;
+    const mv=c.nextElementSibling;if(mv&&mv.classList.contains('arm-mov'))mv.hidden=!ok});
+  const v=$('armFiltroVazio');if(v){v.hidden=!q||n>0;v.textContent=`Nenhum soul core de “${arm.filtro}” aqui.`}
+}
+const filtroHtml=ph=>`<div class="arm-filtro"><input id="armFiltro" type="search" maxlength="40" placeholder="${ph}" aria-label="${ph}" value="${esc(arm.filtro||'')}"></div>`;
+function armQuem(D,el){
+  const J=D.jogs.get(arm.quem)||{nome:arm.quem,cores:new Map(),total:0,ultimo:0};
+  if(D.removidos.has(arm.quem)){arm.vista='lista';return armLista(D,el)}
+  const eu=ehMeuJog(J.nome),cores=[...J.cores.values()].sort((p,q)=>q.ultimo-p.ultimo);
+  if(arm.mover&&!J.cores.has(arm.mover))arm.mover=null;
+  $('armSub').textContent=J.total?`${J.total} ${scs(J.total)} de ${J.nome}`:`Soul cores de ${J.nome}`;
+  el.innerHTML=`<div class="arm-quem">${avatarArm(J.nome,D.info.get(J.nome))}<span><b class="cor-nome" style="--c:${corDe(J.nome)}">${esc(J.nome)}</b><small>${cores.length?`${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(J.ultimo)}`:'nenhum soul core ainda'}</small></span></div>`
+    +(cores.length>1?filtroHtml('buscar neste armazém'):'')
+    +`<div class="arm-cores">${cores.map(C=>cardCore(J,C,D,eu)).join('')}</div><p class="hint" id="armFiltroVazio" hidden></p>`
+    +(eu&&!minhasComps().length&&!D.semComp?`<p class="arm-rodape dica">Faça parte de um <a href="#" id="armIrComp">armazém compartilhado</a> para mover os seus soul cores para lá.</p>`:'')
+    +(!eu&&podeMexer()&&conta.perfil&&cores.length?'<p class="arm-rodape">Gostou de algum? Toque em ✋ para marcar o seu interesse nele.</p>':'')
+    +`<form class="arm-add arm-add-mini" id="armAdd" autocomplete="off"><label for="armAddNome">Colocar à mão:</label><input id="armAddNome" list="armBichos" maxlength="40" placeholder="nome da criatura (ex.: Dragon Lord)" required><input id="armAddQtd" type="number" min="1" max="50" value="1" aria-label="quantidade" title="quantidade"><button>Adicionar</button><datalist id="armBichos">${sugestoesBichos().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>
+      <p class="arm-erro" id="armAddErro" role="alert"></p>
+      <div class="arm-acoes"><button class="tirar" id="armTirar">Tirar ${esc(J.nome)} do Armazém</button></div>
+      ${D.semSql||D.semManual?'<p class="arm-rodape">Para colocar soul cores à mão, tirar alguém e ver as imagens dos bichos, rode o SQL novo no Supabase.</p>':''}`;
+  filtraCards(el);
+  const f=$('armFiltro');if(f)f.oninput=()=>{arm.filtro=f.value;filtraCards(el)};
+  const ic=$('armIrComp');if(ic)ic.onclick=ev=>{ev.preventDefault();vaiArm('comp')};
+  $('armAdd').onsubmit=async ev=>{ev.preventDefault();if(!exigeConta('mexer no Armazém'))return;
+    const nome=$('armAddNome').value.replace(/\s+soul\s+cores?\s*$/i,'').trim(),qtd=Math.max(1,Math.min(50,parseInt($('armAddQtd').value,10)||1));
+    if(!nome){$('armAddErro').textContent='Digite o nome da criatura.';return}
+    $('armAdd').querySelector('button').disabled=true;
+    const {error}=await rpcArm('armazem_adicionar',{p_jogador:J.nome,p_monstro:nome,p_qtd:qtd});
+    $('armAdd').querySelector('button').disabled=false;
+    if(error){$('armAddErro').textContent=/armazem_adicionar/.test(error.message)?'Colocar à mão precisa do SQL novo no Supabase.':error.message;return}
+    toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(nome)} Soul Core no Armazém de ${J.nome}`);carregaArmazem()};
+  el.querySelectorAll('.arm-core .menos').forEach(b=>b.onclick=async()=>{
+    if(!exigeConta('mexer no Armazém'))return;
+    const {error}=await rpcArm('armazem_tirar_um',{p_jogador:J.nome,p_monstro:b.dataset.m});
+    if(error){toast(error.message);return}carregaArmazem()});
+  el.querySelectorAll('.arm-core .mov').forEach(b=>b.onclick=()=>{arm.mover=arm.mover===b.dataset.m?null:b.dataset.m;desenhaArmazem()});
+  el.querySelectorAll('.arm-core .quero').forEach(b=>b.onclick=async()=>{
+    if(!exigeConta('marcar interesse'))return;
+    const quer=!b.classList.contains('on');b.disabled=true;
+    const {error}=await rpcArm('armazem_interesse',{p_jogador:J.nome,p_monstro:b.dataset.m,p_quer:quer});
+    b.disabled=false;
+    if(error){toast(/armazem_interesse/.test(error.message)?'Marcar interesse precisa do SQL novo no Supabase.':error.message);return}
+    toast(quer?`Interesse marcado: ${nomeMonstro(b.dataset.m)} Soul Core de ${J.nome}`:'Interesse tirado');carregaArmazem()});
+  const mv=el.querySelector('.arm-mov');
+  if(mv){
+    const m=mv.dataset.m,erro=mv.querySelector('.mv-erro');
+    mv.querySelector('.x').onclick=()=>{arm.mover=null;desenhaArmazem()};
+    const fm=mv.querySelector('form');
+    if(fm)fm.onsubmit=async ev=>{ev.preventDefault();if(!exigeConta('mover soul cores'))return;
+      const inp=fm.querySelector('input'),qtd=Math.max(1,Math.min(+inp.max,parseInt(inp.value,10)||1)),id=+fm.querySelector('select').value,A=D.comps.get(id);
+      fm.querySelector('button').disabled=true;
+      const {error}=await rpcArm('comp_mover',{p_id:id,p_jogador:J.nome,p_monstro:m,p_qtd:qtd});
+      fm.querySelector('button').disabled=false;
+      if(error){erro.textContent=error.message;return}
+      arm.ultComp=id;toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(m)} Soul Core movido para ${A?A.nome:'o armazém compartilhado'}`);carregaArmazem()};
+    mv.querySelectorAll('.mv-al button').forEach(b=>b.onclick=async()=>{if(!exigeConta('mexer no Armazém'))return;
+      const r=(D.aloc.get(J.nome+'\n'+m)||[]).find(x=>x.armazem_id===+b.dataset.id);if(!r)return;
+      const {error}=await rpcArm('comp_tirar',{p_id:r.armazem_id,p_jogador:J.nome,p_monstro:m,p_qtd:r.qtd-r.ef+1});
+      if(error){erro.textContent=error.message;return}carregaArmazem()});
+  }
+  $('armTirar').onclick=async()=>{
+    if(!exigeConta('mexer no Armazém'))return;
+    if(Date.now()>arm.confirma){arm.confirma=Date.now()+4000;$('armTirar').textContent='Clique de novo para tirar de vez';$('armTirar').classList.add('confirma');return}
+    const {error}=await rpcArm('armazem_remover',{p_nome:J.nome});
+    if(error){toast(/armazem_remover/.test(error.message)?'Tirar do Armazém precisa do SQL novo no Supabase.':error.message);return}
+    toast(`${J.nome} saiu do Armazém`);arm.vista='lista';carregaArmazem()};
+}
+
+/* ---- armazens compartilhados ---- */
+function armComps(D,el){
+  $('armSub').textContent='Gestão coletiva de soul cores';
+  const ordem={admin:0,membro:1,pendente:2,'':3},L=[...D.comps.values()].sort((a,b)=>ordem[statusComp(a)]-ordem[statusComp(b)]||b.total-a.total||a.nome.localeCompare(b.nome));
+  el.innerHTML=(D.semComp?'<p class="hint">Para usar o armazém compartilhado, rode o SQL novo no Supabase.</p>':'')
+    +(L.length?`<div class="arm-comps">${L.map(A=>{const st=statusComp(A),dono=A.membros.find(m=>m.user_id===A.dono)||{};
+      return `<button class="arm-compc" data-id="${A.id}"><span class="cx">${CAIXAS}</span><span class="t"><b>${esc(A.nome)}</b><small>admin: ${esc(dono.nome||'?')}</small><small>${A.membros.length} ${A.membros.length>1?'membros':'membro'} · ${A.total} ${scs(A.total)}</small>${st?`<span class="tag ${st}">${{admin:'Admin',membro:'Membro',pendente:'Pedido enviado'}[st]}</span>`:''}</span>${st==='admin'&&A.pend.length?`<b class="bdg" title="${A.pend.length} ${A.pend.length>1?'pedidos':'pedido'} para entrar">${A.pend.length}</b>`:''}</button>`}).join('')}</div>`
+      :D.semComp?'':'<p class="hint" style="margin-bottom:14px">Ainda não existe nenhum armazém compartilhado. Crie o primeiro!</p>')
+    +(D.semComp?'':`<form class="arm-add arm-criar" id="armCriar" autocomplete="off"><input id="armCriarNome" maxlength="30" placeholder="nome do novo armazém compartilhado" aria-label="nome do novo armazém compartilhado" required><button>Criar armazém</button></form><p class="arm-erro" id="armCriarErro" role="alert"></p>`)
+    +`<p class="arm-rodape">Quem cria vira admin e aceita quem pedir para entrar. Cada membro move os seus soul cores pelo próprio armazém (botão ⇄): eles continuam no armazém individual, e cada soul core só pode estar em um armazém compartilhado.${podeMexer()&&conta.perfil&&!conta.perfil.personagem?' Para mover os seus, escolha o seu personagem no menu da conta.':''}</p>`;
+  el.querySelectorAll('.arm-compc').forEach(b=>b.onclick=()=>vaiArm('compUm',{comp:+b.dataset.id,filtro:''}));
+  const fc=$('armCriar');if(fc)fc.onsubmit=async ev=>{ev.preventDefault();if(!exigeConta('criar um armazém compartilhado'))return;
+    const nome=$('armCriarNome').value.replace(/\s+/g,' ').trim();if(nome.length<2){$('armCriarErro').textContent='Dê um nome com pelo menos 2 letras.';return}
+    fc.querySelector('button').disabled=true;
+    const {data,error}=await rpcArm('comp_criar',{p_nome:nome});
+    fc.querySelector('button').disabled=false;
+    if(error){$('armCriarErro').textContent=/comp_criar/.test(error.message)?'O armazém compartilhado precisa do SQL novo no Supabase.':error.message;return}
+    toast(`Armazém “${nome}” criado. Você é o admin.`);Object.assign(arm,{vista:'compUm',comp:+data,filtro:''});carregaArmazem()};
+}
+function armCompUm(D,el){
+  const A=D.comps.get(arm.comp);if(!A){arm.vista='comp';return armComps(D,el)}
+  const st=statusComp(A),id=meuId(),dono=A.membros.find(m=>m.user_id===A.dono)||{nome:'?'},dentro=st==='admin'||st==='membro';
+  $('armSub').textContent=A.nome;
+  const porM=new Map();
+  for(const r of A.rows){let G=porM.get(r.monstro);if(!G){G={monstro:r.monstro,qtd:0,quem:new Map(),meu:0};porM.set(r.monstro,G)}
+    G.qtd+=r.ef;G.quem.set(r.jogador,(G.quem.get(r.jogador)||0)+r.ef);if(r.user_id===id)G.meu+=r.ef}
+  const cores=[...porM.values()].sort((a,b)=>b.qtd-a.qtd||a.monstro.localeCompare(b.monstro));
+  const membros=[...A.membros].sort((a,b)=>(b.user_id===A.dono)-(a.user_id===A.dono)||String(a.nome).localeCompare(String(b.nome)));
+  const acao=st==='admin'?'<button class="tirar" id="compApagar">Apagar armazém</button>':st==='membro'?'<button class="tirar" id="compSair">Sair do armazém</button>'
+    :st==='pendente'?'<button class="sec" id="compCancelar">Cancelar pedido</button>':'<button class="pedir" id="compPedir">Pedir para entrar</button>';
+  el.innerHTML=`<div class="arm-quem comp-quem"><span class="comp-ic">${CAIXAS}</span><span><b>${esc(A.nome)}</b><small>admin: ${esc(dono.nome||'?')} · ${A.membros.length} ${A.membros.length>1?'membros':'membro'} · ${A.total} ${scs(A.total)}</small></span><span class="comp-acao">${acao}</span></div>`
+    +(st==='pendente'?'<p class="arm-aviso">Pedido enviado. Quando o admin aceitar, você poderá mover os seus soul cores para cá.</p>':'')
+    +(st==='admin'&&A.pend.length?`<div class="arm-pend"><h4 class="arm-h">Pedidos para entrar (${A.pend.length})</h4>${A.pend.map(m=>`<div class="arm-pend-l">${avConta(m.nome,m.foto)}<span>${esc(m.nome||'?')}</span><button class="ok" data-u="${esc(m.user_id)}">Aceitar</button><button class="nao" data-u="${esc(m.user_id)}">Recusar</button></div>`).join('')}</div>`:'')
+    +`<h4 class="arm-h">Membros</h4><div class="arm-membros">${membros.map(m=>`<span class="arm-mb">${avConta(m.nome,m.foto)}<span>${esc(m.nome||'?')}</span>${m.user_id===A.dono?'<i class="coroa" title="admin">★</i>':''}${st==='admin'&&m.user_id!==A.dono?`<button class="tira-mb" data-u="${esc(m.user_id)}" data-n="${esc(m.nome||'?')}" title="Tirar do armazém" aria-label="Tirar ${esc(m.nome||'?')} do armazém">×</button>`:''}</span>`).join('')}</div>`
+    +`<h4 class="arm-h">Soul cores${A.total?` · ${A.total}`:''}</h4>`
+    +(cores.length>3?filtroHtml('buscar neste armazém compartilhado'):'')
+    +(cores.length?`<div class="arm-cores">${cores.map(G=>{const nm=nomeMonstro(G.monstro);return `<div class="arm-core" data-n="${esc(nm.toLowerCase())}">${orbHtml(G.monstro,D.ap.get(G.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${[...G.quem].map(([j,n])=>`${esc(j)}${n>1?' ×'+n:''}`).join(' · ')}</small></span>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}${G.meu?`<button class="menos" data-m="${esc(G.monstro)}" title="Tirar 1 seu deste armazém" aria-label="Tirar 1 ${esc(nm)} Soul Core seu deste armazém">−</button>`:''}</div>`}).join('')}</div><p class="hint" id="armFiltroVazio" hidden></p>`
+      :`<p class="hint">Ninguém colocou soul cores aqui ainda.${dentro?' Para colocar os seus, abra o seu armazém e use o botão ⇄ em cada soul core.':''}</p>`)
+    +(dentro&&nomeConta()?'<div class="arm-acoes"><button class="sec" id="compMeu">Abrir o meu armazém</button></div>':'');
+  filtraCards(el);
+  const f=$('armFiltro');if(f)f.oninput=()=>{arm.filtro=f.value;filtraCards(el)};
+  const faz=async(fn,args,ok)=>{const {error}=await rpcArm(fn,args);if(error){toast(error.message);return false}if(ok)toast(ok);carregaArmazem();return true};
+  const confirma=(b,txt)=>{if(Date.now()<=arm.confirma)return true;arm.confirma=Date.now()+4000;b.textContent=txt;b.classList.add('confirma');return false};
+  const bt=k=>$(k);
+  if(bt('compPedir'))bt('compPedir').onclick=()=>exigeConta('entrar num armazém compartilhado')&&faz('comp_pedir',{p_id:A.id},'Pedido enviado ao admin');
+  if(bt('compCancelar'))bt('compCancelar').onclick=()=>faz('comp_sair',{p_id:A.id},'Pedido cancelado');
+  if(bt('compSair'))bt('compSair').onclick=async ev=>{if(!confirma(ev.currentTarget,'Clique de novo para sair'))return;if(await faz('comp_sair',{p_id:A.id},`Você saiu de ${A.nome}`))arm.vista='comp'};
+  if(bt('compApagar'))bt('compApagar').onclick=async ev=>{if(!confirma(ev.currentTarget,'Clique de novo para apagar de vez'))return;if(await faz('comp_apagar',{p_id:A.id},`${A.nome} foi apagado`))arm.vista='comp'};
+  el.querySelectorAll('.arm-pend .ok').forEach(b=>b.onclick=()=>faz('comp_responder',{p_id:A.id,p_user:b.dataset.u,p_aceita:true},'Pedido aceito'));
+  el.querySelectorAll('.arm-pend .nao').forEach(b=>b.onclick=()=>faz('comp_responder',{p_id:A.id,p_user:b.dataset.u,p_aceita:false},'Pedido recusado'));
+  el.querySelectorAll('.tira-mb').forEach(b=>b.onclick=()=>{
+    if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='?';b.title=`Clique de novo para tirar ${b.dataset.n}`;setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='×'}},4000);return}
+    faz('comp_expulsar',{p_id:A.id,p_user:b.dataset.u},`${b.dataset.n} saiu do armazém`)});
+  el.querySelectorAll('.arm-core .menos').forEach(b=>b.onclick=()=>{
+    const r=A.rows.find(x=>x.user_id===id&&x.monstro===b.dataset.m);if(!r)return;
+    faz('comp_tirar',{p_id:A.id,p_jogador:r.jogador,p_monstro:r.monstro,p_qtd:r.qtd-r.ef+1})});
+  if(bt('compMeu'))bt('compMeu').onclick=()=>{const n=nomeConta().trim().toLowerCase(),J=[...D.jogs.keys()].find(k=>k.toLowerCase()===n);abreQuem(J||nomeConta(),'compUm')};
+}
+function abreArmazem(){Object.assign(arm,{vista:'lista',mover:null,confirma:0});$('armTela').hidden=false;if(arm.dados)desenhaArmazem();carregaArmazem();$('armFechar').focus()}
 function fechaArmazem(){$('armTela').hidden=true;$('btnArm').focus()}
 $('btnArm').onclick=abreArmazem;$('armFechar').onclick=fechaArmazem;
-$('armVoltar').onclick=()=>{arm.vista='lista';desenhaArmazem()};
+$('armVoltar').onclick=voltaArm;
+$('armCompBtn').onclick=()=>vaiArm('comp');
 $('armTela').addEventListener('click',e=>{if(e.target===$('armTela'))fechaArmazem()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('armTela').hidden){if(arm.vista!=='lista'){arm.vista='lista';desenhaArmazem()}else fechaArmazem()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('armTela').hidden){if(arm.vista!=='lista')voltaArm();else fechaArmazem()}});
 
 /* walkable mask */
 const im=new Image();
