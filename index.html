@@ -396,6 +396,13 @@ body.visitante .arm-core .mov,body.visitante .arm-core .quero,body.visitante .ti
 #areas button i.olho{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;outline:2px solid #fff;animation:pulsa 1.6s infinite}
 #areas button span small.avist{display:block;color:light-dark(#a1008f,#ff8af3);font-weight:500}
 #areas button span small.varr{display:block;color:var(--mute)}
+#areas button span small.est{display:block;font-weight:500}
+#areas button span small.est-ativo{color:light-dark(#15803d,#86efac)}
+#areas button span small.est-incerto{color:light-dark(#b45309,#fbbf24)}
+#areas button span small.est-sumindo{color:var(--mute);font-style:italic}
+#areas button span small.est-confirmado{color:light-dark(#a1008f,#ff8af3)}
+#areas button span small.andar-prov,#areas button span small.extra{display:block;color:var(--mute)}
+#areas button span small.spw{display:block;color:light-dark(#7c5a00,#e9c46a)}
 #areas button span small.pg-card{display:flex;align-items:center;gap:5px;color:light-dark(#0b6b3a,#7dffb0);font-weight:600;margin-top:2px}
 #areas button span small.pg-card img{width:18px;height:18px;border-radius:50%;object-fit:cover}
 /* perseguir bicho: brilho no card e na area ao passar o mouse */
@@ -694,7 +701,7 @@ body.visitante #chatTxt{opacity:.7}
 <div id="pgPop" class="pg-pop" hidden role="dialog" aria-label="Perseguir bicho"></div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.12.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.13.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -937,9 +944,559 @@ details summary{cursor:pointer;font-weight:700}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.2/dist/umd/supabase.js"></script>
+<!-- a conta da triangulacao: o site roda esse codigo num Web Worker (segundo plano) -->
+<script id="nucleoTri" type="text/plain">
+/* ===== NUCLEO DA TRIANGULACAO (roda num Web Worker: a tela nunca trava fazendo a conta) =====
+   Recebe as leituras de exiva, as mortes, os avistamentos e as varreduras, e devolve os bichos.
+   Tudo aqui e puro (sem tela): o mesmo codigo roda no Worker ou, se o navegador nao deixar,
+   na pagina mesmo. */
+function nucleoTriangulacao(){
+'use strict';
+const X0=31744,Y0=30976,W=2560,H=2560;
+const R={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
+const FOLGA=1;                    /* folga nas bordas das fatias (posicao gravada 1 sqm diferente, bicho andou) */
+const COEXISTE_MS=20*60000;       /* regra do mais proximo so entre bichos/leituras com ate 20 min de diferenca */
+const ECO_DIST=2,ECO_MS=10*60000; /* mesma pessoa, mesmo lugar (ate 2 sqm), mesma resposta em ate 10 min: conta 1 vez */
+const TOL_DIST=3;                 /* leitura que erra a area por ate 3 sqm ainda e daquele bicho (marcada como suspeita) */
+const PROVA_VARRE_MS=6*60000;     /* varredura prova que o bicho nao esta ali por 6 min (ele anda) */
+const AVISTADO_MS=15*60000,MARCADOR_FOLGA=10000,SUMIU_FOLGA=30000,RAIO_MORTE=30,PROVA_RAIO=3;
+const pesoIdade=ms=>ms<40*60000?2:1;   /* leitura com mais de 40 min vale metade na hora de achar o bicho */
+
+let walk=null,andares=null;   /* andares: Uint16 por quadrado, bit z ligado = o andar z tem chao ali */
+
+/* ---- regras do exiva ---- */
+function dirOf(dx,dy){
+  const a=Math.abs(dx),b=Math.abs(dy);
+  if(a===0) return dy<0?'north':'south';
+  const r=b/a;
+  if(r<R.lo) return dx>0?'east':'west';
+  if(r>R.hi) return dy<0?'north':'south';
+  return (dy<0?'north':'south')+'-'+(dx>0?'east':'west');
+}
+function distOf(d){return d<=R.beside?'beside':d<R.far?'close':d<R.vfar?'far':'vfar'}
+function parse(msg){
+  const m=String(msg).toLowerCase(),D='(north-east|north-west|south-east|south-west|north|south|east|west)';let r;
+  if(/standing next to you/.test(m)) return {dist:'beside',lvl:'same'};
+  if(r=m.match(/is (above|below) you/)) return {dist:'beside',lvl:r[1]==='above'?'higher':'lower'};
+  if(r=m.match(new RegExp('on a (higher|lower) level to the '+D))) return {dist:'close',lvl:r[1],dir:r[2]};
+  if(r=m.match(new RegExp('very far to the '+D))) return {dist:'vfar',dir:r[1]};
+  if(r=m.match(new RegExp('far to the '+D))) return {dist:'far',dir:r[1]};
+  if(r=m.match(new RegExp('to the '+D))) return {dist:'close',lvl:'same',dir:r[1]};
+  return null;
+}
+function fits(rd,tx,ty){
+  const dx=tx-rd.x,dy=ty-rd.y,d=Math.max(Math.abs(dx),Math.abs(dy));
+  if(distOf(d)!==rd.p.dist) return false;
+  return rd.p.dist==='beside'||dirOf(dx,dy)===rd.p.dir;
+}
+/* passa a ate f sqm de (x,y)? */
+function fitsPerto(rd,x,y,f){for(let dy=-f;dy<=f;dy++)for(let dx=-f;dx<=f;dx++)if(fits(rd,x+dx,y+dy))return true;return false}
+function box(rd){
+  const rad=rd.p.dist==='beside'?R.beside:rd.p.dist==='close'?R.far-1:rd.p.dist==='far'?R.vfar-1:1e9;
+  const cx=rd.x-X0,cy=rd.y-Y0;
+  return [Math.max(0,cx-rad),Math.max(0,cy-rad),Math.min(W-1,cx+rad),Math.min(H-1,cy+rad)];
+}
+function diffOf(m){const r=String(m).match(/difficulty level\s*"([^"]+)"/i);return r?r[1].toLowerCase():'sem dificuldade'}
+const ehCuringa=k=>k==='unknown'||k==='sem dificuldade';
+const cheb=(x,y,a,b)=>Math.max(Math.abs(x-a),Math.abs(y-b));
+const celX=c=>c%W+X0,celY=c=>(c-c%W)/W+Y0;
+const distMinBB=(x,y,b)=>Math.max(0,b[0]-x,x-b[2],b[1]-y,y-b[3]);
+const distMaxBB=(x,y,b)=>Math.max(x-b[0],b[2]-x,y-b[1],b[3]-y);
+function raioExclusao(p){return p.dist==='close'?R.beside:p.dist==='far'?R.far-1:p.dist==='vfar'?R.vfar-1:-1}
+const juntosNoTempo=(a,b)=>!(Number.isFinite(a)&&Number.isFinite(b))||Math.abs(a-b)<=COEXISTE_MS;
+
+/* ---- contorno: conjunto de quadrados -> poligono ---- */
+const mark=new Uint8Array(W*H);
+function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));const x=a[0]+t*dx-p[0],y=a[1]+t*dy-p[1];return Math.sqrt(x*x+y*y)}
+function dp(pts,eps){
+  if(pts.length<3) return pts;
+  let dm=0,k=0;const a=pts[0],b=pts[pts.length-1];
+  for(let i=1;i<pts.length-1;i++){const d=segDist(pts[i],a,b);if(d>dm){dm=d;k=i}}
+  if(dm<=eps) return [a,b];
+  const l=dp(pts.slice(0,k+1),eps),r=dp(pts.slice(k),eps);
+  return l.slice(0,-1).concat(r);
+}
+function simplifyRing(r,eps){
+  const c=[];const n=r.length;
+  for(let i=0;i<n;i++){const p=r[(i-1+n)%n],q=r[i],s=r[(i+1)%n];if((q[0]-p[0])*(s[1]-q[1])-(q[1]-p[1])*(s[0]-q[0])!==0)c.push(q)}
+  if(c.length<4) return c;
+  let k=0,dm=0;for(let i=1;i<c.length;i++){const d=(c[i][0]-c[0][0])**2+(c[i][1]-c[0][1])**2;if(d>dm){dm=d;k=i}}
+  const a=dp(c.slice(0,k+1),eps),b=dp(c.slice(k).concat([c[0]]),eps);
+  const out=a.slice(0,-1).concat(b.slice(0,-1));
+  return out.length>=3?out:c;
+}
+function outline(inside,x0,y0,x1,y1){
+  x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(W-1,x1);y1=Math.min(H-1,y1);
+  const w=x1-x0+1,h=y1-y0+1,VW=w+1;if(w<=0||h<=0) return [];
+  const g=new Uint8Array(w*h);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++) if(inside(x0+x,y0+y)) g[y*w+x]=1;
+  const at=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&g[y*w+x]===1;
+  const next=new Map(),add=(a,b)=>{const l=next.get(a);if(l)l.push(b);else next.set(a,[b])},V=(x,y)=>y*VW+x;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){if(!g[y*w+x])continue;
+    if(!at(x,y-1))add(V(x,y),V(x+1,y));
+    if(!at(x+1,y))add(V(x+1,y),V(x+1,y+1));
+    if(!at(x,y+1))add(V(x+1,y+1),V(x,y+1));
+    if(!at(x-1,y))add(V(x,y+1),V(x,y));}
+  const rings=[];
+  while(next.size){
+    const s0=next.keys().next().value;const ring=[];let v=s0,guard=0;
+    do{ring.push(v);const l=next.get(v);if(!l)break;const nv=l.pop();if(!l.length)next.delete(v);v=nv}while(v!==s0&&guard++<4e6);
+    const pts=ring.map(id=>[id%VW+x0,Math.floor(id/VW)+y0]);
+    const s=simplifyRing(pts,1.6);
+    if(s.length>=3) rings.push(s.map(([x,y])=>[-y,x]));
+  }
+  return rings;
+}
+function aneis(cells,bb){
+  if(!cells||!cells.length) return [];
+  for(const i of cells)mark[i]=1;
+  const r=outline((x,y)=>mark[y*W+x]===1,bb[0]-X0,bb[1]-Y0,bb[2]-X0,bb[3]-Y0);
+  for(const i of cells)mark[i]=0;
+  return r;
+}
+function bbDe(cells){let a=1e9,b=1e9,c=-1,e=-1;for(const i of cells){const x=i%W,y=(i-x)/W;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}return [a+X0,b+Y0,c+X0,e+Y0]}
+
+/* ---- votos ---- */
+let reads=[],bichos=[],loose=[],agora=0;
+/* cada celula guarda soma_pesos*4096 + soma_pesos_conhecidas. Peso = idade da leitura (2 ate 40 min, 1 depois). */
+const votes=new Uint32Array(W*H),ban=new Uint8Array(W*H);
+const V_CONHECIDA=4097,V_CURINGA=4096,totalDe=v=>v>>>12;
+const faixasCache=new Map();
+function faixasDe(rd){
+  const k=rd.x+','+rd.y+','+rd.p.dist+','+(rd.p.dir||'');
+  let f=faixasCache.get(k);if(f) return f;
+  const[x0,y0,x1,y1]=box(rd),p=rd.p,dir=p.dir||'';
+  const nN=dir.includes('north'),nS=dir.includes('south'),nE=dir.includes('east'),nW=dir.includes('west');
+  const cx=rd.x-X0,cy=rd.y-Y0,out=[];
+  for(let y=y0;y<=y1;y++){
+    const dy=y-cy;
+    if(p.dist!=='beside'){if(nN&&dy>=0)continue;if(nS&&dy<=0)continue}
+    let xa=x0,xb=x1;
+    if(p.dist!=='beside'){if(nE)xa=Math.max(xa,cx+1);if(nW)xb=Math.min(xb,cx-1)}
+    const ty=y+Y0;let ini=-1;
+    for(let x=xa;x<=xb+1;x++){const ok=x<=xb&&fits(rd,x+X0,ty);
+      if(ok&&ini<0)ini=x;else if(!ok&&ini>=0){out.push(y,ini,x-1);ini=-1}}
+  }
+  f=Int32Array.from(out);
+  if(faixasCache.size>600) faixasCache.delete(faixasCache.keys().next().value);
+  faixasCache.set(k,f);return f;
+}
+const W1=W+1,difV=new Int32Array(W1*H),rowMax=new Uint32Array(H),rowSujo=new Uint8Array(H);
+function addRegion(rd,delta){
+  const f=faixasDe(rd);
+  for(let k=0;k<f.length;k+=3){const y=f[k],row=y*W1;rowSujo[y]=1;difV[row+f[k+1]]+=delta;difV[row+f[k+2]+1]-=delta}
+}
+function recalcLinha(y){let m=0,acc=0;const a=y*W,d=y*W1;
+  for(let x=0;x<W;x++){acc+=difV[d+x];const j=a+x;votes[j]=acc;if(acc>m&&(acc&4095)&&!ban[j]&&(!walk||walk[j]))m=acc}
+  rowMax[y]=m;rowSujo[y]=0}
+function picoVotos(){
+  let mx=0,ly=-1;
+  for(let y=0;y<H;y++){if(rowSujo[y])recalcLinha(y);if(rowMax[y]>mx){mx=rowMax[y];ly=y}}
+  if(ly<0) return [0,-1];
+  const a=ly*W,b=a+W;for(let j=a;j<b;j++)if(votes[j]===mx&&!ban[j]&&(!walk||walk[j]))return [mx,j];
+  return [0,-1];
+}
+const vistoEm=new Uint32Array(W*H);let vistoGer=0;
+function component(start,v){
+  if(++vistoGer>=4294967295){vistoEm.fill(0);vistoGer=1}
+  const out=[],g=vistoGer;let h=0;out.push(start);vistoEm[start]=g;
+  while(h<out.length){const i=out[h++],x=i%W,y=(i-x)/W;
+    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
+      if(vistoEm[j]!==g&&!ban[j]&&votes[j]===v){vistoEm[j]=g;out.push(j)}}}
+  return out;
+}
+/* algumas celulas espalhadas da area (para testar se uma leitura passa perto dela) */
+function amostra(cells,n){
+  const out=[];if(!cells||!cells.length) return out;
+  const passo=Math.max(1,Math.floor(cells.length/n));
+  for(let k=0;k<cells.length;k+=passo){const i=cells[k];out.push([celX(i),celY(i)])}
+  /* os extremos tambem (a borda e onde o erro de 1-3 sqm aparece) */
+  let a=cells[0],b=cells[0],c=cells[0],e=cells[0];
+  for(const i of cells){if(celX(i)<celX(a))a=i;if(celX(i)>celX(b))b=i;if(celY(i)<celY(c))c=i;if(celY(i)>celY(e))e=i}
+  for(const i of [a,b,c,e])out.push([celX(i),celY(i)]);
+  return out;
+}
+function cobre(rd,am,bb,f){
+  if(!am.length) return false;
+  const bx=box(rd);
+  if(bx[0]+X0>bb[2]+f||bx[2]+X0<bb[0]-f||bx[1]+Y0>bb[3]+f||bx[3]+Y0<bb[1]-f) return false;
+  for(const [x,y] of am) if(fitsPerto(rd,x,y,f)) return true;
+  return false;
+}
+function atualizaBicho(B){
+  let a=1e9,b=1e9,c=-1,e=-1,sx=0,sy=0,land=0;
+  for(const i of B.cells){const x=i%W,y=(i-x)/W;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y;sx+=x;sy+=y;if(!walk||walk[i])land++}
+  const mx=sx/B.cells.length,my=sy/B.cells.length;let rep=B.cells[0],best=1e18;
+  for(const i of B.cells){if(walk&&land&&!walk[i])continue;const x=i%W,y=(i-x)/W,d=(x-mx)**2+(y-my)**2;if(d<best){best=d;rep=i}}
+  B.bb=[a+X0,b+Y0,c+X0,e+Y0];B.land=land;B.x=celX(rep);B.y=celY(rep);
+}
+/* corta do bicho os quadrados que nao passam no teste; se nao sobrar nada (ou so mar), nao corta */
+function cortarI(B,manter){
+  const novo=[];let anda=!walk;for(const i of B.cells){if(manter(i)){novo.push(i);if(!anda&&walk[i])anda=true}}
+  if(!novo.length||!anda) return false;
+  if(novo.length!==B.cells.length){B.cells=novo;atualizaBicho(B);B.refinado=true}
+  return true;
+}
+const cortar=(B,manter)=>cortarI(B,i=>manter(celX(i),celY(i)));
+const ehEco=i=>reads[i].eco>=0;
+/* leituras que de fato definem a area (nem repetidas, nem de borda, nem toleradas) */
+const nucleoDe=B=>B.reads.filter(i=>!ehEco(i)&&!reads[i].borda&&!reads[i].tol);
+
+/* ---- achar os bichos de uma dificuldade ---- */
+function descascar(k,conhecidas,curingas){
+  difV.fill(0);ban.fill(0);rowSujo.fill(1);
+  let rem=conhecidas.slice();
+  for(const i of rem) addRegion(reads[i],reads[i].w*V_CONHECIDA);
+  for(const i of curingas) addRegion(reads[i],reads[i].w*V_CURINGA);
+  let voltas=0;
+  while(rem.length>=1&&rem.length+curingas.length>=2&&voltas++<400){
+    const [mx,at]=picoVotos();
+    if(totalDe(mx)<2) break;
+    const cells=component(at,mx);
+    let sx=0,sy=0,a=W,b=H,c=0,e=0;
+    for(const i of cells){const x=i%W,y=(i-x)/W;sx+=x;sy+=y;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}
+    const mx_=sx/cells.length,my_=sy/cells.length;
+    let rep=cells[0],best=1e18,land=0;
+    for(const i of cells){if(walk&&!walk[i])continue;land++;const x=i%W,y=(i-x)/W,d=(x-mx_)**2+(y-my_)**2;if(d<best){best=d;rep=i}}
+    const rx=rep%W+X0,ry=(rep-rep%W)/W+Y0;
+    const mK=rem.filter(i=>fits(reads[i],rx,ry)),mU=curingas.filter(i=>fits(reads[i],rx,ry));
+    if(mK.length<1||mK.length+mU.length<2){for(const i of cells){ban[i]=1;rowSujo[(i-i%W)/W]=1}continue}
+    /* folga nas bordas: leitura que passa a 1 sqm da area tambem e deste bicho (nao corta a area) */
+    const bb=[a+X0,b+Y0,c+X0,e+Y0],am=amostra(cells,48);am.push([rx,ry]);
+    const bK=rem.filter(i=>!mK.includes(i)&&cobre(reads[i],am,bb,FOLGA)),bU=curingas.filter(i=>!mU.includes(i)&&cobre(reads[i],am,bb,FOLGA));
+    for(const i of bK.concat(bU)) reads[i].borda=true;
+    const K=mK.concat(bK),U=mU.concat(bU);
+    bichos.push({diff:k,reads:K.concat(U),conhecidas:K.length,curingas:U.length,cells,land,x:rx,y:ry,bb,agree:totalDe(mx)});
+    for(const i of K) addRegion(reads[i],-reads[i].w*V_CONHECIDA);
+    for(const i of U) addRegion(reads[i],-reads[i].w*V_CURINGA);
+    rem=rem.filter(i=>!K.includes(i));
+    for(const i of U) curingas.splice(curingas.indexOf(i),1);
+  }
+  return rem;
+}
+const tempoDe=B=>{let t=-Infinity;for(const i of B.reads)t=Math.max(t,reads[i].t||-Infinity);return t};
+const difCompat=(d,B)=>ehCuringa(d)||B.diff==='unknown'||B.diff===d;
+const AVISO_TOL=`erra a área do bicho por até ${TOL_DIST} sqm (posição gravada com atraso ou o bicho andou): conta para o bicho, mas não corta a área`;
+/* ---- tolerar uma leitura errada (1): leitura solta ou bicho pequeno que quase bate num bicho maior ---- */
+function toleraQuaseBate(){
+  bichos.forEach(B=>{B.t=tempoDe(B);B._am=amostra(B.cells,64);B._am.push([B.x,B.y])});
+  /* bicho pequeno (ate 3 leituras) colado num bicho bem maior: e o mesmo, com 1-2 leituras tortas */
+  const ordem=bichos.slice().sort((p,q)=>q.reads.length-p.reads.length);
+  const fora=new Set();
+  for(const S of ordem.slice().reverse()){
+    if(fora.has(S)||S.reads.length>3) continue;
+    const A=ordem.find(A=>A!==S&&!fora.has(A)&&A.reads.length>=4&&A.reads.length>=2*S.reads.length&&(S.diff===A.diff||S.diff==='unknown'||A.diff==='unknown')
+      &&juntosNoTempo(S.t,A.t)&&S.reads.every(i=>cobre(reads[i],A._am,A.bb,TOL_DIST)));
+    if(!A) continue;
+    for(const i of S.reads){reads[i].tol=true;reads[i].borda=false;reads[i].warn=AVISO_TOL;A.reads.push(i);if(ehCuringa(diffOf(reads[i].m)))A.curingas++;else A.conhecidas++}
+    fora.add(S);
+  }
+  if(fora.size) bichos=bichos.filter(B=>!fora.has(B));
+  /* leitura solta que passa a ate 3 sqm de um bicho */
+  loose=loose.filter(i=>{
+    const r=reads[i],d=diffOf(r.m);let alvo=null;
+    for(const B of bichos){if(!difCompat(d,B)||!juntosNoTempo(r.t,B.t))continue;if(cobre(r,B._am,B.bb,TOL_DIST)&&(!alvo||B.reads.length>alvo.reads.length))alvo=B}
+    if(!alvo) return true;
+    r.tol=true;r.warn=AVISO_TOL;alvo.reads.push(i);if(ehCuringa(d))alvo.curingas++;else alvo.conhecidas++;
+    return false;
+  });
+  /* bicho "fantasma": so leituras far/very far, e TODAS tambem batem em outros bichos maiores (de dificuldade
+     compativel) e mais confiaveis (com leitura perto, com mais leituras ou com area bem menor). Quase sempre e um cruzamento de fatias longas que pertencem a outros bichos: desfaz e
+     entrega cada leitura ao bicho maior em que ela bate. */
+  const semEco=B=>B.reads.filter(i=>!ehEco(i)).length;
+  const solido=B=>B.reads.some(i=>reads[i].p.dist==='close'||reads[i].p.dist==='beside');
+  for(let volta=0;volta<3;volta++){
+    let desfez=false;
+    for(const B of bichos.slice().sort((p,q)=>p.reads.length-q.reads.length)){
+      if(B.reads.some(i=>reads[i].p.dist==='close'||reads[i].p.dist==='beside')) continue;
+      const destino=new Map();
+      const ok=B.reads.every(i=>{const r=reads[i],d=diffOf(r.m);let alvo=null;
+        for(const A of bichos){if(A===B||!(solido(A)||semEco(A)>semEco(B)||A.land*3<B.land)||!difCompat(d,A)||!juntosNoTempo(r.t,A.t))continue;
+          if(cobre(r,A._am,A.bb,FOLGA)&&(!alvo||A.reads.length>alvo.reads.length))alvo=A}
+        if(alvo)destino.set(i,alvo);return !!alvo});
+      if(!ok) continue;
+      for(const [i,A] of destino){reads[i].borda=true;A.reads.push(i);if(ehCuringa(diffOf(reads[i].m)))A.curingas++;else A.conhecidas++}
+      bichos=bichos.filter(q=>q!==B);desfez=true;break;
+    }
+    if(!desfez) break;
+  }
+  bichos.forEach(B=>delete B._am);
+}
+/* ---- tolerar uma leitura errada (2): onde o bicho estaria se UMA das leituras estiver errada.
+   Entra no contorno pontilhado ("ainda pode estar aqui"). Conta feita com as faixas de cada leitura. */
+function areaTolerante(B){
+  const core=nucleoDe(B);const n=core.length;if(n<4) return null;
+  const bx=core.map(i=>box(reads[i]));
+  let u=null;
+  for(let k=0;k<n;k++){
+    let r=[0,0,W-1,H-1];
+    for(let j=0;j<n;j++){if(j===k)continue;const b=bx[j];r=[Math.max(r[0],b[0]),Math.max(r[1],b[1]),Math.min(r[2],b[2]),Math.min(r[3],b[3])]}
+    if(r[0]>r[2]||r[1]>r[3]) continue;
+    u=u?[Math.min(u[0],r[0]),Math.min(u[1],r[1]),Math.max(u[2],r[2]),Math.max(u[3],r[3])]:r;
+  }
+  if(!u) return null;
+  const ww=u[2]-u[0]+1,wh=u[3]-u[1]+1;if(ww*wh>2500000) return null;
+  const dif=new Int16Array((ww+1)*wh),cnt=new Int16Array(ww*wh);
+  for(const i of core){const f=faixasDe(reads[i]);
+    for(let k=0;k<f.length;k+=3){const y=f[k];if(y<u[1]||y>u[3])continue;const xa=Math.max(f[k+1],u[0]),xb=Math.min(f[k+2],u[2]);if(xa>xb)continue;
+      const row=(y-u[1])*(ww+1);dif[row+xa-u[0]]++;dif[row+xb-u[0]+1]--}}
+  for(let y=0;y<wh;y++){let acc=0;const a=y*(ww+1),c=y*ww;for(let x=0;x<ww;x++){acc+=dif[a+x];cnt[c+x]=acc}}
+  /* so o que encosta na area principal (8 vizinhos), com n-1 leituras concordando */
+  const visto=new Uint8Array(ww*wh),fila=[],out=[];
+  for(const i of B.cells){const x=i%W-u[0],y=(i-i%W)/W-u[1];if(x<0||y<0||x>=ww||y>=wh)continue;const k=y*ww+x;if(!visto[k]){visto[k]=1;fila.push(k)}}
+  let h=0;
+  while(h<fila.length){const k=fila[h++],x=k%ww,y=(k-x)/ww;
+    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=ww||ny>=wh)continue;const j=ny*ww+nx;
+      if(visto[j]||cnt[j]<n-1)continue;visto[j]=1;fila.push(j);out.push((ny+u[1])*W+nx+u[0])}}
+  return out;
+}
+/* ---- usar o andar: "on a higher/lower level", "above/below you" e "to the X" (mesmo andar) ---- */
+function andarDe(B){
+  let mn=0,mx=15,tem=false;
+  for(const i of B.reads){const r=reads[i];if(r.tol||!r.p||!r.p.lvl||!Number.isFinite(r.z))continue;
+    let a=0,b=15;
+    if(r.p.lvl==='same'){a=b=r.z}else if(r.p.lvl==='higher'){b=r.z-1}else if(r.p.lvl==='lower'){a=r.z+1}
+    mn=Math.max(mn,a);mx=Math.min(mx,b);tem=true}
+  if(!tem||mn>mx) return null;   /* sem informacao, ou leituras brigando (o bicho trocou de andar) */
+  return {min:mn,max:mx};
+}
+const bitsAndar=A=>{let m=0;for(let z=A?A.min:0;z<=(A?A.max:15);z++)m|=1<<z;return m};
+
+/* ---- refinamento: zonas de exclusao e regra do mais proximo (com folga de 1 sqm) ---- */
+function refinar(){
+  if(!bichos.length) return;
+  bichos.forEach(B=>{B.t=tempoDe(B);B.membros=new Set(B.reads);B.refinado=false;B.exclusoes=[]});
+  const suspeita=(r,txt)=>{if(!r.warn)r.warn=txt};
+  /* 1) zonas de exclusao: toda leitura valida, de qualquer pessoa e dificuldade */
+  bichos.forEach((B,n)=>{
+    reads.forEach((r,i)=>{
+      if(!r.p||B.membros.has(i)||!juntosNoTempo(r.t,B.t)) return;
+      const rr=raioExclusao(r.p)-FOLGA;if(rr<0||distMinBB(r.x,r.y,B.bb)>rr) return;
+      if(cortar(B,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))>rr)) B.exclusoes.push([r.x,r.y,rr]);
+      else suspeita(r,`contradiz o bicho ${n+1}: diz que não há bicho tão perto de quem lançou`);
+    });
+  });
+  /* o "possivel": a area depois das zonas de exclusao, mais 1 sqm de folga em volta, mais onde o bicho
+     estaria se UMA leitura estiver errada. Aparece pontilhado. */
+  bichos.forEach(B=>{
+    const passa=i=>{const x=celX(i),y=celY(i);for(const [ex,ey,rr] of B.exclusoes)if(Math.max(Math.abs(x-ex),Math.abs(y-ey))<=rr)return false;return true};
+    const extra=[];for(const i of B.cells)mark[i]=1;
+    const poe=i=>{if(!mark[i]&&passa(i)){mark[i]=1;extra.push(i)}};
+    for(const i of B.cells){const x=i%W,y=(i-x)/W;
+      for(let oy=-FOLGA;oy<=FOLGA;oy++)for(let ox=-FOLGA;ox<=FOLGA;ox++){const nx=x+ox,ny=y+oy;if(nx>=0&&ny>=0&&nx<W&&ny<H)poe(ny*W+nx)}}
+    for(const i of B.cellsTol||[]) poe(i);
+    for(const i of B.cells)mark[i]=0;for(const i of extra)mark[i]=0;
+    B.cellsPossivel=extra.length?B.cells.concat(extra):B.cells;
+  });
+  /* 2) regra do mais proximo, repetindo enquanto as areas encolherem. So com leituras de
+     dificuldade conhecida, que nao sejam repetidas nem toleradas. */
+  const certas=B=>B.reads.filter(i=>!ehCuringa(diffOf(reads[i].m))&&!ehEco(i)&&!reads[i].tol);
+  for(let volta=0;volta<6;volta++){
+    let mudou=false;
+    bichos.forEach((A,na)=>{
+      const antes=A.cells.length;
+      bichos.forEach((B,nb)=>{
+        if(nb===na||!juntosNoTempo(A.t,B.t)) return;
+        if(Math.max(0,A.bb[0]-B.bb[2],B.bb[0]-A.bb[2],A.bb[1]-B.bb[3],B.bb[1]-A.bb[3])<30) return;
+        if(certas(B).length<3) return;
+        for(const i of certas(A)){const r=reads[i],lim=distMaxBB(r.x,r.y,B.bb)+FOLGA;
+          if(distMaxBB(r.x,r.y,A.bb)<=lim) continue;
+          if(!cortar(A,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))<=lim)) suspeita(r,`o bicho ${nb+1} fica mais perto de quem lançou`);}
+        for(const i of certas(B)){const r=reads[i],lim=distMinBB(r.x,r.y,B.bb)-FOLGA;
+          if(distMinBB(r.x,r.y,A.bb)>=lim) continue;
+          if(!cortar(A,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))>=lim)) suspeita(r,`o bicho ${na+1} ficaria mais perto de quem lançou`);}
+      });
+      if(A.cells.length!==antes) mudou=true;
+    });
+    if(!mudou) break;
+  }
+}
+/* ---- andar: so os quadrados que tem chao nos andares possiveis ---- */
+function cortaPorAndar(B){
+  B.andar=andarDe(B);
+  if(!andares) return;
+  const M=bitsAndar(B.andar);
+  if(cortarI(B,i=>(andares[i]&M)!==0)&&B.andar) B.cortouAndar=true;
+  const p=B.cellsPossivel.filter(i=>(andares[i]&M)!==0);if(p.length) B.cellsPossivel=p;
+}
+
+function triangulate(){
+  bichos=[];loose=[];
+  reads.forEach(r=>{r.b=-1;r.warn='';r.eco=-1;r.borda=false;r.tol=false});
+  const valid=[];reads.forEach((r,i)=>{if(r.p)valid.push(i)});
+  /* exivas repetidos: mesma pessoa, mesmo lugar (ate 2 sqm), mesma resposta, mesma dificuldade, em ate
+     10 min -> so o primeiro vota (com a idade do mais novo). Os outros so acompanham. */
+  const grupos=new Map(),reps=[];
+  for(const i of valid){const r=reads[i],k=(r.who||'')+'|'+r.p.dist+'|'+(r.p.dir||'')+'|'+(r.p.lvl||'')+'|'+diffOf(r.m);
+    const L=grupos.get(k)||[];let rep=-1;
+    for(const q of L){const Q=reads[q];if(cheb(Q.x,Q.y,r.x,r.y)<=ECO_DIST&&Math.abs(r.t-Q.tUlt)<=ECO_MS){rep=q;break}}
+    if(rep>=0){r.eco=rep;const Q=reads[rep];Q.tUlt=Math.max(Q.tUlt,r.t);Q.w=Math.max(Q.w,r.w)}
+    else{r.tUlt=r.t;L.push(i);grupos.set(k,L);reps.push(i)}}
+  const porDif=new Map(),curingas=[];
+  for(const i of reps){const k=diffOf(reads[i].m);if(ehCuringa(k)){curingas.push(i);continue}if(!porDif.has(k))porDif.set(k,[]);porDif.get(k).push(i)}
+  for(const [k,g] of [...porDif].sort((A,B)=>B[1].length-A[1].length)) loose.push(...descascar(k,g,curingas));
+  if(curingas.length) loose.push(...descascar('unknown',curingas.splice(0),[]));
+  toleraQuaseBate();
+  /* as repetidas vao junto com a leitura que votou por elas */
+  const donoRep=new Map();bichos.forEach(B=>B.reads.forEach(i=>donoRep.set(i,B)));
+  for(const i of valid){const r=reads[i];if(r.eco<0)continue;const B=donoRep.get(r.eco);if(B){B.reads.push(i);if(ehCuringa(diffOf(r.m)))B.curingas++;else B.conhecidas++}else loose.push(i)}
+  bichos.sort((p,q)=>q.reads.length-p.reads.length||p.cells.length-q.cells.length);
+  bichos.forEach((B,n)=>{B.reads.forEach(i=>reads[i].b=n);B.cellsTol=areaTolerante(B)});
+  refinar();
+  bichos.forEach(cortaPorAndar);
+  /* aviso: outro bicho com certeza mais perto de quem lancou */
+  bichos.forEach((B,n)=>B.reads.forEach(i=>{
+    const r=reads[i],[a,b,c,e]=B.bb;
+    const dBmin=Math.max(Math.max(a-r.x,0,r.x-c),Math.max(b-r.y,0,r.y-e));
+    bichos.forEach((A,m)=>{if(m===n)return;const[p,q,s,t]=A.bb;
+      const dAmax=Math.max(Math.abs(r.x-p),Math.abs(r.x-s),Math.abs(r.y-q),Math.abs(r.y-t));
+      if(dAmax+FOLGA<dBmin&&!r.warn) r.warn=`o bicho ${m+1} fica mais perto de quem lançou`;});
+  }));
+}
+
+/* ---- mortes e areas que sumiram ---- */
+function distArea(x,y,B){
+  const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;if(!cs)return 1e9;
+  if(distMinBB(x,y,bb)>RAIO_MORTE) return distMinBB(x,y,bb);
+  let d=1e9;for(const i of cs){const k=Math.max(Math.abs(celX(i)-x),Math.abs(celY(i)-y));if(k<d){d=k;if(!d)break}}
+  return d;
+}
+function exivaQueApaga(B){
+  const bb=B.bbPossivel||B.bb;if(!Number.isFinite(B.t))return null;
+  let achou=null;
+  reads.forEach((r,i)=>{
+    if(!r.p||B.membros&&B.membros.has(i)||!(r.t>B.t+SUMIU_FOLGA)) return;
+    const rr=raioExclusao(r.p)-FOLGA;if(rr<0||distMaxBB(r.x,r.y,bb)>rr) return;
+    if(!achou||r.t<achou.t) achou=r;
+  });
+  return achou;
+}
+function exivaQueDesmente(e){
+  let achou=null;
+  for(const r of reads){
+    if(!r.p||!(r.t>e.t+MARCADOR_FOLGA)) continue;
+    const rr=raioExclusao(r.p);if(rr<0||cheb(r.x,r.y,e.x,e.y)>rr) continue;
+    if(!achou||r.t<achou.t) achou=r;
+  }
+  return achou;
+}
+function bichoPerto(x,y){
+  let alvo=-1,melhor=11;
+  bichos.forEach((B,n)=>{const bb=B.bbPossivel||B.bb;if(!bb||distMinBB(x,y,bb)>10)return;const d=distArea(x,y,B);if(d<melhor){melhor=d;alvo=n}});
+  return alvo;
+}
+function poeBBs(){bichos.forEach(B=>{if(B.cellsPossivel&&B.cellsPossivel!==B.cells)B.bbPossivel=bbDe(B.cellsPossivel);else B.bbPossivel=B.bb})}
+function limpaMortosESumidos(eventos,lim,demo){
+  const sumidos=[];let mortes=[];
+  if(demo) return {mortes,sumidos};
+  const porCriatura=new Map();
+  for(const e of eventos){if(e.tipo==='avistado'||e.t<lim)continue;const q=porCriatura.get(e.criatura);
+    if(!q)porCriatura.set(e.criatura,{...e,quem:[e],bicho:-1});else q.quem.push(e)}
+  mortes=[...porCriatura.values()];
+  for(let passo=0;passo<4&&bichos.length;passo++){
+    poeBBs();
+    const tirar=new Set();
+    for(const m of mortes) bichos.forEach((B,n)=>{
+      if(distArea(m.x,m.y,B)>RAIO_MORTE) return;
+      let tirou=false;for(const i of B.reads){const r=reads[i];if(!(r.t>m.t+30000)){tirar.add(r.id);tirou=true}}
+      if(tirou){m.tirou=true;if(m.bicho<0&&!passo)m.bicho=n}
+    });
+    bichos.forEach(B=>{
+      if(B.reads.some(i=>tirar.has(reads[i].id))) return;
+      const r=exivaQueApaga(B);if(!r) return;
+      for(const i of B.reads) if(reads[i].t<r.t) tirar.add(reads[i].id);
+      if(!sumidos.some(u=>Math.max(Math.abs(u.x-B.x),Math.abs(u.y-B.y))<=RAIO_MORTE)) sumidos.push({x:B.x,y:B.y,diff:B.diff,quem:r.who,t:r.t});
+    });
+    if(!tirar.size) break;
+    reads=reads.filter(r=>!tirar.has(r.id));
+    triangulate();
+  }
+  return {mortes,sumidos};
+}
+
+/* ---- prova: o raio-X (ou a tela) viu o bicho -> a area vira o ponto; varredura -> risca o que foi olhado ---- */
+function janela(px,py,zp,z){
+  if(zp<=7?z>7:Math.abs(z-zp)>2) return null;
+  const dz=z-zp;return [px-8-dz,py-6-dz,px+9-dz,py+7-dz];
+}
+function provaAvistado(eventos,lim){
+  const vivos=new Map(),mortos=new Set();
+  for(const e of eventos){if(e.t<lim)continue;
+    if(e.tipo==='avistado'){if(agora-e.t>AVISTADO_MS)continue;const q=vivos.get(e.criatura);if(!q||q.t<e.t)vivos.set(e.criatura,e)}
+    else mortos.add(e.criatura)}
+  for(const [c,e] of vivos){if(mortos.has(c)||exivaQueDesmente(e)){vivos.delete(c);continue}
+    const n=bichoPerto(e.x,e.y);if(n<0)continue;const B=bichos[n];if(B.prova&&B.prova.t>=e.t)continue;B.prova=e}
+  bichos.forEach(B=>{const e=B.prova;if(!e)return;
+    const antes=new Set(B.cellsPossivel||B.cells);for(const i of B.cells)antes.add(i);
+    const novo=[];
+    for(let y=e.y-PROVA_RAIO;y<=e.y+PROVA_RAIO;y++)for(let x=e.x-PROVA_RAIO;x<=e.x+PROVA_RAIO;x++){
+      if(x<X0||y<Y0||x>=X0+W||y>=Y0+H)continue;novo.push((y-Y0)*W+(x-X0))}
+    if(!novo.length) return;
+    B.cellsPossivel=[...antes];B.cells=novo;atualizaBicho(B);B.andar={min:e.z,max:e.z,certo:true};
+    B.prova={tipo:e.raiox?'raiox':'visto',x:e.x,y:e.y,z:e.z,t:e.t,monstro:e.monstro,jogador:e.jogador};
+    /* leitura da mesma hora que nao bate com onde ele foi visto: suspeita */
+    for(const i of B.reads){const r=reads[i];if(!r.p||Math.abs(r.t-e.t)>5*60000||r.warn)continue;
+      if(!fitsPerto(r,e.x,e.y,FOLGA+PROVA_RAIO)) r.warn=`não bate com onde o ${e.monstro||'bicho'} foi ${e.raiox?'detectado no raio-X':'visto'}`}
+  });
+}
+function provaVarredura(varreduras){
+  const vs=varreduras.filter(v=>agora-v.t<=PROVA_VARRE_MS&&v.t>=0);
+  if(!vs.length) return;
+  bichos.forEach(B=>{
+    if(B.prova) return;
+    const M=bitsAndar(B.andar),F=[];for(let z=0;z<=15;z++)if(M&(1<<z))F.push(z);
+    const [x0,y0,x1,y1]=B.bb,w=x1-x0+1,h=y1-y0+1;
+    if(w*h>4000000) return;
+    const cov=new Uint16Array(w*h);let tem=false;
+    for(const v of vs) for(let k=0;k+1<v.pts.length;k+=2){const px=v.pts[k],py=v.pts[k+1];
+      for(const z of F){const r=janela(px,py,v.z,z);if(!r)continue;
+        const ax=Math.max(r[0],x0),bx=Math.min(r[2],x1),ay=Math.max(r[1],y0),by=Math.min(r[3],y1);if(ax>bx||ay>by)continue;tem=true;
+        for(let y=ay;y<=by;y++){let q=(y-y0)*w+(ax-x0);for(let x=ax;x<=bx;x++,q++)cov[q]|=1<<z}}}
+    if(!tem) return;
+    const olhado=i=>{const x=celX(i),y=celY(i),need=(andares?andares[i]:0xffff)&M;if(!need)return false;return (cov[(y-y0)*w+(x-x0)]&need)===need};
+    const antes=B.cells.length;
+    if(cortarI(B,i=>!olhado(i))){if(B.cells.length<antes)B.varridoCortou=antes-B.cells.length}
+    else B.varridaToda=true;   /* a area inteira ja foi olhada e ninguem viu: provavelmente saiu ou morreu */
+  });
+}
+
+/* ---- entrada principal ---- */
+function calcula(inp){
+  agora=inp.agora;
+  reads=inp.reads.map(r=>({id:r.id,x:r.x,y:r.y,z:r.z,m:r.m,t:r.t,who:r.who||'',p:parse(r.m)}));
+  reads.forEach(r=>{r.w=pesoIdade(Math.max(0,agora-(r.t||agora)))});
+  const lim=inp.lim;
+  triangulate();
+  const {mortes,sumidos}=limpaMortosESumidos(inp.eventos||[],lim,inp.demo);
+  poeBBs();
+  if(!inp.demo){provaAvistado(inp.eventos||[],lim);provaVarredura(inp.varreduras||[])}
+  /* saida */
+  const transf=[];
+  const outB=bichos.map(B=>{
+    if(!B.cellsPossivel) B.cellsPossivel=B.cells;
+    const cells=Int32Array.from(B.cells),pos=B.cellsPossivel.length>B.cells.length?Int32Array.from(B.cellsPossivel):null;
+    const bbP=pos?bbDe(pos):B.bb;
+    transf.push(cells.buffer);if(pos)transf.push(pos.buffer);
+    let tIni=Infinity,tUlt=-Infinity,nEco=0,nTol=0;
+    for(const i of B.reads){const r=reads[i];if(r.t<tIni)tIni=r.t;if(r.t>tUlt)tUlt=r.t;if(r.eco>=0)nEco++;if(r.tol)nTol++}
+    return {diff:B.diff,reads:B.reads,conhecidas:B.conhecidas,curingas:B.curingas,cells,cellsPossivel:pos,bb:B.bb,bbPossivel:bbP,land:B.land,
+      x:B.x,y:B.y,agree:B.agree,t:B.t,tIni,tUlt,andar:B.andar||null,prova:B.prova||null,varridaToda:!!B.varridaToda,varridoCortou:B.varridoCortou||0,
+      nEco,nTol,rings:aneis(B.cells,B.bb),ringsPossivel:pos?aneis(pos,bbP):null};
+  });
+  return {msg:{bichos:outB,reads:reads.map(r=>({id:r.id,b:r.b,warn:r.warn,eco:r.eco>=0,tol:r.tol,borda:r.borda})),
+    loose:loose.slice(),N:reads.filter(r=>r.p).length,mortes,sumidos},transf};
+}
+return {
+  setWalk(u8){walk=u8||null},
+  setAndares(u16){andares=u16||null},
+  calcula,
+  _teste:{parse,fits}
+};
+}
+</script>
 <script>
 {
-const VERSAO='v1.12.0';
+const VERSAO='v1.13.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -965,7 +1522,7 @@ let uid=0;
 let all=ONLINE?[]:load('ff-reads',[]).map(r=>({id:'l'+(uid++),x:r.x,y:r.y,z:r.z,m:r.m,t:r.t||lineTime(r.m)||Date.now(),who:'',p:null}));
 let hidden=new Set(load('ff-hidden',[]));
 let demoOn=false,demoReads=[];
-let reads=[];
+let reads=[],readsBase=[];   /* readsBase: o que entra na conta; reads: o resultado da ultima conta (com bicho de cada leitura) */
 let corte=-Infinity;   /* hora (do servidor) da ultima limpeza da sessao */
 /* Todos os sites tem que fazer exatamente a mesma conta com as mesmas leituras:
    - a janela de tempo usa a hora do SERVIDOR (o relogio do PC de cada um pode estar errado);
@@ -974,9 +1531,9 @@ let corte=-Infinity;   /* hora (do servidor) da ultima limpeza da sessao */
 const agoraJanela=()=>typeof agoraSrv==='function'?agoraSrv():Date.now();
 const ordemLeitura=(a,b)=>(a.t-b.t)||(String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0);
 function rebuild(){
-  if(demoOn){reads=demoReads;return}
+  if(demoOn){readsBase=demoReads.slice();return}
   const lim=Math.max(JANELA>0?agoraJanela()-JANELA*60000:-Infinity,corte);
-  reads=all.filter(r=>!hidden.has(r.id)&&r.t>=lim&&r.t>corte).sort(ordemLeitura);
+  readsBase=all.filter(r=>!hidden.has(r.id)&&r.t>=lim&&r.t>corte).sort(ordemLeitura);
 }
 let sb=null,liveTimer=null;
 function setLive(txt,cls){const el=$('live');el.textContent=txt;el.className='live'+(cls?' '+cls:'')}
@@ -993,7 +1550,7 @@ async function startLive(){
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaPessoas();carregaChat();carregaHunts();carregaCacada();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();
+  carregaPessoas();carregaChat();carregaHunts();carregaCacada();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();carregaSpawns();
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -1302,8 +1859,7 @@ map.on('click',e=>{if(editando||desenhoOn)return;const[x,y]=toXY(e);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mira&&!e.target.closest('input,textarea'))poeMira(null)});
 map.on('mousemove',e=>{const[x,y]=toXY(e);$('coord').textContent=(x>=X0&&x<X0+W&&y>=Y0&&y<Y0+H)?`${x}, ${y}, ${Z} · andar ${fl(Z)}`:'fora do mapa'});
 
-/* ===== contorno: transforma um conjunto de quadrados num poligono ===== */
-const mark=new Uint8Array(W*H);
+/* ===== contorno: transforma um conjunto de quadrados num poligono (so para a fatia da leitura selecionada) ===== */
 function segDist(p,a,b){const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));const x=a[0]+t*dx-p[0],y=a[1]+t*dy-p[1];return Math.sqrt(x*x+y*y)}
 function dp(pts,eps){
   if(pts.length<3) return pts;
@@ -1346,200 +1902,152 @@ function outline(inside,x0,y0,x1,y1){
   }
   return rings;
 }
-/* ===== triangulacao por bicho ===== */
+/* ===== triangulacao por bicho =====
+   A conta pesada (cruzar as fatias, achar cada bicho, refinar, tirar mortos e provar com raio-X e
+   varredura) roda em segundo plano, num Web Worker: a tela nunca congela, nem com muitos exivas
+   chegando juntos. O codigo da conta fica no <script id="nucleoTri"> la em cima. */
 const PAL=[[255,0,230],[0,229,255],[157,107,255],[255,255,255],[0,255,163],[255,140,200]];
 const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
-let bichos=[],loose=[],looseVotes=false,selB=-1;
-/* votos: cada celula guarda total*4096 + conhecidas. Uma leitura com dificuldade conhecida
-   soma 4097 (conta no total e nas conhecidas); uma "Unknown" soma 4096 (so no total). */
-const votes=new Uint32Array(W*H),ban=new Uint8Array(W*H);
-const V_CONHECIDA=4097,V_CURINGA=4096,totalDe=v=>v>>>12,conhecidasDe=v=>v&4095;
-function diffOf(m){const r=String(m).match(/difficulty level\s*"([^"]+)"/i);return r?r[1].toLowerCase():'sem dificuldade'}
-/* "Unknown" (quem exivou nao liberou o bestiario) e mensagem sem dificuldade valem como curinga:
-   a dificuldade e do bicho, entao a leitura pode ser de um bicho de qualquer dificuldade */
-const ehCuringa=k=>k==='unknown'||k==='sem dificuldade';
-/* A fatia de cada leitura e calculada uma vez so e guardada como faixas [linha, x inicial, x final]
-   (uma leitura nao muda). Somar/tirar do mapa de votos vira um laco simples, sem testar celula por
-   celula de novo. Antes isso era refeito a cada exiva novo e travava o mapa por segundos. */
-const faixasCache=new Map();
-function faixasDe(rd){
-  const k=rd.x+','+rd.y+','+rd.p.dist+','+(rd.p.dir||'')+','+R.beside+','+R.far+','+R.vfar+','+R.lo+','+R.hi;
-  let f=faixasCache.get(k);if(f) return f;
-  const[x0,y0,x1,y1]=box(rd),p=rd.p,dir=p.dir||'';
-  const nN=dir.includes('north'),nS=dir.includes('south'),nE=dir.includes('east'),nW=dir.includes('west');
-  const cx=rd.x-X0,cy=rd.y-Y0,out=[];
-  for(let y=y0;y<=y1;y++){
-    const dy=y-cy;
-    if(p.dist!=='beside'){if(nN&&dy>=0)continue;if(nS&&dy<=0)continue}
-    let xa=x0,xb=x1;
-    if(p.dist!=='beside'){if(nE)xa=Math.max(xa,cx+1);if(nW)xb=Math.min(xb,cx-1)}
-    const ty=y+Y0;let ini=-1;
-    for(let x=xa;x<=xb+1;x++){const ok=x<=xb&&fits(rd,x+X0,ty);
-      if(ok&&ini<0)ini=x;else if(!ok&&ini>=0){out.push(y,ini,x-1);ini=-1}}
-  }
-  f=Int32Array.from(out);
-  if(faixasCache.size>400) faixasCache.delete(faixasCache.keys().next().value);
-  faixasCache.set(k,f);return f;
-}
-/* soma (ou tira) a fatia de uma leitura no mapa de votos */
-function addRegion(rd,delta){   /* delta: +-V_CONHECIDA ou +-V_CURINGA */
-  const f=faixasDe(rd);
-  /* so marca inicio e fim de cada faixa (soma acumulada por linha depois, em recalcLinha) */
-  for(let k=0;k<f.length;k+=3){const y=f[k],row=y*W1;rowSujo[y]=1;difV[row+f[k+1]]+=delta;difV[row+f[k+2]+1]-=delta}
-}
-/* maior voto valido de cada linha: a busca do pico olha so as linhas que mudaram, em vez de
-   varrer os 6,5 milhoes de quadrados a cada bicho achado */
-const W1=W+1,difV=new Int32Array(W1*H),rowMax=new Uint32Array(H),rowSujo=new Uint8Array(H);
-function recalcLinha(y){let m=0,acc=0;const a=y*W,d=y*W1;
-  for(let x=0;x<W;x++){acc+=difV[d+x];const j=a+x;votes[j]=acc;if(acc>m&&(acc&4095)&&!ban[j]&&(!walk||walk[j]))m=acc}
-  rowMax[y]=m;rowSujo[y]=0}
-function picoVotos(){   /* [voto, celula]: o primeiro quadrado (de cima para baixo) com o maior voto */
-  let mx=0,ly=-1;
-  for(let y=0;y<H;y++){if(rowSujo[y])recalcLinha(y);if(rowMax[y]>mx){mx=rowMax[y];ly=y}}
-  if(ly<0) return [0,-1];
-  const a=ly*W,b=a+W;for(let j=a;j<b;j++)if(votes[j]===mx&&!ban[j]&&(!walk||walk[j]))return [mx,j];
-  return [0,-1];
-}
-/* celulas conectadas com o mesmo numero de votos */
-const vistoEm=new Uint32Array(W*H);let vistoGer=0;
-function component(start,v){
-  if(++vistoGer>=4294967295){vistoEm.fill(0);vistoGer=1}
-  const out=[],g=vistoGer;let h=0;out.push(start);vistoEm[start]=g;
-  while(h<out.length){const i=out[h++],x=i%W,y=(i-x)/W;
-    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
-      if(vistoEm[j]!==g&&!ban[j]&&votes[j]===v){vistoEm[j]=g;out.push(j)}}}
-  return out;
-}
+let bichos=[],loose=[],selB=-1;
 const cheb=(x,y,a,b)=>Math.max(Math.abs(x-a),Math.abs(y-b));
-/* ===== refinamento (ideias do TibiaInfo, adaptadas a muitas leituras de varias pessoas) =====
-   1) Zona de exclusao: "far" prova que nao ha bicho a menos de 100 de quem lancou, "very far"
-      a menos de 251, "to the" a menos de 5. Vale para qualquer bicho, de qualquer dificuldade.
-   2) Regra do mais proximo: o exiva aponta para o bicho mais perto de quem lancou. Entao
-      a) um bicho nao pode estar mais longe das suas leituras que o ponto mais longe de outro;
-      b) um bicho nao pode estar mais perto das leituras de outro que o ponto mais perto desse outro.
-   Cortes sempre pelo caso mais favoravel (so tira o que e impossivel com certeza). Uma leitura
-   que apagaria o bicho inteiro e ignorada e marcada como suspeita (posicao errada ou bicho antigo).
-   So comparamos leituras e bichos proximos no tempo: um bicho de 1 hora atras pode ja ter morrido. */
-const COEXISTE_MS=20*60000;
 const celX=c=>c%W+X0,celY=c=>(c-c%W)/W+Y0;
 const distMinBB=(x,y,b)=>Math.max(0,b[0]-x,x-b[2],b[1]-y,y-b[3]);
 const distMaxBB=(x,y,b)=>Math.max(x-b[0],b[2]-x,y-b[1],b[3]-y);
 function raioExclusao(p){return p.dist==='close'?R.beside:p.dist==='far'?R.far-1:p.dist==='vfar'?R.vfar-1:-1}
-const juntosNoTempo=(a,b)=>!(Number.isFinite(a)&&Number.isFinite(b))||Math.abs(a-b)<=COEXISTE_MS;
-function atualizaBicho(B){
-  let a=1e9,b=1e9,c=-1,e=-1,sx=0,sy=0,land=0;
-  for(const i of B.cells){const x=i%W,y=(i-x)/W;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y;sx+=x;sy+=y;if(!walk||walk[i])land++}
-  const mx=sx/B.cells.length,my=sy/B.cells.length;let rep=B.cells[0],best=1e18;
-  for(const i of B.cells){if(walk&&land&&!walk[i])continue;const x=i%W,y=(i-x)/W,d=(x-mx)**2+(y-my)**2;if(d<best){best=d;rep=i}}
-  B.bb=[a+X0,b+Y0,c+X0,e+Y0];B.land=land;B.x=celX(rep);B.y=celY(rep);B.rings=null;
+const PESO_VIRA_MS=40*60000;   /* mesma regra do nucleo: leitura com mais de 40 min vale metade */
+const PROVA_VARRE_MS=6*60000,AVISTADO_PROVA_MS=15*60000;
+const NUCLEO_SRC=document.getElementById('nucleoTri').textContent;
+let trab=null,trabOcupado=false,trabPendente=null,trabSeq=0,nucleoLocal=null,andaresOk=false,ultAss='',calcAtual=null;
+function nucleoNaPagina(){if(!nucleoLocal){nucleoLocal=new Function(NUCLEO_SRC+'\nreturn nucleoTriangulacao;')()();if(walk)nucleoLocal.setWalk(walk)}return nucleoLocal}
+function bootTrab(){
+  const N=nucleoTriangulacao();
+  async function carregaAndares(base,v){
+    /* chao de cada andar (para "usar o andar" e para a varredura provar o que foi olhado) */
+    if(typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined') return;
+    const W=2560,H=2560,bits=new Uint16Array(W*H),cv=new OffscreenCanvas(W,H),g=cv.getContext('2d',{willReadFrequently:true});
+    let algum=false;
+    for(let z=0;z<=15;z++){try{
+      const r=await fetch(new URL('floor'+z+'.png?v='+v,base));if(!r.ok)continue;
+      const bm=await createImageBitmap(await r.blob());g.clearRect(0,0,W,H);g.drawImage(bm,0,0);if(bm.close)bm.close();
+      const d=g.getImageData(0,0,W,H).data,b=1<<z;
+      for(let i=0,j=0;i<bits.length;i++,j+=4)if(d[j+3]>0&&d[j]+d[j+1]+d[j+2]>24)bits[i]|=b;
+      algum=true}catch(e){}}
+    if(algum){N.setAndares(bits);self.postMessage({tipo:'andares'})}
+  }
+  self.onmessage=e=>{const d=e.data;
+    if(d.tipo==='walk'){N.setWalk(d.walk);return}
+    if(d.tipo==='andares'){carregaAndares(d.base,d.versao);return}
+    if(d.tipo==='calcula'){
+      try{const {msg,transf}=N.calcula(d.inp);msg.seq=d.seq;self.postMessage({tipo:'res',msg},transf)}
+      catch(err){self.postMessage({tipo:'erro',seq:d.seq,erro:String(err&&err.stack||err)})}}
+  };
 }
-/* corta do bicho os quadrados que nao passam no teste; se nao sobrar nada, nao corta */
-function cortar(B,manter){
-  const novo=[];let anda=!walk;for(const i of B.cells){if(manter(celX(i),celY(i))){novo.push(i);if(!anda&&walk[i])anda=true}}
-  if(!novo.length||!anda) return false;   /* nao deixa sobrar so mar/vazio */
-  if(novo.length!==B.cells.length){B.cells=novo;atualizaBicho(B);B.refinado=true}
+function criaTrab(){
+  try{
+    const url=URL.createObjectURL(new Blob([NUCLEO_SRC+'\n;('+bootTrab.toString()+')();'],{type:'text/javascript'}));
+    const w=new Worker(url);
+    w.onmessage=e=>{const d=e.data;
+      if(d.tipo==='andares'){andaresOk=true;update();return}
+      if(d.tipo==='erro'){console.warn('[AchaBixo] erro no calculo em segundo plano, fazendo na pagina:',d.erro);
+        const p=calcAtual;trabOcupado=false;if(p){try{aplicaResultado(nucleoNaPagina().calcula(p.inp).msg,p)}catch(err){console.error(err)}}proximoCalc();return}
+      if(d.tipo==='res'){const p=calcAtual;trabOcupado=false;if(p&&p.seq===d.msg.seq)aplicaResultado(d.msg,p);proximoCalc()}
+    };
+    w.onerror=e=>{console.warn('[AchaBixo] Web Worker indisponivel, calculando na pagina',e&&e.message);trab=null;trabOcupado=false;const p=calcAtual;if(p){try{aplicaResultado(nucleoNaPagina().calcula(p.inp).msg,p)}catch(err){}}proximoCalc()};
+    return w;
+  }catch(e){console.warn('[AchaBixo] sem Web Worker, o calculo roda na pagina',e);return null}
+}
+trab=criaTrab();
+function mandaWalk(){if(!walk)return;if(trab)trab.postMessage({tipo:'walk',walk});if(nucleoLocal)nucleoLocal.setWalk(walk)}
+/* a assinatura do que entra na conta: se nada mudou, o resultado seria igual e nao refaz */
+function assinaturaCalc(base,agora){
+  const lim=Math.max(JANELA>0?agora-JANELA*60000:-Infinity,corte);
+  return base.map(r=>r.id+(agora-r.t>PESO_VIRA_MS?'v':'')).join(',')
+    +'|'+eventos.filter(e=>e.tipo!=='avistado'?e.t>=lim:agora-e.t<=AVISTADO_PROVA_MS).map(e=>e.id).join(',')
+    +'|'+varreduras.filter(v=>agora-v.t<=PROVA_VARRE_MS).map(v=>v.id).join(',')
+    +'|'+[JANELA,demoOn,!!walk,andaresOk,corte].join(',');
+}
+function pedeCalculo(forca){
+  const agora=agoraJanela(),base=readsBase.slice(),ass=assinaturaCalc(base,agora);
+  if(!forca&&ass===ultAss) return false;
+  ultAss=ass;
+  const inp={agora,lim:Math.max(JANELA>0?agora-JANELA*60000:-Infinity,corte),demo:demoOn,
+    reads:base.map(r=>({id:r.id,x:r.x,y:r.y,z:r.z,m:r.m,t:r.t,who:r.who})),
+    eventos:demoOn?[]:eventos.map(e=>({id:e.id,tipo:e.tipo,raiox:!!e.raiox,papel:e.papel,criatura:e.criatura,monstro:e.monstro,jogador:e.jogador,x:e.x,y:e.y,z:e.z,t:e.t})),
+    varreduras:demoOn?[]:varreduras.filter(v=>agora-v.t<=PROVA_VARRE_MS).map(v=>({z:v.z,pts:v.pts,t:v.t}))};
+  trabPendente={seq:++trabSeq,inp,base};
+  proximoCalc();
   return true;
 }
-function refinar(){
-  if(!bichos.length) return;
-  const tempo=B=>{let t=-Infinity;for(const i of B.reads)t=Math.max(t,reads[i].t||-Infinity);return t};
-  bichos.forEach(B=>{B.t=tempo(B);B.membros=new Set(B.reads);B.refinado=false});
-  const dono=new Map();bichos.forEach((B,n)=>B.reads.forEach(i=>dono.set(i,n)));
-  const suspeita=(r,txt)=>{if(!r.warn)r.warn=txt};
-  /* 1) zonas de exclusao: toda leitura valida, de qualquer pessoa e dificuldade */
-  bichos.forEach((B,n)=>{
-    reads.forEach((r,i)=>{
-      if(!r.p||B.membros.has(i)||!juntosNoTempo(r.t,B.t)) return;
-      const rr=raioExclusao(r.p);if(rr<0||distMinBB(r.x,r.y,B.bb)>rr) return;
-      if(!cortar(B,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))>rr)) suspeita(r,`contradiz o bicho ${n+1}: diz que não há bicho tão perto de quem lançou`);
-    });
-  });
-  /* a area depois das zonas de exclusao e "possivel com certeza"; a regra do mais proximo
-     depende de cada leitura estar ligada ao bicho certo, entao o que ela cortar continua
-     aparecendo no mapa como contorno pontilhado (pode estar ali, mas e menos provavel) */
-  bichos.forEach(B=>{B.cellsPossivel=B.cells;B.bbPossivel=B.bb;B.ringsPossivel=null});
-  /* 2) regra do mais proximo, repetindo enquanto as areas encolherem. So com leituras de
-     dificuldade conhecida: uma "Unknown" pode ter sido ligada ao bicho errado. */
-  const certas=B=>B.reads.filter(i=>!ehCuringa(diffOf(reads[i].m)));
-  for(let volta=0;volta<6;volta++){
-    let mudou=false;
-    bichos.forEach((A,na)=>{
-      const antes=A.cells.length;
-      bichos.forEach((B,nb)=>{
-        if(nb===na||!juntosNoTempo(A.t,B.t)) return;
-        /* areas encostadas podem ser o mesmo bicho contado duas vezes: ai a regra nao vale */
-        if(Math.max(0,A.bb[0]-B.bb[2],B.bb[0]-A.bb[2],A.bb[1]-B.bb[3],B.bb[1]-A.bb[3])<30) return;
-        /* so usa B como referencia se ele estiver bem confirmado (3+ leituras com dificuldade) */
-        if(certas(B).length<3) return;
-        /* a) leituras de A: A nao pode estar mais longe que o ponto mais longe de B */
-        for(const i of certas(A)){const r=reads[i],lim=distMaxBB(r.x,r.y,B.bb);
-          if(distMaxBB(r.x,r.y,A.bb)<=lim) continue;
-          if(!cortar(A,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))<=lim)) suspeita(r,`o bicho ${nb+1} fica mais perto de quem lançou`);}
-        /* b) leituras de B: A nao pode estar mais perto que o ponto mais perto de B */
-        for(const i of certas(B)){const r=reads[i],lim=distMinBB(r.x,r.y,B.bb);
-          if(distMinBB(r.x,r.y,A.bb)>=lim) continue;
-          if(!cortar(A,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))>=lim)) suspeita(r,`o bicho ${na+1} ficaria mais perto de quem lançou`);}
-      });
-      if(A.cells.length!==antes) mudou=true;
-    });
-    if(!mudou) break;
-  }
+function proximoCalc(){
+  if(trabOcupado||!trabPendente) return;
+  const p=trabPendente;trabPendente=null;calcAtual=p;
+  if(trab){trabOcupado=true;trab.postMessage({tipo:'calcula',seq:p.seq,inp:p.inp});return}
+  /* sem Worker: faz na pagina, mas fora do clique/evento que pediu */
+  trabOcupado=true;
+  setTimeout(()=>{try{aplicaResultado(nucleoNaPagina().calcula(p.inp).msg,p)}catch(e){console.error(e)}trabOcupado=false;proximoCalc()},0);
 }
-/* Acha os bichos de uma dificuldade "k": cruza as leituras com essa dificuldade (conhecidas)
-   com as curingas que ainda nao foram usadas. Um bicho precisa de pelo menos 2 leituras e
-   pelo menos 1 conhecida (para nao inventar um "Easy" feito so de curingas). Devolve as
-   conhecidas que sobraram; as curingas usadas saem de "curingas". */
-function descascar(k,conhecidas,curingas){
-  difV.fill(0);ban.fill(0);rowSujo.fill(1);
-  let rem=conhecidas.slice();
-  for(const i of rem) addRegion(reads[i],V_CONHECIDA);
-  for(const i of curingas) addRegion(reads[i],V_CURINGA);
-  while(rem.length>=1&&rem.length+curingas.length>=2){
-      /* maior total de leituras; empate: mais conhecidas. So celulas com alguma conhecida. */
-      const [mx,at]=picoVotos();
-      if(totalDe(mx)<2) break;
-      const cells=component(at,mx);
-      let sx=0,sy=0,a=W,b=H,c=0,e=0;
-      for(const i of cells){const x=i%W,y=(i-x)/W;sx+=x;sy+=y;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}
-      const mx_=sx/cells.length,my_=sy/cells.length;
-      let rep=cells[0],best=1e18;
-      let land=0;for(const i of cells){if(walk&&!walk[i])continue;land++;const x=i%W,y=(i-x)/W,d=(x-mx_)**2+(y-my_)**2;if(d<best){best=d;rep=i}}
-      const rx=rep%W+X0,ry=(rep-rep%W)/W+Y0;
-      const mK=rem.filter(i=>fits(reads[i],rx,ry)),mU=curingas.filter(i=>fits(reads[i],rx,ry));
-      /* so conta como bicho se pelo menos 2 leituras (1 conhecida) batem de verdade no centro da area */
-      if(mK.length<1||mK.length+mU.length<2){for(const i of cells){ban[i]=1;rowSujo[(i-i%W)/W]=1}continue}
-      bichos.push({diff:k,reads:mK.concat(mU),conhecidas:mK.length,curingas:mU.length,cells,land,x:rx,y:ry,bb:[a+X0,b+Y0,c+X0,e+Y0],agree:totalDe(mx)});
-      for(const i of mK) addRegion(reads[i],-V_CONHECIDA);
-      for(const i of mU) addRegion(reads[i],-V_CURINGA);
-      rem=rem.filter(i=>!mK.includes(i));
-      for(const i of mU) curingas.splice(curingas.indexOf(i),1);
-  }
-  return rem;
+function aplicaResultado(msg,p){
+  const porId=new Map(p.base.map(r=>[r.id,r]));
+  const novas=[];
+  for(const o of msg.reads){const r=porId.get(o.id);if(!r)continue;if(!r.p)r.p=parse(r.m);r.b=o.b;r.warn=o.warn;r.eco=o.eco;r.tol=o.tol;r.borda=o.borda;novas.push(r)}
+  const selId=sel>=0&&reads[sel]?reads[sel].id:null;
+  reads=novas;N=msg.N;loose=msg.loose;sumidos=msg.sumidos||[];mortosRecentes=msg.mortes||[];
+  bichos=msg.bichos;bichos.forEach((b,n)=>{b.col=PAL[n%PAL.length]});
+  aprendeDificuldade();
+  sel=selId?reads.findIndex(r=>r.id===selId):-1;
+  if(selB>=bichos.length)selB=-1;
+  if(!trabPendente)$('busy').style.display='none';
+  desenhaTudo();
 }
-function triangulate(){
-  bichos=[];loose=[];looseVotes=false;
-  reads.forEach(r=>{r.b=-1;r.warn=''});
-  const valid=[];reads.forEach((r,i)=>{if(r.p)valid.push(i)});N=valid.length;
-  const groups=new Map(),curingas=[];
-  for(const i of valid){const k=diffOf(reads[i].m);if(ehCuringa(k)){curingas.push(i);continue}if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
-  /* 1) dificuldades conhecidas, da que tem mais leituras para a que tem menos, puxando curingas */
-  for(const [k,g] of [...groups].sort((A,B)=>B[1].length-A[1].length)) loose.push(...descascar(k,g,curingas));
-  /* 2) curingas que nao encaixaram em nenhum bicho conhecido: cruzam entre si */
-  if(curingas.length) loose.push(...descascar('unknown',curingas.splice(0),[]));
-  bichos.sort((p,q)=>q.reads.length-p.reads.length||p.cells.length-q.cells.length);
-  bichos.forEach((bc,n)=>{bc.col=PAL[n%PAL.length];bc.reads.forEach(i=>reads[i].b=n)});
-  refinar();
-  /* regra do mais proximo: se outro bicho com certeza esta mais perto, a leitura e suspeita */
-  bichos.forEach((B,n)=>B.reads.forEach(i=>{
-    const r=reads[i],[a,b,c,e]=B.bb;
-    const dBmin=Math.max(Math.max(a-r.x,0,r.x-c),Math.max(b-r.y,0,r.y-e));
-    bichos.forEach((A,m)=>{if(m===n)return;const[p,q,s,t]=A.bb;
-      const dAmax=Math.max(Math.abs(r.x-p),Math.abs(r.x-s),Math.abs(r.y-q),Math.abs(r.y-t));
-      if(dAmax<dBmin&&!r.warn) r.warn=`o bicho ${m+1} fica mais perto de quem lançou`;});
-  }));
-}
-
 const WEAK=20000;
+/* estado do bicho pela ultima leitura que concorda com ele (ou pela prova do raio-X/tela) */
+const ESTADO_INCERTO_MS=15*60000,ESTADO_SUMINDO_MS=35*60000;
+function estadoBicho(b){
+  const ag=agoraJanela(),idade=ag-(Number.isFinite(b.tUlt)?b.tUlt:ag);
+  if(b.prova&&ag-b.prova.t<=AVISTADO_PROVA_MS) return {k:'confirmado',ic:b.prova.tipo==='raiox'?'📡':'👁',txt:b.prova.tipo==='raiox'?'confirmado no raio-X':'confirmado na tela'};
+  if(b.varridaToda) return {k:'sumindo',ic:'💤',txt:'a área toda já foi olhada e ninguém viu: provavelmente saiu ou morreu'};
+  if(idade>=ESTADO_SUMINDO_MS) return {k:'sumindo',ic:'💤',txt:`provavelmente sumiu · última leitura ${ago(b.tUlt)}`};
+  if(idade>=ESTADO_INCERTO_MS) return {k:'incerto',ic:'⏳',txt:`incerto · última leitura ${ago(b.tUlt)}`};
+  return {k:'ativo',ic:'●',txt:`ativo · última leitura ${ago(b.tUlt)}`};
+}
+/* ===== MAPA DE SPAWNS (v1.13): onde cada tipo de monstro aparece (o logger de cada um anota, em blocos
+   de 4x4 sqm). O endemoniado e sempre um monstro comum que virou endemoniado, entao dentro da area do bicho
+   so interessam os lugares onde tem monstro. A dificuldade de cada monstro o site aprende sozinho: quando um
+   bicho com dificuldade conhecida e visto, guarda "esse monstro e Hard" (fica no navegador). ===== */
+let spawnsZ=new Map(),spawnsVer=0;   /* andar -> [[bx,by,monstro,vezes], ...] */
+const DIF_KEY='ff-dif-monstro';let difMonstro=load(DIF_KEY,{});
+const nomeSpawn=n=>String(n||'').split(/\s+/).map((w,i)=>i&&/^(of|the|a|an|and)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+async function carregaSpawns(){
+  if(!sb) return;
+  const out=[];
+  for(let a=0;a<60000;a+=1000){
+    const {data,error}=await sb.from('spawns').select('monstro,z,bx,by,vistos').order('monstro').order('z').order('bx').order('by').range(a,a+999);
+    if(error) return;   /* sem o SQL novo: fica sem spawns */
+    out.push(...data);if(data.length<1000) break}
+  const m=new Map();for(const w of out){let L=m.get(w.z);if(!L)m.set(w.z,L=[]);L.push([w.bx,w.by,w.monstro,w.vistos])}
+  spawnsZ=m;spawnsVer++;if(bichos.length){draw();renderBichos()}
+}
+function aprendeDificuldade(){
+  let mudou=false;
+  for(const b of bichos){if(!b.prova||!b.prova.monstro||!b.diff||b.diff==='unknown')continue;const k=String(b.prova.monstro).toLowerCase();if(difMonstro[k]!==b.diff){difMonstro[k]=b.diff;mudou=true}}
+  if(mudou) save(DIF_KEY,difMonstro);
+}
+/* os monstros que aparecem dentro da area cheia do bicho, nos andares possiveis dele */
+function spawnsDoBicho(b){
+  if(b._spwVer===spawnsVer) return b._spw;
+  b._spwVer=spawnsVer;b._spw=null;
+  if(!spawnsZ.size||!b.cells||!b.cells.length||b.cells.length>300000) return null;
+  const a=b.andar||{min:0,max:15},bb=b.bb,dentro=new Set(b.cells),porM=new Map(),pts=[];
+  for(let z=a.min;z<=a.max;z++){const L=spawnsZ.get(z);if(!L)continue;
+    for(const [bx,by,m,n] of L){const x0=bx*4,y0=by*4;if(x0+3<bb[0]||x0>bb[2]||y0+3<bb[1]||y0>bb[3])continue;
+      let ok=false;for(let y=y0;y<y0+4&&!ok;y++)for(let x=x0;x<x0+4;x++)if(dentro.has((y-Y0)*W+(x-X0))){ok=true;break}
+      if(!ok) continue;
+      const d=difMonstro[m];if(d&&b.diff&&b.diff!=='unknown'&&d!==b.diff) continue;   /* dificuldade aprendida que nao bate */
+      porM.set(m,(porM.get(m)||0)+n);pts.push([x0+2,y0+2,z,m,n])}}
+  b._spw={lista:[...porM].sort((p,q)=>q[1]-p[1]),pts};
+  return b._spw;
+}
+function andarTxt(a){if(!a)return '';return a.min===a.max?`andar ${fl(a.min)}`:`entre os andares ${fl(a.max)} e ${fl(a.min)}`}
 function draw(){
   polys.clearLayers();if(window.__varreOk)agendaVarre();
   if(sel>=0&&reads[sel]&&reads[sel].p){
@@ -1549,16 +2057,16 @@ function draw(){
     return;
   }
   bichos.forEach((b,n)=>{
-    if(!b.rings){for(const i of b.cells)mark[i]=1;b.rings=outline((x,y)=>mark[y*W+x]===1,b.bb[0]-X0,b.bb[1]-Y0,b.bb[2]-X0,b.bb[3]-Y0);for(const i of b.cells)mark[i]=0}
-    if(!b.rings.length) return;
-    const on=selB<0||selB===n,col=hex(b.col),weak=b.land>WEAK;
-    /* parte que a regra do mais proximo cortou: so contorno pontilhado, sem preenchimento */
-    if(b.cellsPossivel&&b.cellsPossivel.length>b.cells.length){
-      if(!b.ringsPossivel){const bp=b.bbPossivel;for(const i of b.cellsPossivel)mark[i]=1;b.ringsPossivel=outline((x,y)=>mark[y*W+x]===1,bp[0]-X0,bp[1]-Y0,bp[2]-X0,bp[3]-Y0);for(const i of b.cellsPossivel)mark[i]=0}
-      if(b.ringsPossivel.length) L.polygon(b.ringsPossivel,{pane:'areas',interactive:false,color:col,weight:1.5,opacity:on?.8:.25,dashArray:'2 5',fill:false}).addTo(polys);
-    }
-    const pl=L.polygon(b.rings,{pane:'areas',interactive:true,bubblingMouseEvents:true,color:col,weight:on?3:1.5,opacity:on?1:.35,dashArray:weak?'8 6':null,fillColor:col,fillOpacity:on?(weak?.14:.3):.06}).addTo(polys);
-    b._poly=pl;b._estilo={weight:on?3:1.5,fillOpacity:on?(weak?.14:.3):.06};
+    if(!b.rings||!b.rings.length) return;
+    const on=selB<0||selB===n,col=hex(b.col),weak=b.land>WEAK,est=estadoBicho(b),k=est.k==='sumindo'?.35:est.k==='incerto'?.6:1;
+    /* pontilhado: onde ele ainda pode estar (folga, uma leitura errada, regra do mais proximo, o que a varredura riscou) */
+    if(b.ringsPossivel&&b.ringsPossivel.length) L.polygon(b.ringsPossivel,{pane:'areas',interactive:false,color:col,weight:1.5,opacity:(on?.8:.25)*k,dashArray:'2 5',fill:false}).addTo(polys);
+    const estilo={weight:on?3:1.5,fillOpacity:(on?(weak?.14:.3):.06)*k};
+    const pl=L.polygon(b.rings,{pane:'areas',interactive:true,bubblingMouseEvents:true,color:col,weight:estilo.weight,opacity:(on?1:.35)*(k<1?.75:1),dashArray:weak||est.k==='sumindo'?'8 6':null,fillColor:col,fillOpacity:estilo.fillOpacity}).addTo(polys);
+    b._poly=pl;b._estilo=estilo;
+    /* onde ha monstro dentro da area (mapa de spawns), no andar que voce esta vendo */
+    if(on&&!weak){const sp=spawnsDoBicho(b);if(sp){let k2=0;for(const [x,y,z,m,q] of sp.pts){if(z!==Z)continue;if(++k2>400)break;
+      L.circleMarker(ll(x,y),{pane:'areas',radius:2.5,stroke:false,fillColor:col,fillOpacity:.95}).bindTooltip(`<b>${esc(nomeSpawn(m))}</b><small>visto ${q.toLocaleString('pt-BR')}× aqui</small>`,{direction:'top',className:'nome'}).addTo(polys)}}}
     pl.on('mouseover',e=>{if(!podeHoverArea())return;const o=e.originalEvent;pgMostra(n,o.clientX+16,o.clientY+14,'area')});
     pl.on('mouseout',()=>pgSai());
   });
@@ -1567,7 +2075,7 @@ function renderBichos(){
   const el=$('areas');
   if(!N){el.innerHTML='<p class="hint">Adicione leituras ou gere um exemplo.</p>';return}
   let h=bichos.map((b,n)=>{const weak=b.land>WEAK;
-    return `<button data-b="${n}" class="${selB===n?'on':''}">${b.avistado?`<i class="olho" style="background:${hex(b.col)}" title="avistado">👁</i>`:`<i style="background:${hex(b.col)}"></i>`}<span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small>${b.avistado?`<small class="avist">${b.avistado.raiox?'📡':'👁'} ${esc(b.avistado.monstro)} · andar ${fl(b.avistado.z)} · ${b.avistado.raiox?'detectado':'visto'} por ${esc(b.avistado.jogador)} às ${horaDe(b.avistado.t)}</small>`:''}${b.persegs&&b.persegs.length?`<small class="pg-card">${b.persegs.map(q=>avatarPgMini(q)).join('')}🎯 ${esc(b.persegs.map(q=>q.nome).join(', '))} perseguindo</small>`:''}${b.varrPct?`<small class="varr">🔍 ${b.varrPct}% já olhado no andar ${fl(Z)}</small>`:''}${(()=>{const hs=huntsDoBicho(b);return hs.length?`<small class="hb">em: ${hs.map(esc).join(', ')}</small>`:''})()}</span><em>${b.reads.length} leituras</em></button>`}).join('');
+    return `<button data-b="${n}" class="${selB===n?'on':''}">${b.avistado?`<i class="olho" style="background:${hex(b.col)}" title="avistado">👁</i>`:`<i style="background:${hex(b.col)}"></i>`}<span><b>Bicho ${n+1}</b> · ${b.diff==='unknown'?'dificuldade desconhecida':esc(b.diff)}${b.curingas&&b.conhecidas?` <small>(${b.curingas} unknown)</small>`:''}<br><small>${b.x}, ${b.y} · ${b.land.toLocaleString('pt-BR')} quadrados${weak?' · área grande, faltam leituras':''}</small>${(()=>{const e=estadoBicho(b);return `<small class="est est-${e.k}">${e.ic} ${esc(e.txt)}</small>`})()}${b.andar&&!b.prova?`<small class="andar-prov">🪜 provável: ${andarTxt(b.andar)}</small>`:''}${b.nEco||b.nTol?`<small class="extra">${b.nEco?`${b.nEco} ${b.nEco>1?'repetidas contam':'repetida conta'} 1 vez`:''}${b.nEco&&b.nTol?' · ':''}${b.nTol?`${b.nTol} quase ${b.nTol>1?'batem':'bate'} (tolerada${b.nTol>1?'s':''})`:''}</small>`:''}${(()=>{const sp=spawnsDoBicho(b);if(!sp||!sp.lista.length)return '';return `<small class="spw">🐾 aparecem aqui: ${sp.lista.slice(0,3).map(([m])=>esc(nomeSpawn(m))).join(', ')}${sp.lista.length>3?` +${sp.lista.length-3}`:''}</small>`})()}${b.varridoCortou?`<small class="varr">🔍 a varredura riscou ${b.varridoCortou.toLocaleString('pt-BR')} sqm já olhados</small>`:''}${b.avistado?`<small class="avist">${b.avistado.raiox?'📡':'👁'} ${esc(b.avistado.monstro)} · andar ${fl(b.avistado.z)} · ${b.avistado.raiox?'detectado':'visto'} por ${esc(b.avistado.jogador)} às ${horaDe(b.avistado.t)}</small>`:''}${b.persegs&&b.persegs.length?`<small class="pg-card">${b.persegs.map(q=>avatarPgMini(q)).join('')}🎯 ${esc(b.persegs.map(q=>q.nome).join(', '))} perseguindo</small>`:''}${b.varrPct?`<small class="varr">🔍 ${b.varrPct}% já olhado no andar ${fl(Z)}</small>`:''}${(()=>{const hs=huntsDoBicho(b);return hs.length?`<small class="hb">em: ${hs.map(esc).join(', ')}</small>`:''})()}</span><em>${b.reads.length} leituras</em></button>`}).join('');
   if(!bichos.length) h='<p class="hint">Ainda não achei nenhum bicho. Preciso de pelo menos 2 leituras que se cruzem (Unknown junta com qualquer dificuldade).</p>';
   const ocultas=ONLINE?all.filter(r=>hidden.has(r.id)&&r.t>corte).length:0;
   if(ocultas) h+=`<p class="hint warn">Você ocultou ${ocultas} ${ocultas>1?'leituras':'leitura'} (só no seu navegador): seus bichos podem ficar diferentes dos dos amigos. <a href="#" id="mostraOcultas">Mostrar de novo</a></p>`;
@@ -1585,7 +2093,7 @@ function renderBichos(){
 function renderList(){
   /* mais recente em cima (o indice i continua sendo o da leitura, para o clique) */
   $('list').innerHTML=reads.map((r,i)=>[r,i]).reverse().map(([r,i])=>{const b=r.b>=0?bichos[r.b]:null;
-    return `<li data-i="${i}" class="${i===sel?'on':''} ${r.p?'':'bad'}"><i class="dot" style="background:${b?hex(b.col):'#777'}"></i><span class="t">${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?` · bicho ${r.b+1}`:r.p&&N?' · solta':''}<small>${r.t?ago(r.t)+' · ':''}${r.who?esc(r.who)+' · ':''}${r.x}, ${r.y}, ${r.z} · ${esc(r.m)}</small>${r.warn?`<small class="warn">Suspeita: ${esc(r.warn)}. A posição pode ter sido gravada errada.</small>`:''}</span><button aria-label="${ONLINE?'ocultar só para mim':'remover'}" title="${ONLINE?'Ocultar só no seu navegador (os amigos continuam vendo)':'remover'}" data-del="${i}">×</button></li>`}).join('')||'<li style="cursor:default"><span class="t"><small>Nenhuma leitura ainda.</small></span></li>';
+    return `<li data-i="${i}" class="${i===sel?'on':''} ${r.p?'':'bad'}"><i class="dot" style="background:${b?hex(b.col):'#777'}"></i><span class="t">${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?` · bicho ${r.b+1}`:r.p&&N?' · solta':''}${r.eco?' · repetida (conta 1 vez)':''}<small>${r.t?ago(r.t)+' · ':''}${r.who?esc(r.who)+' · ':''}${r.x}, ${r.y}, ${r.z} · ${esc(r.m)}</small>${r.warn?`<small class="warn">Suspeita: ${esc(r.warn)}. A posição pode ter sido gravada errada.</small>`:''}</span><button aria-label="${ONLINE?'ocultar só para mim':'remover'}" title="${ONLINE?'Ocultar só no seu navegador (os amigos continuam vendo)':'remover'}" data-del="${i}">×</button></li>`}).join('')||'<li style="cursor:default"><span class="t"><small>Nenhuma leitura ainda.</small></span></li>';
   marks.clearLayers();
   reads.forEach((r,i)=>{
     const on=i===sel,b=r.b>=0?bichos[r.b]:null,dim=selB>=0&&r.b!==selB,go=ev=>{L.DomEvent.stopPropagation(ev);pick(i)};
@@ -1593,23 +2101,20 @@ function renderList(){
     L.circleMarker(ll(r.x,r.y),{pane:'pts',radius:16,stroke:false,fillColor:'#fff',fillOpacity:0.01}).bindTooltip(`<b>${esc(r.who||'sem nome')}</b><small>${r.p?esc(phrase(r.p)):'mensagem não reconhecida'}${b?' · bicho '+(r.b+1):''}</small><small>${r.t?ago(r.t)+' · ':''}${r.x}, ${r.y} · andar ${fl(r.z)}</small>`,{direction:'top',offset:[0,-10],className:'nome'}).on('click',go).addTo(marks);
   });
 }
-let timer=null,ultConta={ass:'',reads:null};
+let timer=null;
+function desenhaTudo(){
+  desenhaEventos();
+  atribuiPerseguicoes();
+  draw();renderList();renderBichos();
+  $('sN').textContent=N;$('sBest').textContent=N?bichos.length:'—';
+}
 function update(full=true){
   if(!ONLINE) save('ff-reads',all.map(({x,y,z,m,t})=>({x,y,z,m,t})));
-  $('busy').style.display='block';
   clearTimeout(timer);
   timer=setTimeout(()=>{
-    if(full){
-      /* mesmas leituras, mortes e regras da ultima conta: o resultado seria igual, nao refaz */
-      const ass=reads.map(r=>r.id).join(',')+'|'+eventos.filter(e=>e.tipo!=='avistado').map(e=>e.id).join(',')+'|'+[R.beside,R.far,R.vfar,R.lo,R.hi,JANELA,demoOn,!!walk,corte].join(',');
-      if(ass!==ultConta.ass||!ultConta.reads){triangulate();limpaMortosESumidos();ultConta={ass,reads}}
-      else reads=ultConta.reads;   /* as leituras que sobraram depois de tirar mortos/sumidos */
-      if(selB>=bichos.length)selB=-1}
-    desenhaEventos();
-    atribuiPerseguicoes();
-    draw();renderList();renderBichos();
-    $('sN').textContent=N;$('sBest').textContent=N?bichos.length:'—';
-    $('busy').style.display='none';
+    /* a conta so e refeita se as leituras, mortes, avistamentos ou varreduras mudaram */
+    if(full&&pedeCalculo()) $('busy').style.display='block';
+    desenhaTudo();
   },30);
 }
 function pick(i){sel=sel===i?-1:i;update(false)}
@@ -1703,7 +2208,7 @@ const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
 const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
 /* versao minima de cada parte do zip. O logger manda "av" e a ponte manda "pv" junto do outfit.
    REGRA: a cada patch, subir SO o minimo da parte que mudou (LOGGER_VERSAO no .lua, PONTE_VERSAO no .ps1). */
-const LOGGER_MIN=172,PONTE_MIN=171;
+const LOGGER_MIN=173,PONTE_MIN=172;
 /* o que esta velho: '' (tudo certo), 'logger', 'ponte' ou 'zip' (os dois). So para quem manda info (o logger
    sempre manda o level); invisivel tambem conta. */
 function zipVelho(i){
@@ -2146,21 +2651,6 @@ function distArea(x,y,B){
   let d=1e9;for(const i of cs){const k=Math.max(Math.abs(celX(i)-x),Math.abs(celY(i)-y));if(k<d){d=k;if(!d)break}}
   return d;
 }
-/* Bicho que sumiu: o exiva aponta para o endemoniado mais perto de quem lancou. Se um exiva
-   MAIS NOVO que todas as leituras do bicho diz "far"/"very far"/"to the" e a zona de exclusao
-   dele cobre a area inteira do bicho, ali nao tem mais bicho (morreu pela mao de outro ou
-   sumiu). As leituras dele de antes desse exiva saem da conta. */
-const SUMIU_FOLGA=30000;
-function exivaQueApaga(B){
-  const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;if(!cs||!Number.isFinite(B.t))return null;
-  let achou=null;
-  reads.forEach((r,i)=>{
-    if(!r.p||B.membros&&B.membros.has(i)||!(r.t>B.t+SUMIU_FOLGA)) return;
-    const rr=raioExclusao(r.p);if(rr<0||distMaxBB(r.x,r.y,bb)>rr) return;   /* zona nao cobre a area toda */
-    if(!achou||r.t<achou.t) achou=r;
-  });
-  return achou;
-}
 /* leitura de exiva, feita depois do avistamento, cuja zona de exclusao cobre o ponto onde o bicho foi visto */
 const MARCADOR_FOLGA=10000;   /* o relogio de cada amigo pode estar uns segundos diferente */
 function exivaQueDesmente(e){
@@ -2177,36 +2667,6 @@ function bichoPerto(x,y){
   let alvo=-1,melhor=11;
   bichos.forEach((B,n)=>{const bb=B.bbPossivel||B.bb;if(!bb||distMinBB(x,y,bb)>10)return;const d=distArea(x,y,B);if(d<melhor){melhor=d;alvo=n}});
   return alvo;
-}
-function limpaMortosESumidos(){
-  mortosRecentes=[];sumidos=[];
-  if(demoOn) return false;
-  const lim=Math.max(JANELA>0?Date.now()-JANELA*60000:-Infinity,corte);
-  /* uma morte por criatura (varios amigos podem reportar a mesma) */
-  const porCriatura=new Map();
-  for(const e of eventos){if(e.tipo==='avistado'||e.t<lim)continue;const q=porCriatura.get(e.criatura);
-    if(!q)porCriatura.set(e.criatura,{...e,quem:[e],bicho:-1});else q.quem.push(e)}
-  const mortes=[...porCriatura.values()];mortosRecentes=mortes;
-  let mexeu=false;
-  /* repete: tirar leituras pode juntar as que sobraram num bicho novo no mesmo lugar */
-  for(let passo=0;passo<4&&bichos.length;passo++){
-    const tirar=new Set();
-    for(const m of mortes) bichos.forEach((B,n)=>{
-      if(distArea(m.x,m.y,B)>RAIO_MORTE) return;
-      let tirou=false;for(const i of B.reads){const r=reads[i];if(!(r.t>m.t+30000)){tirar.add(r.id);tirou=true}}
-      if(tirou){m.tirou=true;if(m.bicho<0&&!passo)m.bicho=n}
-    });
-    bichos.forEach(B=>{
-      if(B.reads.some(i=>tirar.has(reads[i].id))) return;
-      const r=exivaQueApaga(B);if(!r) return;
-      for(const i of B.reads) if(reads[i].t<r.t) tirar.add(reads[i].id);
-      if(!sumidos.some(u=>Math.max(Math.abs(u.x-B.x),Math.abs(u.y-B.y))<=RAIO_MORTE)) sumidos.push({x:B.x,y:B.y,diff:B.diff,quem:r.who,t:r.t});
-    });
-    if(!tirar.size) break;
-    reads=reads.filter(r=>!tirar.has(r.id));mexeu=true;
-    triangulate();
-  }
-  return mexeu;
 }
 const evLayer=L.layerGroup().addTo(map);
 /* quem abateu (todos do grupo que participaram) e o loot (de quem levou, se o script dele leu) */
@@ -2481,6 +2941,7 @@ function desenhaVarredura(){
   if(mudou) renderBichos();
 }
 setInterval(()=>{if(varreduras.length)desenhaVarredura()},60000);window.__varreOk=true;
+if(ONLINE) setInterval(()=>{if(!document.hidden)carregaSpawns()},10*60000);   /* o mapa de spawns muda devagar */
 /* ===== combate ao vivo: o encontro com o endemoniado, para quem esta so assistindo =====
    A ponte de cada amigo manda o estado (a vida dele, os endemoniados na tela dele: posicao,
    direcao, outfit e vida). Varios amigos vendo o mesmo bicho viram um encontro so.
@@ -3188,9 +3649,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('armTela').hidde
 
 /* walkable mask */
 const im=new Image();
-im.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data;walk=new Uint8Array(W*H);for(let i=0;i<walk.length;i++)walk[i]=d[i*4]>127?1:0}catch(e){walk=null}update()};
+im.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,W,H).data;walk=new Uint8Array(W*H);for(let i=0;i<walk.length;i++)walk[i]=d[i*4]>127?1:0}catch(e){walk=null}mandaWalk();update()};
 im.onerror=()=>update();
 im.src='walk.png?v='+VERSAO;
+/* o chao de cada andar e lido em segundo plano, depois que o mapa ja apareceu */
+setTimeout(()=>{if(trab)trab.postMessage({tipo:'andares',base:location.href,versao:VERSAO})},4000);
 {const f=parseInt(load('ff-floor',7),10);setFloor(Number.isFinite(f)?f:7)}
 all.forEach(r=>r.p=parse(r.m));rebuild();
 /* ===== PERSEGUIR BICHO: cada conta aprovada reivindica UMA area =====
@@ -3445,7 +3908,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('membrosTela').hi
 if(!ONLINE){aplicaConta();window.addEventListener('ab-entrar',()=>window.__entraNoMapa());$('entDiscord').hidden=true;$('entVisitante').textContent='Entrar';$('entNota').hidden=true}
 if(ONLINE) startLive();
 /* leituras velhas saem da conta sozinhas */
-setInterval(()=>{const n=reads.length;rebuild();if(reads.length!==n)update();else renderList()},30000);
+setInterval(()=>{rebuild();update()},30000);
 renderList();
 }
 </script>
