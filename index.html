@@ -708,6 +708,15 @@ body.visitante #chatTxt{opacity:.7}
 .arm-core .del svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .arm-core .del:hover{color:#ff8a8a;border-color:#ff8a8a}
 .arm-core .del.confirma{background:#b3263a;color:#fff;border-color:#b3263a}
+.lix-btn{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:transparent;color:var(--ink);border:1px solid var(--line);min-height:32px;font-size:13px;padding:0 12px}
+.lix-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.lix-btn b{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#b3263a;color:#fff;font-size:11px}
+.lix-btn:hover{border-color:#ff8a8a}
+.arm-cores.lix-cores{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+.lix-top{background:linear-gradient(135deg,#b3263a22,#b3263a0a);border-color:#ff8a8a55}
+.lix-rest{flex:none;margin-left:auto;background:transparent;color:light-dark(#1b7a4b,#7dffb0);border:1px solid currentColor;min-height:30px;font-size:13px;padding:0 10px}
+.lix-rest:hover{background:color-mix(in srgb,#3fd18a 18%,transparent)}
+body.visitante .lix-btn{display:none!important}
 /* ---- Soul Pit no armazem compartilhado (v1.14) ---- */
 .sp-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
 .sp-barra .arm-filtro{margin:0 0 0 auto;flex:0 1 280px}
@@ -3435,7 +3444,7 @@ async function carregaArmazem(){
     sb.from('armazem_comp_cores').select('armazem_id,jogador,monstro,user_id,qtd,atualizado_em').limit(5000),
     sb.from('armazem_interesses').select('user_id,jogador,monstro,nome,foto,criado_em').limit(5000),
     sb.from('soulpit_feitos').select('personagem,monstro').limit(20000),
-    sb.from('armazem_deletados').select('jogador,monstro,qtd').limit(20000)]);
+    sb.from('armazem_deletados').select('id,jogador,monstro,qtd,criado_em').limit(20000)]);
   if(q[0].error){$('armCorpo').innerHTML=`<p class="hint">Não consegui abrir o Armazém: ${esc(q[0].error.message)}</p>`;return}
   const semComp=!!(q[5].error||q[6].error||q[7].error);
   montaArmazem({cacada:q[0].data,removidos:q[1].data||[],aparencias:q[2].data||[],jogadores:q[3].data||[],manuais:q[4].data||[],
@@ -3482,7 +3491,7 @@ function montaArmazem(R){
       X.qtd+=C.qtd;X.manual+=C.manual;X.ultimo=Math.max(X.ultimo,C.ultimo);X.por.push({J,C})}
   }
   for(const G of grupos.values()){G.jogs.sort((p,q)=>(q.nome===G.nome)-(p.nome===G.nome)||q.total-p.total);for(const X of G.cores.values())X.por.sort((p,q)=>q.C.qtd-p.C.qtd)}
-  arm.dados={semDeletar:!R.deletados,feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
+  arm.dados={semDeletar:!R.deletados,deletados:R.deletados||[],feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
   if(arm.vista==='compUm'&&!comps.has(arm.comp))arm.vista='comp';
   desenhaArmazem();
   /* imagens originais: busca as que faltam e redesenha quando chegarem */
@@ -3511,12 +3520,13 @@ function desenhaArmazem(){
   $('armVoltar').hidden=arm.vista==='lista';
   const cb=$('armCompBtn'),np=pedidosPend();cb.hidden=arm.vista!=='lista';cb.querySelector('.bdg').textContent=np||'';cb.querySelector('.bdg').hidden=!np;
   $('armTitulo').textContent=arm.vista==='comp'||arm.vista==='compUm'||arm.vista==='compPrev'?'Armazém compartilhado':'O Armazém';
-  ({quem:armQuem,comp:armComps,compUm:armCompUm,compPrev:armCompPrev}[arm.vista]||armLista)(D,el);
+  ({quem:armQuem,lixeira:armLixeira,comp:armComps,compUm:armCompUm,compPrev:armCompPrev}[arm.vista]||armLista)(D,el);
   if(fid){const n=$(fid);if(n&&n!==document.activeElement){n.focus();if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
 }
 function vaiArm(vista,extra){Object.assign(arm,{vista,mover:null,confirma:0},extra||{});desenhaArmazem();$('armCorpo').scrollTop=0}
 function voltaArm(){
-  if(arm.vista==='quem') vaiArm(arm.de==='compUm'&&arm.dados.comps.has(arm.comp)?'compUm':'lista');
+  if(arm.vista==='lixeira') vaiArm('quem');
+  else if(arm.vista==='quem') vaiArm(arm.de==='compUm'&&arm.dados.comps.has(arm.comp)?'compUm':'lista');
   else vaiArm(arm.vista==='compPrev'?'compUm':arm.vista==='compUm'?'comp':'lista');
 }
 const abreQuem=(k,de,filtro)=>vaiArm('quem',{quem:k,de,filtro:filtro||''});
@@ -3605,7 +3615,8 @@ function armQuem(D,el){
   if(arm.mover&&!G.cores.has(arm.mover))arm.mover=null;
   $('armSub').textContent=G.total?`${G.total} ${scs(G.total)} de ${G.nome}`:`Soul cores de ${G.nome}`;
   const tirar=G.jogs.length?G.jogs.map(J=>`<button class="tirar" data-n="${esc(J.nome)}">Tirar ${esc(J.nome)} do Armazém</button>`).join(''):`<button class="tirar" data-n="${esc(G.nome)}">Tirar ${esc(G.nome)} do Armazém</button>`;
-  el.innerHTML=`<div class="arm-quem">${avatarGrupo(G,D)}<span><b class="cor-nome" style="--c:${corDe(G.nome)}">${esc(G.nome)}</b>${linhaChars(G)}<small>${cores.length?`${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(G.ultimo)}`:'nenhum soul core ainda'}</small></span></div>`
+  const nLix=eu&&!D.semDeletar?lixeiraDe(D,chars).reduce((n,d)=>n+(d.qtd||1),0):0;
+  el.innerHTML=`<div class="arm-quem">${avatarGrupo(G,D)}<span><b class="cor-nome" style="--c:${corDe(G.nome)}">${esc(G.nome)}</b>${linhaChars(G)}<small>${cores.length?`${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(G.ultimo)}`:'nenhum soul core ainda'}</small></span>${eu&&!D.semDeletar?`<button class="lix-btn" id="armLixeira" title="Soul cores que você deletou: dá para restaurar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>Lixeira${nLix?` <b>${nLix}</b>`:''}</button>`:''}</div>`
     +(cores.length>1?filtroHtml('buscar neste armazém'):'')
     +`<div class="arm-cores">${cores.map(X=>cardCore(G,X,D,eu)).join('')}</div><p class="hint" id="armFiltroVazio" hidden></p>`
     +(eu&&!minhasComps().length&&!D.semComp?`<p class="arm-rodape dica">Faça parte de um <a href="#" id="armIrComp">armazém compartilhado</a> para mover os seus soul cores para lá.</p>`:'')
@@ -3631,6 +3642,7 @@ function armQuem(D,el){
     const X=G.cores.get(b.dataset.m),alvo=X&&X.por.find(p=>p.C.manual>0);if(!alvo)return;
     const {error}=await rpcArm('armazem_tirar_um',{p_jogador:alvo.J.nome,p_monstro:b.dataset.m});
     if(error){toast(error.message);return}carregaArmazem()});
+  if($('armLixeira'))$('armLixeira').onclick=()=>vaiArm('lixeira',{quem:G.k});
   el.querySelectorAll('.arm-core .del').forEach(b=>b.onclick=async()=>{
     if(!exigeConta('mexer no Armazém'))return;
     const X=G.cores.get(b.dataset.m);if(!X)return;
@@ -3639,7 +3651,7 @@ function armQuem(D,el){
     const alvo=X.por.find(p=>p.C.qtd>0&&p.C.qtd>p.C.manual)||X.por[0];b.disabled=true;
     const {error}=await rpcArm('armazem_deletar',{p_jogador:alvo.J.nome,p_monstro:X.monstro,p_qtd:1});
     if(error){b.disabled=false;toast(/armazem_deletar/.test(error.message)?'Deletar precisa do SQL novo no Supabase.':error.message);return}
-    toast(`1 ${nomeMonstro(X.monstro)} Soul Core deletado do seu armazém`);carregaArmazem()});
+    toast(`1 ${nomeMonstro(X.monstro)} Soul Core foi para a lixeira (dá para restaurar)`);carregaArmazem()});
   el.querySelectorAll('.arm-core .mov').forEach(b=>b.onclick=()=>{arm.mover=arm.mover===b.dataset.m?null:b.dataset.m;desenhaArmazem()});
   el.querySelectorAll('.arm-core .quero').forEach(b=>b.onclick=async()=>{
     if(!exigeConta('marcar interesse'))return;
@@ -3759,6 +3771,21 @@ function armCompUm(D,el){
   if(bt('compIconeTira'))bt('compIconeTira').onclick=async()=>{const antigo=A.icone;const {error}=await rpcArm('comp_icone',{p_id:A.id,p_caminho:null});
     if(error){toast(error.message);return}apagaIcone(antigo);toast('Ícone tirado');carregaArmazem()};
   if(bt('compMeu'))bt('compMeu').onclick=()=>{if(meusChars().length){abreQuem('u:'+meuId(),'compUm');return}const n=nomeConta().trim().toLowerCase(),J=[...D.jogs.keys()].find(k=>k.toLowerCase()===n);abreQuem(chaveG(J||nomeConta()),'compUm')};
+}
+/* (lixeira) */
+/* ---- Lixeira (v1.14.2): os soul cores que a pessoa deletou; da para restaurar ---- */
+function lixeiraDe(D,chars){const ks=new Set(chars.map(c=>String(c).toLowerCase()));return D.deletados.filter(d=>ks.has(String(d.jogador).toLowerCase())).sort((a,b)=>Date.parse(b.criado_em)-Date.parse(a.criado_em))}
+function armLixeira(D,el){
+  const G=grupoDe(D,arm.quem);if(!grupoEhMeu(G)){arm.vista='quem';return armQuem(D,el)}
+  const L=lixeiraDe(D,charsDoGrupo(G)),varios=charsDoGrupo(G).length>1;
+  $('armSub').textContent=`Lixeira de ${G.nome}`;
+  el.innerHTML=`<div class="sp-prev-top lix-top"><span class="sp-prev-ic">🗑</span><span><b>Lixeira</b><small>${L.length?'Soul cores que você deletou do seu armazém. Restaurar devolve o soul core para o armazém.':'Nada na lixeira. Quando você deletar um soul core, ele aparece aqui.'}</small></span></div>`
+    +(L.length?`<div class="arm-cores lix-cores">${L.map(d=>{const nm=nomeMonstro(d.monstro),t=Date.parse(d.criado_em);return `<div class="arm-core lix-card">${orbHtml(d.monstro,D.ap.get(d.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>deletado em ${dataCurta(t)} às ${horaDe(t)}${varios?' · '+esc(d.jogador):''}</small></span>${(d.qtd||1)>1?`<span class="qtd">×${d.qtd}</span>`:''}<button class="lix-rest" data-id="${d.id}" title="Devolver para o armazém">Restaurar</button></div>`}).join('')}</div>`:'')
+    +'<p class="arm-rodape">Deletar ou restaurar não muda o Highscores: ele conta o drop.</p>';
+  el.querySelectorAll('.lix-rest').forEach(b=>b.onclick=async()=>{b.disabled=true;
+    const {error}=await rpcArm('armazem_desdeletar',{p_id:+b.dataset.id});
+    if(error){b.disabled=false;toast(/armazem_desdeletar/.test(error.message)?'Restaurar precisa do SQL novo no Supabase.':error.message);return}
+    D.deletados=D.deletados.filter(d=>d.id!==+b.dataset.id);toast('Soul core restaurado no seu armazém');carregaArmazem()});
 }
 /* ---- Soul Pit (v1.14): tabela do armazem compartilhado (um personagem por coluna) ---- */
 const PT_SOULPIT=5;
