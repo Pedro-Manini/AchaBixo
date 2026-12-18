@@ -704,6 +704,10 @@ body.visitante #chatTxt{opacity:.7}
 #huntForm .row button{min-height:36px}
 #huntForm .perigo{background:#a8202a;color:#fff}
 #huntErro{color:light-dark(#b00020,#ff8a8a);font-size:13px;min-height:0;margin:0}
+.arm-core .del{flex:none;width:26px;min-height:26px;height:26px;padding:0;border-radius:50%;background:transparent;color:var(--mute);border:1px solid var(--line);display:grid;place-items:center}
+.arm-core .del svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.arm-core .del:hover{color:#ff8a8a;border-color:#ff8a8a}
+.arm-core .del.confirma{background:#b3263a;color:#fff;border-color:#b3263a}
 /* ---- Soul Pit no armazem compartilhado (v1.14) ---- */
 .sp-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
 .sp-barra .arm-filtro{margin:0 0 0 auto;flex:0 1 280px}
@@ -743,7 +747,7 @@ body.visitante #chatTxt{opacity:.7}
 .sp-nota{margin-top:10px}
 .sp-prev-top{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#7a4cff26,#00e5ff12);border:1px solid #b993ff66;border-radius:12px;padding:10px 14px;margin-bottom:14px}
 .sp-prev-ic{font-size:28px}.sp-prev-top b{display:block;font-size:17px}.sp-prev-top small{color:var(--mute);font-size:13px}
-body.visitante .sp-limpa,body.visitante .sp-sc .menos{display:none!important}
+body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .menos{display:none!important}
 </style>
 <div id="rankTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="rankTitulo">
   <div class="rank-box fixa">
@@ -785,7 +789,7 @@ body.visitante .sp-limpa,body.visitante .sp-sc .menos{display:none!important}
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.14.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.14.2</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1587,7 +1591,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.14.1';
+const VERSAO='v1.14.2';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1645,7 +1649,7 @@ async function startLive(){
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
-  sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).subscribe();
+  sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).subscribe();
   sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},150);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
@@ -3430,11 +3434,12 @@ async function carregaArmazem(){
     sb.from('armazem_comp_membros').select('armazem_id,user_id,nome,foto,status,pedido_em'),
     sb.from('armazem_comp_cores').select('armazem_id,jogador,monstro,user_id,qtd,atualizado_em').limit(5000),
     sb.from('armazem_interesses').select('user_id,jogador,monstro,nome,foto,criado_em').limit(5000),
-    sb.from('soulpit_feitos').select('personagem,monstro').limit(20000)]);
+    sb.from('soulpit_feitos').select('personagem,monstro').limit(20000),
+    sb.from('armazem_deletados').select('jogador,monstro,qtd').limit(20000)]);
   if(q[0].error){$('armCorpo').innerHTML=`<p class="hint">Não consegui abrir o Armazém: ${esc(q[0].error.message)}</p>`;return}
   const semComp=!!(q[5].error||q[6].error||q[7].error);
   montaArmazem({cacada:q[0].data,removidos:q[1].data||[],aparencias:q[2].data||[],jogadores:q[3].data||[],manuais:q[4].data||[],
-    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,feitos:q[9].error?null:q[9].data,
+    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,feitos:q[9].error?null:q[9].data,deletados:q[10].error?null:q[10].data,
     semSql:!!(q[1].error||q[2].error),semManual:!!q[4].error,semComp});
 }
 function armRecarrega(){if($('armTela').hidden)return;clearTimeout(armRecarrega.t);armRecarrega.t=setTimeout(carregaArmazem,250)}
@@ -3447,6 +3452,10 @@ function montaArmazem(R){
     C.qtd+=qtd;if(manual)C.manual+=qtd;C.ultimo=Math.max(C.ultimo,t);J.total+=qtd;J.ultimo=Math.max(J.ultimo,t)};
   for(const row of R.cacada) for(const k of coresDoLoot(row.loot)) soma(row.jogador,k.monstro,k.qtd,Date.parse(row.quando),false);
   for(const row of R.manuais) soma(row.jogador,row.monstro,row.qtd,Date.parse(row.criado_em),true);
+  /* v1.14.2: soul cores deletados pelo dono saem so daqui (o Highscores continua contando o drop) */
+  const jogL=new Map([...jogs.values()].map(J=>[J.nome.toLowerCase(),J]));
+  for(const d of R.deletados||[]){const J=jogL.get(String(d.jogador).toLowerCase()),C=J&&J.cores.get(String(d.monstro).toLowerCase());if(!C)continue;
+    const n=Math.min(C.qtd,d.qtd||1);C.qtd-=n;J.total-=n;C.manual=Math.min(C.manual,C.qtd);if(C.qtd<=0)J.cores.delete(C.monstro)}
   for(const n of arm.extras||[]) if(!jogs.has(n)) jogs.set(n,{nome:n,cores:new Map(),total:0,ultimo:0});   /* pessoa nova, ainda sem nenhum */
   /* compartilhados: membros, pedidos e o que cada um colocou */
   const comps=new Map();
@@ -3473,7 +3482,7 @@ function montaArmazem(R){
       X.qtd+=C.qtd;X.manual+=C.manual;X.ultimo=Math.max(X.ultimo,C.ultimo);X.por.push({J,C})}
   }
   for(const G of grupos.values()){G.jogs.sort((p,q)=>(q.nome===G.nome)-(p.nome===G.nome)||q.total-p.total);for(const X of G.cores.values())X.por.sort((p,q)=>q.C.qtd-p.C.qtd)}
-  arm.dados={feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
+  arm.dados={semDeletar:!R.deletados,feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
   if(arm.vista==='compUm'&&!comps.has(arm.comp))arm.vista='comp';
   desenhaArmazem();
   /* imagens originais: busca as que faltam e redesenha quando chegarem */
@@ -3567,9 +3576,10 @@ function cardCore(G,X,D,eu){
   const compL=porComp.size?`<small class="comp-l" title="Em armazéns compartilhados">⛓ ${[...porComp].map(([id,n])=>`${n} em ${esc(D.comps.get(id).nome)}`).join(' · ')}</small>`:'';
   const intH=ints.length?`<span class="arm-int" title="Interesse: ${esc(ints.map(r=>r.nome||'?').join(', '))}"><em aria-hidden="true">✋</em>${ints.slice(0,3).map(r=>`<i>${avMini(r)}</i>`).join('')}<b>${esc(ints[0].nome||'?')}${ints.length>1?` +${ints.length-1}`:''}</b></span>`:'';
   let acao='';
+  const del=eu&&!D.semDeletar?`<button class="del" data-m="${esc(X.monstro)}" title="Deletar 1 ${esc(nm)} Soul Core do seu armazém (já usou, vendeu…). Não muda o Highscores" aria-label="Deletar 1 ${esc(nm)} Soul Core do seu armazém"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></button>`:'';
   if(eu){if(minhasComps().length)acao=`<button class="mov${arm.mover===X.monstro?' on':''}" data-m="${esc(X.monstro)}" title="Mover para um armazém compartilhado" aria-label="Mover ${esc(nm)} Soul Core para um armazém compartilhado" aria-expanded="${arm.mover===X.monstro}">⇄</button>`}
   else if(podeMexer()&&conta.perfil) acao=`<button class="quero${meuInt?' on':''}" data-m="${esc(X.monstro)}" title="${meuInt?'Tirar o meu interesse':'Tenho interesse neste soul core'}" aria-label="${meuInt?'Tirar o meu interesse em':'Tenho interesse em'} ${esc(nm)} Soul Core" aria-pressed="${meuInt}">✋</button>`;
-  return `<div class="arm-core${ints.length?' com-int':''}" data-m="${esc(X.monstro)}" data-n="${esc(nm.toLowerCase())}">${intH}${orbHtml(X.monstro,D.ap.get(X.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${det}</small>${pc?`<small class="por">${pc}</small>`:''}${compL}</span>${X.qtd>1?`<span class="qtd">×${X.qtd}</span>`:''}${X.manual?`<button class="menos" data-m="${esc(X.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nm)} Soul Core colocado à mão">−</button>`:''}${acao}</div>`
+  return `<div class="arm-core${ints.length?' com-int':''}" data-m="${esc(X.monstro)}" data-n="${esc(nm.toLowerCase())}">${intH}${orbHtml(X.monstro,D.ap.get(X.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${det}</small>${pc?`<small class="por">${pc}</small>`:''}${compL}</span>${X.qtd>1?`<span class="qtd">×${X.qtd}</span>`:''}${del}${X.manual?`<button class="menos" data-m="${esc(X.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nm)} Soul Core colocado à mão">−</button>`:''}${acao}</div>`
     +(eu&&arm.mover===X.monstro?movHtml(G,X,D):'');
 }
 function movHtml(G,X,D){
@@ -3621,6 +3631,15 @@ function armQuem(D,el){
     const X=G.cores.get(b.dataset.m),alvo=X&&X.por.find(p=>p.C.manual>0);if(!alvo)return;
     const {error}=await rpcArm('armazem_tirar_um',{p_jogador:alvo.J.nome,p_monstro:b.dataset.m});
     if(error){toast(error.message);return}carregaArmazem()});
+  el.querySelectorAll('.arm-core .del').forEach(b=>b.onclick=async()=>{
+    if(!exigeConta('mexer no Armazém'))return;
+    const X=G.cores.get(b.dataset.m);if(!X)return;
+    if(b.dataset.c!=='1'){b.dataset.c='1';b.classList.add('confirma');b.title='Clique de novo para deletar de vez';toast(`Clique de novo na lixeira para deletar 1 ${nomeMonstro(X.monstro)} Soul Core`);
+      setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.classList.remove('confirma')}},4000);return}
+    const alvo=X.por.find(p=>p.C.qtd>0&&p.C.qtd>p.C.manual)||X.por[0];b.disabled=true;
+    const {error}=await rpcArm('armazem_deletar',{p_jogador:alvo.J.nome,p_monstro:X.monstro,p_qtd:1});
+    if(error){b.disabled=false;toast(/armazem_deletar/.test(error.message)?'Deletar precisa do SQL novo no Supabase.':error.message);return}
+    toast(`1 ${nomeMonstro(X.monstro)} Soul Core deletado do seu armazém`);carregaArmazem()});
   el.querySelectorAll('.arm-core .mov').forEach(b=>b.onclick=()=>{arm.mover=arm.mover===b.dataset.m?null:b.dataset.m;desenhaArmazem()});
   el.querySelectorAll('.arm-core .quero').forEach(b=>b.onclick=async()=>{
     if(!exigeConta('marcar interesse'))return;
