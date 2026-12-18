@@ -77,6 +77,8 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
    "Entrar sem login" (so ver). O login de verdade fica no script principal (Supabase Auth); aqui os botoes
    so avisam o script principal pelo evento "ab-entrar". */
 window.__voltouLogin=/access_token=|[?&#]code=/.test(location.hash+location.search);
+/* recarregou sozinho por versao nova (e ja estava no mapa): volta direto para o mapa, sem a tela de entrada */
+window.__autoRecarga=(()=>{try{const v=sessionStorage.getItem('ab-auto');sessionStorage.removeItem('ab-auto');return v==='1'}catch(e){return false}})();
 window.__erroLogin=(()=>{const m=(location.hash+location.search).match(/error_description=([^&]+)/);try{return m?decodeURIComponent(m[1].replace(/\+/g,' ')):''}catch(e){return ''}})();
 (function(){
   const tela=document.getElementById('entrada');
@@ -818,7 +820,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.16.2</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.16.3</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1547,11 +1549,12 @@ function janela(px,py,zp,z){
   const dz=z-zp;return [px-8-dz,py-6-dz,px+9-dz,py+7-dz];
 }
 function provaAvistado(eventos,lim){
-  const vivos=new Map(),mortos=new Set();
+  const vivos=new Map(),mortos=new Map();
   for(const e of eventos){if(e.t<lim)continue;
     if(e.tipo==='avistado'){if(agora-e.t>AVISTADO_MS)continue;const q=vivos.get(e.criatura);if(!q||q.t<e.t)vivos.set(e.criatura,e)}
-    else mortos.add(e.criatura)}
-  for(const [c,e] of vivos){if(mortos.has(c)||exivaQueDesmente(e)){vivos.delete(c);continue}
+    else if(!(mortos.get(e.criatura)>=e.t))mortos.set(e.criatura,e.t)}
+  /* morte so apaga o avistado se veio depois dele (ou quase junto): o id se repete depois do server save */
+  for(const [c,e] of vivos){if(mortos.get(c)>=e.t-60e3||exivaQueDesmente(e)){vivos.delete(c);continue}
     const n=bichoPerto(e.x,e.y);if(n<0)continue;const B=bichos[n];if(B.prova&&B.prova.t>=e.t)continue;B.prova=e}
   bichos.forEach(B=>{const e=B.prova;if(!e)return;
     const antes=new Set(B.cellsPossivel||B.cells);for(const i of B.cells)antes.add(i);
@@ -1623,7 +1626,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.16.2';
+const VERSAO='v1.16.3';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2512,7 +2515,9 @@ async function carregaChat(soSeMudou){
   if(soSeMudou&&data.length&&msgs.length&&data[0].id===msgs[msgs.length-1].id&&msgs.length>=Math.min(data.length,300)) return;
   msgs=data.map(fromMsg).reverse();renderChat(true);
 }
-function novaMensagem(w){if(msgs.some(m=>m.id===w.id))return;msgs.push(fromMsg(w));if(msgs.length>500)msgs=msgs.slice(-400);renderChat()}
+function novaMensagem(w){const ja=msgs.find(m=>m.id===w.id);
+  if(ja){const n=fromMsg(w);if(n.nome!==ja.nome||n.texto!==ja.texto){Object.assign(ja,n);renderChat()}return}   /* a do servidor vale (nome/texto podem ter sido ajustados la) */
+  msgs.push(fromMsg(w));if(msgs.length>500)msgs=msgs.slice(-400);renderChat()}
 $('nick').value=load('ff-nick','');
 $('nick').addEventListener('input',()=>{save('ff-nick',$('nick').value.trim());$('nick').classList.remove('falta')});
 $('chatForm').addEventListener('submit',async e=>{
@@ -2705,13 +2710,14 @@ setHuntsOn(huntsOn);window.__huntsOk=true;
 /* ===== cacada: endemoniados avistados e mortos (do AchaBixoLogger, pela ponte) ===== */
 let eventos=[],mortosRecentes=[],sumidos=[],mortesJog=[];
 const CRUZ='<svg class="cruz" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 2h3.2v5.2h5.2v3.2h-5.2V22h-3.2V10.4H5.2V7.2h5.2z"/></svg>';
-const EVENTO_JANELA_MS=24*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
+const EVENTO_JANELA_MS=24*3600e3,MESMO_BICHO_MS=3*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
 /* o jogo manda o nome em minusculas ("mummy"): mostra "Mummy", "Dragon Lord", "Lord of the Elements" */
 const nomeMonstro=n=>String(n||'').trim().split(/\s+/).map((w,i)=>i&&/^(of|the|a|an|and)$/i.test(w)?w.toLowerCase():w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
 const fromEvento=w=>({id:w.id,tipo:w.tipo,raiox:w.tipo==='avistado'&&w.papel==='raiox',criatura:+w.criatura,monstro:nomeMonstro(w.monstro),x:w.x,y:w.y,z:w.z,jogador:w.jogador,papel:w.papel,loot:w.loot||'',t:Date.parse(w.quando)});
 async function carregaCacada(soSeMudou){
-  const {data,error}=await sb.from('cacada').select('*').gte('quando',new Date(Date.now()-EVENTO_JANELA_MS).toISOString()).order('quando').limit(3000);
+  const {data,error}=await sb.from('cacada').select('*').gte('quando',new Date(Date.now()-EVENTO_JANELA_MS).toISOString()).order('quando',{ascending:false}).limit(3000);   /* os 3000 MAIS NOVOS (dia cheio nao some com o recente) */
   if(error) return;   /* sem o SQL novo: o resto do site funciona igual */
+  data.reverse();
   if(soSeMudou&&data.map(w=>w.id).join()===eventos.map(e=>e.id).join()) return;
   eventos=data.map(fromEvento);update();
 }
@@ -2755,8 +2761,10 @@ function avisoAchado(e){
 function novoEvento(w){
   if(w&&w.tipo==='avistado'&&w.monstro&&!apMon.has(String(w.monstro).toLowerCase())) setTimeout(carregaAparencias,1500);   /* bicho novo: busca a sprite dele */
   const e=fromEvento(w);if(eventos.some(q=>q.id===e.id))return;
-  const jaAchado=eventos.some(q=>q.criatura===e.criatura&&q.tipo==='avistado'&&!q.raiox),jaDetectado=eventos.some(q=>q.criatura===e.criatura&&q.raiox),
-        jaMorto=eventos.some(q=>q.criatura===e.criatura&&q.tipo!=='avistado');
+  /* id de criatura se repete depois do server save: so conta o que e do mesmo bicho (ate 3 h de distancia) */
+  const mesmo=q=>q.criatura===e.criatura&&Math.abs(q.t-e.t)<MESMO_BICHO_MS;
+  const jaAchado=eventos.some(q=>mesmo(q)&&q.tipo==='avistado'&&!q.raiox),jaDetectado=eventos.some(q=>mesmo(q)&&q.raiox),
+        jaMorto=eventos.some(q=>mesmo(q)&&q.tipo!=='avistado');
   eventos.push(e);
   if(Date.now()-e.t<10*60e3&&!jaMorto&&e.tipo==='avistado'){   /* so avisa de coisa recente */
     if(e.raiox&&!jaAchado&&!jaDetectado) avisoDetectado(e);
@@ -2764,7 +2772,7 @@ function novoEvento(w){
   }
   if(Date.now()-e.t<10*60e3){
     if(e.tipo!=='avistado'&&!jaMorto) setTimeout(async()=>{   /* espera os outros participantes reportarem */
-      const q={...e,quem:eventos.filter(o=>o.criatura===e.criatura&&o.tipo!=='avistado')},l=lootDe(q);
+      const q={...e,quem:eventos.filter(o=>mesmo(o)&&o.tipo!=='avistado')},l=lootDe(q);
       const cores=coresDoLoot(l);let op={};
       if(cores.length){   /* dropou soul core: aviso especial, com a imagem do soul core */
         const m=cores[0].monstro;try{await buscaImagensCores([m])}catch(x){}
@@ -2862,12 +2870,15 @@ function irParaEvento(e){if(e.z!==Z)setFloor(e.z);const z=Math.max(map.getZoom()
 let recHtml='',recItens=[];
 function renderRecentes(){
   const agora=Date.now(),itens=[],mortos=new Map();
-  for(const e of eventos){if(agora-e.t>RECENTES_MS||e.tipo==='avistado')continue;const q=mortos.get(e.criatura);if(!q)mortos.set(e.criatura,{...e,quem:[e]});else{q.quem.push(e);if(e.t<q.t){q.t=e.t}}}
+  /* o id da criatura se repete depois do server save: o mesmo id com mais de 3 h de vazio e outro bicho */
+  const rec=eventos.filter(e=>agora-e.t<=RECENTES_MS).sort((a,b)=>a.t-b.t),grupo=new Map(),chave=new Map();
+  for(const e of rec){const g=grupo.get(e.criatura);if(!g||e.t-g.t>MESMO_BICHO_MS)grupo.set(e.criatura,{n:g?g.n+1:0,t:e.t});else g.t=e.t;chave.set(e,e.criatura+':'+grupo.get(e.criatura).n)}
+  for(const e of rec){if(e.tipo==='avistado')continue;const k=chave.get(e),q=mortos.get(k);if(!q)mortos.set(k,{...e,quem:[e]});else{q.quem.push(e);if(e.t<q.t){q.t=e.t}}}
   /* um card por bicho: "achado" se ele ja apareceu na tela de alguem, senao "detectado" (raio-X) */
   const vistos=new Map(),detect=new Map();
-  for(const e of eventos){if(agora-e.t>RECENTES_MS||e.tipo!=='avistado')continue;const m=e.raiox?detect:vistos;if(!m.has(e.criatura)||m.get(e.criatura).t>e.t)m.set(e.criatura,e)}
+  for(const e of rec){if(e.tipo!=='avistado')continue;const k=chave.get(e),m=e.raiox?detect:vistos;if(!m.has(k))m.set(k,e)}
   for(const e of vistos.values()) itens.push({tipo:'visto',e,t:e.t});
-  for(const e of detect.values()) if(!vistos.has(e.criatura)&&!mortos.has(e.criatura)) itens.push({tipo:'detectado',e,t:e.t});
+  for(const [k,e] of detect) if(!vistos.has(k)&&!mortos.has(k)) itens.push({tipo:'detectado',e,t:e.t});
   for(const q of mortos.values()) itens.push({tipo:'morto',e:q,t:q.t});
   for(const r of mortesJog) if(agora-r.t<=RECENTES_MS) itens.push({tipo:'rip',e:r,t:r.t});
   itens.sort((a,b)=>b.t-a.t);
@@ -3031,7 +3042,8 @@ function somSoulCore(){
 /* aparencia (outfit) de cada monstro, gravada pelo logger: o bicho achado aparece com a sprite dele */
 let apMon=new Map();
 const outfitDeAp=m=>{const a=apMon.get(String(m||'').toLowerCase());return a&&a.type>0?a:null};
-async function carregaAparencias(soSeMudou){if(!sb)return;const {data,error}=await sb.from('aparencias').select('monstro,aparencia');if(error)return;if(soSeMudou&&data.length===apMon.size)return;apMon=new Map(data.map(x=>[x.monstro,x.aparencia]));desenhaEventos()}
+let apAss='';
+async function carregaAparencias(soSeMudou){if(!sb)return;const {data,error}=await sb.from('aparencias').select('monstro,aparencia');if(error)return;const ass=JSON.stringify(data.map(x=>[x.monstro,x.aparencia]).sort());if(soSeMudou&&ass===apAss)return;apAss=ass;apMon=new Map(data.map(x=>[x.monstro,x.aparencia]));desenhaEventos()}
 /* ===== varredura: por onde o grupo passou (o cliente enxerga 18 x 14 sqm e, em cave, 2 andares acima e abaixo).
    A parte das areas que alguem ja olhou nos ultimos 15 min, sem ver o bicho, fica escurecida no andar que voce esta vendo. */
 const VARRE_MS=15*60e3,varreL=L.layerGroup().addTo(map);
@@ -3105,7 +3117,7 @@ const distQ=(a,b)=>a&&b&&a.z===b.z?Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))
 /* junta os estados de todos os amigos em encontros (amigos que veem o mesmo bicho ficam juntos) */
 function encontros(){
   const ativos=[...combates.values()].filter(c=>cmbDe(c.nome)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
-  const mortosGrupo=new Set(eventos.filter(e=>e.tipo!=='avistado').map(e=>e.criatura));
+  const mortosGrupo=new Set(eventos.filter(e=>e.tipo!=='avistado'&&Date.now()-e.t<MORTO_MOSTRA_MS).map(e=>e.criatura));   /* so morte recente: id repete depois do server save */
   const bix=new Map();
   for(const c of ativos) for(const b of (c.e.b||[])){
     if(!b||!Number.isFinite(+b.id)||!(b.x>=X0&&b.x<X0+W&&b.y>=Y0&&b.y<Y0+H)) continue;
@@ -3436,6 +3448,8 @@ function ehMeuJog(n){
   const d=donoDe(n);if(d)return d===meuId();
   return !meusChars().length&&!!nomeConta()&&nomeConta().trim().toLowerCase()===String(n||'').trim().toLowerCase();
 }
+/* mexer no armazem de um personagem: so o dono, o admin, ou personagem que ainda nao tem dono (igual ao banco) */
+const mexeNoChar=n=>podeMexer()&&(ehMeuJog(n)||!!(conta.perfil&&conta.perfil.admin)||!donoDe(n));
 const haTempo=t=>{const s=(Date.now()-Date.parse(t))/1000;return s<90?'agora':s<3600?`há ${Math.round(s/60)} min`:s<86400?`há ${Math.round(s/3600)} h`:`em ${dataCurta(Date.parse(t))}`};
 /* ---- O Armazem (individual + compartilhado) ----
    carregaArmazem busca tudo no banco; montaArmazem junta; desenhaArmazem desenha a vista atual:
@@ -3626,7 +3640,7 @@ function armLista(D,el){
     if(!D.jogs.has(n)){(arm.extras=arm.extras||[]).push(n);const J={nome:n,cores:new Map(),total:0,ultimo:0};D.jogs.set(n,J);const k=chaveG(n);if(!D.grupos.has(k)){const G=grupoVazio(k);if(!G.pessoa)G.nome=n;D.grupos.set(k,G)}D.grupos.get(k).jogs.push(J)}
     abreQuem(chaveG(n),'lista');setTimeout(()=>$('armAddNome')&&$('armAddNome').focus(),0)};
   const vr=$('armVerRem');if(vr)vr.onclick=ev=>{ev.preventDefault();
-    $('armRem').innerHTML=[...D.removidos.keys()].map(n=>`<div class="arm-rem"><span>${esc(n)}</span><button data-nome="${esc(n)}">Devolver ao Armazém</button></div>`).join('');
+    $('armRem').innerHTML=[...D.removidos.keys()].map(n=>`<div class="arm-rem"><span>${esc(n)}</span>${mexeNoChar(n)?`<button data-nome="${esc(n)}">Devolver ao Armazém</button>`:'<small>só o dono devolve</small>'}</div>`).join('');
     $('armRem').querySelectorAll('button').forEach(b=>b.onclick=async()=>{if(!exigeConta('mexer no Armazém'))return;const {error}=await rpcArm('armazem_restaurar',{p_nome:b.dataset.nome});if(error){toast(error.message);return}toast(`${b.dataset.nome} voltou ao Armazém`);carregaArmazem()})};
 }
 function armResultado(D){
@@ -3658,7 +3672,7 @@ function cardCore(G,X,D,eu){
   const del=eu&&!D.semDeletar?`<button class="del" data-m="${esc(X.monstro)}" title="Deletar 1 ${esc(nm)} Soul Core do seu armazém (já usou, vendeu…). Não muda o Highscores" aria-label="Deletar 1 ${esc(nm)} Soul Core do seu armazém"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg></button>`:'';
   if(eu){if(minhasComps().length)acao=`<button class="mov${arm.mover===X.monstro?' on':''}" data-m="${esc(X.monstro)}" title="Mover para um armazém compartilhado" aria-label="Mover ${esc(nm)} Soul Core para um armazém compartilhado" aria-expanded="${arm.mover===X.monstro}">⇄</button>`}
   else if(podeMexer()&&conta.perfil) acao=`<button class="quero${meuInt?' on':''}" data-m="${esc(X.monstro)}" title="${meuInt?'Tirar o meu interesse':'Tenho interesse neste soul core'}" aria-label="${meuInt?'Tirar o meu interesse em':'Tenho interesse em'} ${esc(nm)} Soul Core" aria-pressed="${meuInt}">✋</button>`;
-  return `<div class="arm-core${ints.length?' com-int':''}" data-m="${esc(X.monstro)}" data-n="${esc(nm.toLowerCase())}">${intH}${orbHtml(X.monstro,D.ap.get(X.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${det}</small>${pc?`<small class="por">${pc}</small>`:''}${compL}</span>${X.qtd>1?`<span class="qtd">×${X.qtd}</span>`:''}${del}${X.manual?`<button class="menos" data-m="${esc(X.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nm)} Soul Core colocado à mão">−</button>`:''}${acao}</div>`
+  return `<div class="arm-core${ints.length?' com-int':''}" data-m="${esc(X.monstro)}" data-n="${esc(nm.toLowerCase())}">${intH}${orbHtml(X.monstro,D.ap.get(X.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${det}</small>${pc?`<small class="por">${pc}</small>`:''}${compL}</span>${X.qtd>1?`<span class="qtd">×${X.qtd}</span>`:''}${del}${X.manual&&X.por.some(p=>p.C.manual>0&&mexeNoChar(p.J.nome))?`<button class="menos" data-m="${esc(X.monstro)}" title="Tirar 1 colocado à mão" aria-label="Tirar 1 ${esc(nm)} Soul Core colocado à mão">−</button>`:''}${acao}</div>`
     +(eu&&arm.mover===X.monstro?movHtml(G,X,D):'');
 }
 function movHtml(G,X,D){
@@ -3683,7 +3697,7 @@ function armQuem(D,el){
   const eu=grupoEhMeu(G),cores=[...G.cores.values()].sort((p,q)=>q.ultimo-p.ultimo),chars=charsDoGrupo(G);
   if(arm.mover&&!G.cores.has(arm.mover))arm.mover=null;
   $('armSub').textContent=G.total?`${G.total} ${scs(G.total)} de ${G.nome}`:`Soul cores de ${G.nome}`;
-  const tirar=G.jogs.length?G.jogs.map(J=>`<button class="tirar" data-n="${esc(J.nome)}">Tirar ${esc(J.nome)} do Armazém</button>`).join(''):`<button class="tirar" data-n="${esc(G.nome)}">Tirar ${esc(G.nome)} do Armazém</button>`;
+  const tirar=(G.jogs.length?G.jogs.map(J=>J.nome):[G.nome]).filter(mexeNoChar).map(n=>`<button class="tirar" data-n="${esc(n)}">Tirar ${esc(n)} do Armazém</button>`).join('');
   const nLix=eu&&!D.semDeletar?lixeiraDe(D,chars).reduce((n,d)=>n+(d.qtd||1),0):0;
   el.innerHTML=`<div class="arm-quem">${avatarGrupo(G,D)}<span><b class="cor-nome" style="--c:${corDe(G.nome)}">${esc(G.nome)}</b>${linhaChars(G)}<small>${cores.length?`${cores.length} ${cores.length>1?'tipos diferentes':'tipo'} · último em ${dataCurta(G.ultimo)}`:'nenhum soul core ainda'}</small></span>${eu&&!D.semDeletar?`<button class="lix-btn" id="armLixeira" title="Soul cores que você deletou: dá para restaurar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>Lixeira${nLix?` <b>${nLix}</b>`:''}</button>`:''}</div>`
     +(cores.length>1?filtroHtml('buscar neste armazém'):'')
@@ -3708,7 +3722,7 @@ function armQuem(D,el){
     toast(`${qtd>1?qtd+'× ':''}${nomeMonstro(nome)} Soul Core no Armazém de ${quem}`);carregaArmazem()};
   el.querySelectorAll('.arm-core .menos').forEach(b=>b.onclick=async()=>{
     if(!exigeConta('mexer no Armazém'))return;
-    const X=G.cores.get(b.dataset.m),alvo=X&&X.por.find(p=>p.C.manual>0);if(!alvo)return;
+    const X=G.cores.get(b.dataset.m),alvo=X&&X.por.find(p=>p.C.manual>0&&mexeNoChar(p.J.nome));if(!alvo)return;
     const {error}=await rpcArm('armazem_tirar_um',{p_jogador:alvo.J.nome,p_monstro:b.dataset.m});
     if(error){toast(error.message);return}carregaArmazem()});
   if($('armLixeira'))$('armLixeira').onclick=()=>vaiArm('lixeira',{quem:G.k});
@@ -4017,12 +4031,12 @@ function iniciaConta(){
   });
 }
 async function contaMudou(session){
-  if(!session){conta={estado:'visitante',perfil:null,user:null};aplicaConta();contaTelaEntrada();return}
+  if(!session){conta={estado:'visitante',perfil:null,user:null};aplicaConta();contaTelaEntrada();if(window.__autoRecarga){window.__autoRecarga=false;window.__entraNoMapa()}return}
   const {data,error}=await sb.rpc('meu_perfil');
   if(error||!data){conta={estado:'visitante',perfil:null,user:session.user};aplicaConta();contaTelaEntrada();
     if(error) $('senhaErro').textContent=/meu_perfil/.test(error.message)?'O login precisa do SQL novo no Supabase.':error.message;return}
   conta={estado:data.status,perfil:data,user:session.user};aplicaConta();contaTelaEntrada();
-  if(window.__voltouLogin){window.__voltouLogin=false;window.__entraNoMapa()}   /* voltou do Discord: entra direto */
+  if(window.__voltouLogin||window.__autoRecarga){window.__voltouLogin=window.__autoRecarga=false;window.__entraNoMapa()}   /* voltou do Discord (ou recarregou por versao nova): entra direto */
   if(conta.estado==='aprovado'&&!data.personagem) setTimeout(abrePersonagem,900);
   carregaPessoas();
 }
@@ -4307,7 +4321,7 @@ function faixaVersao(){
   pinta();
   atu.timer=setInterval(()=>{if(!ocupado())atu.falta--;if(atu.falta<=0){clearInterval(atu.timer);recarregaSite();return}pinta()},1000);
 }
-function recarregaSite(){const u=new URL(location.href);u.searchParams.set('v',atu.nova||Date.now());location.replace(u.href)}
+function recarregaSite(){try{if($('entrada')&&$('entrada').hidden)sessionStorage.setItem('ab-auto','1')}catch(e){}const u=new URL(location.href);u.searchParams.set('v',atu.nova||Date.now());location.replace(u.href)}
 $('fvAgora').onclick=recarregaSite;
 /* tira o ?v=... do endereco depois de recarregar */
 if(new URL(location.href).searchParams.has('v')){const u=new URL(location.href);u.searchParams.delete('v');history.replaceState(null,'',u.pathname+u.search+u.hash)}
