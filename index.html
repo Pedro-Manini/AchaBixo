@@ -194,6 +194,23 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .limpar{background:transparent;color:#fff;border:1px solid #fff9;min-height:36px;font-size:14px;white-space:nowrap}
 .limpar:hover{background:#fff2}.limpar.confirma{background:#a8202a;border-color:#a8202a}.limpar:disabled{opacity:.6;cursor:default}
 .rank-btn{border-color:#ffd24a;color:#ffe9a6}
+/* v1.14: os botoes do header com nome, no padrao do R.I.P. (fundo da cor, borda e texto claros) */
+.h-txt .limpar,.h-ico .limpar{min-height:30px;font-size:13.5px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:7px}
+.hbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.hbtn span{letter-spacing:.01em}
+.rank-btn{background:linear-gradient(135deg,#b8890f40,#b8890f1a)}
+.rank-btn:hover{background:#b8890f55}
+.des-btn{border-color:#ff9be6;color:#ffe3f7;background:linear-gradient(120deg,#ff3fa63d,#ffb3472e 35%,#4fe0a02e 65%,#4fa8ff3d)}
+.des-btn svg{stroke:url(#gradDes)}
+.des-btn:hover{background:linear-gradient(120deg,#ff3fa666,#ffb34750 35%,#4fe0a050 65%,#4fa8ff66)}
+.marc-btn{border-color:#d9a066;color:#f5dcc0;background:linear-gradient(135deg,#7a4a1f59,#7a4a1f22)}
+.marc-btn:hover{background:#7a4a1f80}
+.ocul-btn{border-color:#c3c8cf;color:#e6e9ee;background:linear-gradient(135deg,#5b616b59,#5b616b22)}
+.ocul-btn:hover{background:#5b616b80}
+.hbtn.ativo{box-shadow:inset 0 0 0 1px currentColor,0 0 10px color-mix(in srgb,currentColor 45%,transparent);filter:brightness(1.15)}
+.des-btn.ativo{background:linear-gradient(120deg,#ff3fa699,#ffb34780 35%,#4fe0a080 65%,#4fa8ff99)}
+.marc-btn.ativo{background:#9a5f2acc}
+.ocul-btn.ativo{background:#6b717bcc}
 /* ---- Highscores ---- */
 .rank{position:fixed;inset:0;z-index:15000;background:#000a;display:grid;place-items:center;padding:20px}
 .rank[hidden]{display:none}
@@ -226,12 +243,14 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 @keyframes armPulsa{0%,100%{box-shadow:0 0 10px #9a6bff4d,inset 0 0 8px #9a6bff2e}50%{box-shadow:0 0 18px #b48cff8c,inset 0 0 12px #9a6bff4d}}
 @keyframes armBrilho{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.arm-btn,.arm-btn .brilho,.orb{animation:none!important}}
-.arm-box{width:min(720px,100%)}
+.arm-box{width:var(--tela-w)}
 .arm-top{background:radial-gradient(120% 140% at 0% 0%,#6b3fd6,#22134a 55%,#0f1d3a);align-items:center}
 .arm-top .voltar{background:#fff2;color:#fff;min-height:34px;width:34px;padding:0;font-size:22px;flex:none}
 .arm-corpo{overflow-y:auto;padding:16px 18px;flex:1;min-height:0}
 /* Highscores, R.I.P. e Armazem: tamanho fixo, so o meio rola (a janela nao fica mudando de tamanho) */
-.rank-box.fixa{height:min(720px,100%)}
+/* v1.14: Armazem, compartilhado, Highscores e R.I.P. do mesmo tamanho */
+:root{--tela-w:min(1120px,100%);--tela-h:min(840px,100%)}
+.rank-box.fixa{width:var(--tela-w);height:var(--tela-h);max-height:var(--tela-h)}
 .rank-box.fixa>.rank-top,.rank-box.fixa>.rank-abas,.rank-box.fixa>.rank-rodape{flex:none}
 .rank-sc{color:#b993ff;font-weight:700}
 .arm-jogs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -408,8 +427,7 @@ body.visitante .arm-core .mov,body.visitante .arm-core .quero,body.visitante .ti
 /* perseguir bicho: brilho no card e na area ao passar o mouse */
 #areas button.hl{border-color:var(--c,#ff00e6);box-shadow:0 0 0 2px var(--c,#ff00e6),0 0 18px var(--c,#ff00e6);animation:pgBrilho 1.2s ease-in-out infinite}
 @keyframes pgBrilho{50%{box-shadow:0 0 0 2px var(--c,#ff00e6),0 0 28px var(--c,#ff00e6)}}
-path.area-hl{filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 12px currentColor);animation:pgArea 1.2s ease-in-out infinite}
-@keyframes pgArea{50%{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 20px currentColor)}}
+path.area-hl{filter:drop-shadow(0 0 1.5px currentColor)}   /* v1.14: so a borda, sutil */
 .pg-pop{position:fixed;z-index:14000;width:214px;background:var(--panel);color:var(--ink);border:1.5px solid var(--c,#ff00e6);border-radius:12px;padding:9px 10px 10px;
   box-shadow:0 0 18px color-mix(in srgb,var(--c,#ff00e6) 45%,transparent),0 10px 26px #0009;display:grid;gap:7px;
   opacity:0;transform:translateY(6px) scale(.92);transform-origin:var(--o,top left);transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1.35)}
@@ -628,6 +646,7 @@ body.visitante #chatTxt{opacity:.7}
 .icone svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .icone:hover{background:#fff2}.icone.ativo{background:#fff;color:var(--sea);border-color:#fff}
 #btnOlho .olho-fechado,#btnOlho.fechado .olho-aberto{display:none}#btnOlho.fechado .olho-fechado{display:inline}
+#gradDefs{position:absolute;width:0;height:0}
 /* hunts: quadrado laranja com nome em fonte de pixel, como no TibiaRoute. Desenhado em SVG por
    cima do mapa, em coordenadas do mapa: aumenta e diminui junto com o zoom, como se fosse parte da imagem */
 .hunts-svg{pointer-events:none;overflow:visible}
@@ -661,6 +680,46 @@ body.visitante #chatTxt{opacity:.7}
 #huntForm .row button{min-height:36px}
 #huntForm .perigo{background:#a8202a;color:#fff}
 #huntErro{color:light-dark(#b00020,#ff8a8a);font-size:13px;min-height:0;margin:0}
+/* ---- Soul Pit no armazem compartilhado (v1.14) ---- */
+.sp-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
+.sp-barra .arm-filtro{margin:0 0 0 auto;flex:0 1 280px}
+.sp-prev{background:linear-gradient(135deg,#7a4cff33,#00e5ff1a);color:var(--ink);border:1px solid #b993ff;min-height:34px;font-size:13.5px}
+.sp-prev b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:#b993ff;color:#1b1033;font-size:12px}
+.sp-prev:hover{background:#7a4cff4d}
+.sp-limpa{background:transparent;color:#ff8a8a;border:1px solid #ff8a8a77;min-height:34px;font-size:13.5px}
+.sp-limpa.confirma{background:#b3263a;color:#fff;border-color:#b3263a}
+.sp-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.sp-tab{border-collapse:collapse;width:100%;font-size:14px}
+.sp-tab th{position:sticky;top:0;z-index:1;background:linear-gradient(180deg,#3b2a8f,#2a1c6b);color:#fff;font-weight:700;padding:8px 10px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--line)}
+.sp-tab th.sc,.sp-tab th.dono{text-align:start}
+.sp-tab th.pc.meu{box-shadow:inset 0 -3px 0 #7dffb0}
+.sp-tab td{padding:5px 10px;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
+.sp-tab tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--bg) 70%,transparent)}
+.sp-tab tbody tr:hover td{background:color-mix(in srgb,#7a4cff 10%,transparent)}
+.sp-tab td.sc,.sp-tab td.dono{text-align:start}
+.sp-tab td.dono{color:var(--mute);font-size:13px;white-space:nowrap}
+.sp-sc{display:flex;align-items:center;gap:9px;min-width:210px}
+.sp-sc .orb,.sp-sc .core-img{width:34px;height:34px}
+.sp-sc .orb img{width:44px;height:44px;margin:-5px 0 0 -5px}.sp-sc .orb b{font-size:14px}
+.sp-sc .core-img img{width:34px;height:34px}
+.sp-sc .qtd{font-weight:800;color:#b993ff}
+.sp-sc .menos{flex:none;width:24px;min-height:24px;height:24px;padding:0;border-radius:50%;background:transparent;color:var(--mute);border:1px solid var(--line);font-size:15px;line-height:1;margin-left:auto}
+.sp-sc .menos:hover{color:#ff8a8a;border-color:#ff8a8a}
+.sp-tab td.pc.on{background:light-dark(#d9f3e4,#1d4a35)!important}
+.sp-ck{width:26px;height:26px;min-height:26px;padding:0;border-radius:6px;border:2px solid light-dark(#8a93a0,#7d8794);background:transparent;display:inline-grid;place-items:center;cursor:pointer}
+.sp-ck svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.sp-ck.on{background:#1f8a5b;border-color:#1f8a5b}.sp-ck.on svg{opacity:1}
+.sp-ck:not([disabled]):hover{border-color:#3fd18a;box-shadow:0 0 0 3px #3fd18a33}
+.sp-ck[disabled]{cursor:default;opacity:.75}
+.sp-tab td.vg{font-size:17px;font-weight:800;min-width:56px}
+.sp-tab td.st{white-space:nowrap;text-align:start;min-width:120px}
+.sp-tab td.sp-todos{color:light-dark(#1b7a4b,#7dffb0)}
+.sp-tab td.sp-vagas{color:light-dark(#8a5a00,#ffd27a)}
+.sp-tab td.sp-cheia{color:var(--mute)}
+.sp-nota{margin-top:10px}
+.sp-prev-top{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#7a4cff26,#00e5ff12);border:1px solid #b993ff66;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.sp-prev-ic{font-size:28px}.sp-prev-top b{display:block;font-size:17px}.sp-prev-top small{color:var(--mute);font-size:13px}
+body.visitante .sp-limpa,body.visitante .sp-sc .menos{display:none!important}
 </style>
 <div id="rankTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="rankTitulo">
   <div class="rank-box fixa">
@@ -701,7 +760,8 @@ body.visitante #chatTxt{opacity:.7}
 <div id="pgPop" class="pg-pop" hidden role="dialog" aria-label="Perseguir bicho"></div>
 <div id="avisos" aria-live="polite"></div>
 <header>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.13.0</span>
+  <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.14.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1>AchaBixo!</h1>
     <p>Até porque exivar com amigos é mais fácil</p>
@@ -715,9 +775,9 @@ body.visitante #chatTxt{opacity:.7}
       <button id="btnMortes" class="limpar rip-btn" title="R.I.P.: histórico de mortes do grupo" aria-label="Histórico de mortes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7.5 7.5 0 0 0-7.5 7.5c0 2.5 1.2 4.4 2.9 5.5V19a1.5 1.5 0 0 0 1.5 1.5h6.2a1.5 1.5 0 0 0 1.5-1.5v-3c1.7-1.1 2.9-3 2.9-5.5A7.5 7.5 0 0 0 12 3z"/><circle class="ch" cx="9" cy="11.2" r="1.9"/><circle class="ch" cx="15" cy="11.2" r="1.9"/><path class="ch" d="M12 13.6l1.1 2h-2.2z"/><path d="M10.2 20.5v-2.2M13.8 20.5v-2.2"/></svg><span>R.I.P.</span></button>
     </div>
     <div class="h-col h-ico">
-      <button id="btnDesenho" class="icone so-membro" title="Modo desenho: rabisque no mapa para mostrar um caminho (some em 15 s)" aria-label="Modo desenho" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></button>
-      <button id="btnMarcador" class="icone so-membro" title="Desenhar e editar hunts no mapa" aria-label="Desenhar e editar hunts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6.3-7-11.8a7 7 0 0 1 14 0c0 5.5-7 11.8-7 11.8z"/><circle cx="12" cy="9.7" r="2.6"/></svg></button>
-      <button id="btnOlho" class="icone" title="Mostrar/esconder as hunts no mapa" aria-label="Mostrar ou esconder as hunts" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="olho-aberto"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="olho-fechado"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg></button>
+      <button id="btnDesenho" class="limpar hbtn des-btn so-membro" title="Modo desenho: rabisque no mapa para mostrar um caminho (some em 15 s)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>Desenhar</span></button>
+      <button id="btnMarcador" class="limpar hbtn marc-btn so-membro" title="Marcador: desenhar e editar hunts no mapa" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s-7-6.3-7-11.8a7 7 0 0 1 14 0c0 5.5-7 11.8-7 11.8z"/><circle cx="12" cy="9.7" r="2.6"/></svg><span>Marcador</span></button>
+      <button id="btnOlho" class="limpar hbtn ocul-btn" title="Ocultar as hunts do mapa (clique de novo para mostrar)" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="olho-aberto"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></g><g class="olho-fechado"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.9M6.6 6.6A17 17 0 0 0 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></g></svg><span>Ocultar</span></button>
     </div>
   </div></div>
   <div class="h-meio">
@@ -1496,7 +1556,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.13.0';
+const VERSAO='v1.14.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1554,6 +1614,7 @@ async function startLive(){
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
+  sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).subscribe();
   sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},150);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
@@ -1720,9 +1781,11 @@ $('map').addEventListener('wheel',ev=>{
 map.on('dragstart',zsPara);
 const fl=z=>{const d=7-z;return d>0?'+'+d:d<0?'−'+(-d):'0'};
 function setFloor(z){Z=Math.max(0,Math.min(15,z));$('fHome').disabled=Z===7;base.setAndar(Z);document.body.classList.toggle('fora-terreo',Z!==7);$('fZ').textContent=fl(Z);save('ff-floor',Z);if(window.__jogOk)renderPlayers();if(window.__huntsOk)renderHunts();if(window.__evOk)desenhaEventos();if(window.__varreOk)agendaVarre()}
-$('fUp').onclick=e=>{e.stopPropagation();setFloor(Z-1)};$('fHome').onclick=e=>{e.stopPropagation();setFloor(7)};$('fDn').onclick=e=>{e.stopPropagation();setFloor(Z+1)};
+/* v1.14: mudar de andar na mao para de seguir o jogador (senao a camera volta para o andar dele) */
+const andarMao=z=>{pararSeguir();setFloor(z)};
+$('fUp').onclick=e=>{e.stopPropagation();andarMao(Z-1)};$('fHome').onclick=e=>{e.stopPropagation();andarMao(7)};$('fDn').onclick=e=>{e.stopPropagation();andarMao(Z+1)};
 L.DomEvent.disableClickPropagation($('floor'));
-document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='PageUp'){e.preventDefault();setFloor(Z-1)}if(e.key==='PageDown'){e.preventDefault();setFloor(Z+1)}});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;if(e.key==='PageUp'){e.preventDefault();andarMao(Z-1)}if(e.key==='PageDown'){e.preventDefault();andarMao(Z+1)}});
 /* formas dos bichos ficam num painel acima do mapa e abaixo das bolinhas, e valem para todos os andares */
 map.createPane('areas').style.zIndex=450;
 map.createPane('pts').style.zIndex=460;
@@ -2061,8 +2124,8 @@ function draw(){
     const on=selB<0||selB===n,col=hex(b.col),weak=b.land>WEAK,est=estadoBicho(b),k=est.k==='sumindo'?.35:est.k==='incerto'?.6:1;
     /* pontilhado: onde ele ainda pode estar (folga, uma leitura errada, regra do mais proximo, o que a varredura riscou) */
     if(b.ringsPossivel&&b.ringsPossivel.length) L.polygon(b.ringsPossivel,{pane:'areas',interactive:false,color:col,weight:1.5,opacity:(on?.8:.25)*k,dashArray:'2 5',fill:false}).addTo(polys);
-    const estilo={weight:on?3:1.5,fillOpacity:(on?(weak?.14:.3):.06)*k};
-    const pl=L.polygon(b.rings,{pane:'areas',interactive:true,bubblingMouseEvents:true,color:col,weight:estilo.weight,opacity:(on?1:.35)*(k<1?.75:1),dashArray:weak||est.k==='sumindo'?'8 6':null,fillColor:col,fillOpacity:estilo.fillOpacity}).addTo(polys);
+    const estilo={weight:on?3:1.5,opacity:(on?1:.35)*(k<1?.75:1),fillOpacity:(on?(weak?.14:.3):.06)*k};
+    const pl=L.polygon(b.rings,{pane:'areas',interactive:true,bubblingMouseEvents:true,color:col,weight:estilo.weight,opacity:estilo.opacity,dashArray:weak||est.k==='sumindo'?'8 6':null,fillColor:col,fillOpacity:estilo.fillOpacity}).addTo(polys);
     b._poly=pl;b._estilo=estilo;
     /* onde ha monstro dentro da area (mapa de spawns), no andar que voce esta vendo */
     if(on&&!weak){const sp=spawnsDoBicho(b);if(sp){let k2=0;for(const [x,y,z,m,q] of sp.pts){if(z!==Z)continue;if(++k2>400)break;
@@ -2087,7 +2150,7 @@ function renderBichos(){
   el.querySelectorAll('button[data-b]').forEach(bt=>{const n=+bt.dataset.b;bt.style.setProperty('--c',hex(bichos[n].col));
     bt.onmouseenter=()=>{const r=bt.getBoundingClientRect();pgMostra(n,r.left-226,r.top,'card')};bt.onmouseleave=()=>pgSai();
     if(pgAlvo===n) bt.classList.add('hl')});
-  el.querySelectorAll('button[data-b]').forEach(bt=>bt.onclick=()=>{const n=+bt.dataset.b;sel=-1;selB=selB===n?-1:n;
+  el.querySelectorAll('button[data-b]').forEach(bt=>bt.onclick=()=>{const n=+bt.dataset.b;sel=-1;selB=selB===n?-1:n;if(selB>=0)pararSeguir();
     if(selB>=0){const b=bichos[n].bb,[pe,pd]=larguraPaineis();map.fitBounds([ll(b[0]-8,b[3]+8),ll(b[2]+8,b[1]-8)],{maxZoom:3,paddingTopLeft:[pe+20,20],paddingBottomRight:[pd+20,20]})}update(false)});
 }
 function renderList(){
@@ -2471,7 +2534,7 @@ function renderHunts(){
   }
   huntsSvg.innerHTML=h;
 }
-function setHuntsOn(v){huntsOn=v;save('ff-hunts',v);$('btnOlho').classList.toggle('fechado',!v);$('btnOlho').setAttribute('aria-pressed',String(v));
+function setHuntsOn(v){huntsOn=v;save('ff-hunts',v);$('btnOlho').classList.toggle('fechado',!v);$('btnOlho').classList.toggle('ativo',!v);$('btnOlho').setAttribute('aria-pressed',String(!v));
   if(v){if(!map.hasLayer(huntsLayer))huntsLayer.addTo(map)}else{if(map.hasLayer(huntsLayer))map.removeLayer(huntsLayer);if(editando)setEditando(false)}
   renderHunts()}
 /* hunts onde a area provavel de um bicho cai (para o card do bicho) */
@@ -3335,11 +3398,12 @@ async function carregaArmazem(){
     sb.from('armazens_comp').select('*'),
     sb.from('armazem_comp_membros').select('armazem_id,user_id,nome,foto,status,pedido_em'),
     sb.from('armazem_comp_cores').select('armazem_id,jogador,monstro,user_id,qtd,atualizado_em').limit(5000),
-    sb.from('armazem_interesses').select('user_id,jogador,monstro,nome,foto,criado_em').limit(5000)]);
+    sb.from('armazem_interesses').select('user_id,jogador,monstro,nome,foto,criado_em').limit(5000),
+    sb.from('soulpit_feitos').select('personagem,monstro').limit(20000)]);
   if(q[0].error){$('armCorpo').innerHTML=`<p class="hint">Não consegui abrir o Armazém: ${esc(q[0].error.message)}</p>`;return}
   const semComp=!!(q[5].error||q[6].error||q[7].error);
   montaArmazem({cacada:q[0].data,removidos:q[1].data||[],aparencias:q[2].data||[],jogadores:q[3].data||[],manuais:q[4].data||[],
-    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,
+    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,feitos:q[9].error?null:q[9].data,
     semSql:!!(q[1].error||q[2].error),semManual:!!q[4].error,semComp});
 }
 function armRecarrega(){if($('armTela').hidden)return;clearTimeout(armRecarrega.t);armRecarrega.t=setTimeout(carregaArmazem,250)}
@@ -3378,7 +3442,7 @@ function montaArmazem(R){
       X.qtd+=C.qtd;X.manual+=C.manual;X.ultimo=Math.max(X.ultimo,C.ultimo);X.por.push({J,C})}
   }
   for(const G of grupos.values()){G.jogs.sort((p,q)=>(q.nome===G.nome)-(p.nome===G.nome)||q.total-p.total);for(const X of G.cores.values())X.por.sort((p,q)=>q.C.qtd-p.C.qtd)}
-  arm.dados={jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
+  arm.dados={feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
   if(arm.vista==='compUm'&&!comps.has(arm.comp))arm.vista='comp';
   desenhaArmazem();
   /* imagens originais: busca as que faltam e redesenha quando chegarem */
@@ -3406,14 +3470,14 @@ function desenhaArmazem(){
   const foco=document.activeElement,fid=foco&&el.contains(foco)&&foco.id,sel=fid&&/^(text|search)$/.test(foco.type)?[foco.selectionStart,foco.selectionEnd]:null;
   $('armVoltar').hidden=arm.vista==='lista';
   const cb=$('armCompBtn'),np=pedidosPend();cb.hidden=arm.vista!=='lista';cb.querySelector('.bdg').textContent=np||'';cb.querySelector('.bdg').hidden=!np;
-  $('armTitulo').textContent=arm.vista==='comp'||arm.vista==='compUm'?'Armazém compartilhado':'O Armazém';
-  ({quem:armQuem,comp:armComps,compUm:armCompUm}[arm.vista]||armLista)(D,el);
+  $('armTitulo').textContent=arm.vista==='comp'||arm.vista==='compUm'||arm.vista==='compPrev'?'Armazém compartilhado':'O Armazém';
+  ({quem:armQuem,comp:armComps,compUm:armCompUm,compPrev:armCompPrev}[arm.vista]||armLista)(D,el);
   if(fid){const n=$(fid);if(n&&n!==document.activeElement){n.focus();if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
 }
 function vaiArm(vista,extra){Object.assign(arm,{vista,mover:null,confirma:0},extra||{});desenhaArmazem();$('armCorpo').scrollTop=0}
 function voltaArm(){
   if(arm.vista==='quem') vaiArm(arm.de==='compUm'&&arm.dados.comps.has(arm.comp)?'compUm':'lista');
-  else vaiArm(arm.vista==='compUm'?'comp':'lista');
+  else vaiArm(arm.vista==='compPrev'?'compUm':arm.vista==='compUm'?'comp':'lista');
 }
 const abreQuem=(k,de,filtro)=>vaiArm('quem',{quem:k,de,filtro:filtro||''});
 /* grupo do Armazem: 'u:<conta>' (pessoa com personagens vinculados) ou 'j:<personagem>' */
@@ -3488,7 +3552,7 @@ function movHtml(G,X,D){
 }
 function filtraCards(el){
   const q=normBusca(arm.filtro);let n=0;
-  el.querySelectorAll('.arm-cores .arm-core').forEach(c=>{const ok=!q||c.dataset.n.includes(q);c.hidden=!ok;if(ok)n++;
+  el.querySelectorAll('.arm-cores .arm-core,.sp-tab tr.sp-l').forEach(c=>{const ok=!q||c.dataset.n.includes(q);c.hidden=!ok;if(ok)n++;
     const mv=c.nextElementSibling;if(mv&&mv.classList.contains('arm-mov'))mv.hidden=!ok});
   const v=$('armFiltroVazio');if(v){v.hidden=!q||n>0;v.textContent=`Nenhum soul core de “${arm.filtro}” aqui.`}
 }
@@ -3600,7 +3664,8 @@ function armCompUm(D,el){
   const porM=new Map();
   for(const r of A.rows){let G=porM.get(r.monstro);if(!G){G={monstro:r.monstro,qtd:0,quem:new Map(),meu:0};porM.set(r.monstro,G)}
     G.qtd+=r.ef;const lb=(pessoaDe(r.jogador)||{}).nome||r.jogador;G.quem.set(lb,(G.quem.get(lb)||0)+r.ef);if(r.user_id===id)G.meu+=r.ef}
-  const cores=[...porM.values()].sort((a,b)=>b.qtd-a.qtd||a.monstro.localeCompare(b.monstro));
+  const cores=[...porM.values()].sort((a,b)=>a.monstro.localeCompare(b.monstro));
+  const cols=colunasComp(A),nPrev=cores.filter(G=>!feitosDe(D,cols,G.monstro)).length,meusAqui=cores.reduce((n,G)=>n+G.meu,0);
   const membros=[...A.membros].sort((a,b)=>(b.user_id===A.dono)-(a.user_id===A.dono)||String(a.nome).localeCompare(String(b.nome)));
   const acao=st==='admin'?'<button class="tirar" id="compApagar">Apagar armazém</button>':st==='membro'?'<button class="tirar" id="compSair">Sair do armazém</button>'
     :st==='pendente'?'<button class="sec" id="compCancelar">Cancelar pedido</button>':'<button class="pedir" id="compPedir">Pedir para entrar</button>';
@@ -3611,8 +3676,9 @@ function armCompUm(D,el){
     +(st==='admin'&&A.pend.length?`<div class="arm-pend"><h4 class="arm-h">Pedidos para entrar (${A.pend.length})</h4>${A.pend.map(m=>`<div class="arm-pend-l">${avConta(m.nome,m.foto)}<span>${esc(m.nome||'?')}</span><button class="ok" data-u="${esc(m.user_id)}">Aceitar</button><button class="nao" data-u="${esc(m.user_id)}">Recusar</button></div>`).join('')}</div>`:'')
     +`<h4 class="arm-h">Membros</h4><div class="arm-membros">${membros.map(m=>`<span class="arm-mb">${avConta(m.nome,m.foto)}<span>${esc(m.nome||'?')}</span>${m.user_id===A.dono?'<i class="coroa" title="admin">★</i>':''}${st==='admin'&&m.user_id!==A.dono?`<button class="tira-mb" data-u="${esc(m.user_id)}" data-n="${esc(m.nome||'?')}" title="Tirar do armazém" aria-label="Tirar ${esc(m.nome||'?')} do armazém">×</button>`:''}</span>`).join('')}</div>`
     +`<h4 class="arm-h">Soul cores${A.total?` · ${A.total}`:''}</h4>`
-    +(cores.length>3?filtroHtml('buscar neste armazém compartilhado'):'')
-    +(cores.length?`<div class="arm-cores">${cores.map(G=>{const nm=nomeMonstro(G.monstro);return `<div class="arm-core" data-n="${esc(nm.toLowerCase())}">${orbHtml(G.monstro,D.ap.get(G.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${[...G.quem].map(([j,n])=>`${esc(j)}${n>1?' ×'+n:''}`).join(' · ')}</small></span>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}${G.meu?`<button class="menos" data-m="${esc(G.monstro)}" title="Tirar 1 seu deste armazém" aria-label="Tirar 1 ${esc(nm)} Soul Core seu deste armazém">−</button>`:''}</div>`}).join('')}</div><p class="hint" id="armFiltroVazio" hidden></p>`
+    +(cores.length?`<div class="sp-barra"><button class="sp-prev" id="compPrev" title="Só os soul cores que ninguém do grupo fez ainda">🔮 Previsão para Soul Pit${nPrev?` <b>${nPrev}</b>`:''}</button>${dentro&&meusAqui?`<button class="sp-limpa" id="compLimpa" title="Tira deste armazém compartilhado todos os soul cores que você colocou (eles continuam no seu armazém)">Limpar meus SCs</button>`:''}${cores.length>3?filtroHtml('buscar neste armazém compartilhado'):''}</div>`:'')
+    +(D.semSoulpit&&cores.length?'<p class="hint">Para marcar o Soul Pit, rode o SQL novo no Supabase.</p>':'')
+    +(cores.length?tabelaSoulpit(A,D,cores,cols)+'<p class="hint" id="armFiltroVazio" hidden></p><p class="arm-rodape sp-nota">Marque ✓ na coluna do seu personagem quando ele já tiver feito o Soul Pit daquele bicho. Vagas: das 5 da PT, menos quem já fez. A previsão para Soul Pit mostra só o que ninguém do grupo fez.</p>'
       :`<p class="hint">Ninguém colocou soul cores aqui ainda.${dentro?' Para colocar os seus, abra o seu armazém e use o botão ⇄ em cada soul core.':''}</p>`)
     +(dentro&&nomeConta()?'<div class="arm-acoes"><button class="sec" id="compMeu">Abrir o meu armazém</button></div>':'');
   filtraCards(el);
@@ -3629,7 +3695,12 @@ function armCompUm(D,el){
   el.querySelectorAll('.tira-mb').forEach(b=>b.onclick=()=>{
     if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='?';b.title=`Clique de novo para tirar ${b.dataset.n}`;setTimeout(()=>{if(b.isConnected){b.dataset.c='';b.textContent='×'}},4000);return}
     faz('comp_expulsar',{p_id:A.id,p_user:b.dataset.u},`${b.dataset.n} saiu do armazém`)});
-  el.querySelectorAll('.arm-core .menos').forEach(b=>b.onclick=()=>{
+  ligaSoulpit(el,D);
+  if(bt('compPrev'))bt('compPrev').onclick=()=>vaiArm('compPrev',{comp:A.id});
+  if(bt('compLimpa'))bt('compLimpa').onclick=async ev=>{if(!confirma(ev.currentTarget,`Clique de novo para tirar os seus ${meusAqui}`))return;
+    const {data,error}=await rpcArm('comp_limpar_meus',{p_id:A.id});if(error){toast(/comp_limpar_meus/.test(error.message)?'Limpar meus SCs precisa do SQL novo no Supabase.':error.message);return}
+    toast(`${data||meusAqui} ${(data||meusAqui)>1?'soul cores seus saíram':'soul core seu saiu'} de ${A.nome}`);carregaArmazem()};
+  el.querySelectorAll('.sp-tab .menos').forEach(b=>b.onclick=()=>{
     const r=A.rows.find(x=>x.user_id===id&&x.monstro===b.dataset.m);if(!r)return;
     faz('comp_tirar',{p_id:A.id,p_jogador:r.jogador,p_monstro:r.monstro,p_qtd:r.qtd-r.ef+1})});
   if(bt('compIcone')){const arq=$('compIconeArq'),b=bt('compIcone');b.onclick=()=>arq.click();
@@ -3638,6 +3709,53 @@ function armCompUm(D,el){
   if(bt('compIconeTira'))bt('compIconeTira').onclick=async()=>{const antigo=A.icone;const {error}=await rpcArm('comp_icone',{p_id:A.id,p_caminho:null});
     if(error){toast(error.message);return}apagaIcone(antigo);toast('Ícone tirado');carregaArmazem()};
   if(bt('compMeu'))bt('compMeu').onclick=()=>{if(meusChars().length){abreQuem('u:'+meuId(),'compUm');return}const n=nomeConta().trim().toLowerCase(),J=[...D.jogs.keys()].find(k=>k.toLowerCase()===n);abreQuem(chaveG(J||nomeConta()),'compUm')};
+}
+/* ---- Soul Pit (v1.14): tabela do armazem compartilhado (um personagem por coluna) ---- */
+const PT_SOULPIT=5;
+/* colunas: os personagens de cada membro (os vinculados pela ponte; sem ponte, o nome do membro) */
+function colunasComp(A){
+  const ms=[...A.membros].sort((a,b)=>(b.user_id===A.dono)-(a.user_id===A.dono)||String(a.nome).localeCompare(String(b.nome))),cols=[],vistos=new Set();
+  for(const m of ms){const P=pessoasMap.get(m.user_id),ch=P&&P.chars.length?P.chars:[m.nome||'?'];
+    for(const c of ch){const k=String(c).toLowerCase();if(vistos.has(k))continue;vistos.add(k);cols.push({nome:c,k,user_id:m.user_id,dono:m.nome||'?'})}}
+  return cols;
+}
+const feitoSP=(D,k,m)=>D.feitos.has(k+'\n'+m);
+const feitosDe=(D,cols,m)=>cols.reduce((n,c)=>n+(feitoSP(D,c.k,m)?1:0),0);
+const nomeChar=n=>String(n||'').split(/\s+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+function statusSP(f){const v=Math.max(0,PT_SOULPIT-f);return {v,txt:f===0?'Todos precisam':v>0?'Vagas abertas':'Sem vagas',k:f===0?'todos':v>0?'vagas':'cheia'}}
+function tabelaSoulpit(A,D,cores,cols){
+  const id=meuId(),eu=podeMexer();
+  const th=cols.map(c=>`<th class="pc${c.user_id===id?' meu':''}" title="${esc(nomeChar(c.nome))}${c.dono.toLowerCase()!==String(c.nome).toLowerCase()?' · personagem de '+esc(c.dono):''}">${esc(nomeChar(c.nome))}</th>`).join('');
+  return `<div class="sp-wrap"><table class="sp-tab"><thead><tr><th class="sc">Soul core</th><th class="dono">Dono</th>${th}<th class="vg">Vagas</th><th class="st">Status</th></tr></thead><tbody>${cores.map(G=>{
+    const nm=nomeMonstro(G.monstro),f=feitosDe(D,cols,G.monstro),S=statusSP(f);
+    return `<tr class="sp-l" data-n="${esc(nm.toLowerCase())}"><td class="sc"><span class="sp-sc">${orbHtml(G.monstro,D.ap.get(G.monstro))}<b>${esc(nm)}</b>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}${G.meu?`<button class="menos" data-m="${esc(G.monstro)}" title="Tirar 1 seu deste armazém" aria-label="Tirar 1 ${esc(nm)} Soul Core seu deste armazém">−</button>`:''}</span></td>`
+      +`<td class="dono">${[...G.quem].map(([j,n])=>`${esc(j)}${n>1?' ×'+n:''}`).join('<br>')}</td>`
+      +cols.map(c=>{const on=feitoSP(D,c.k,G.monstro),meu=eu&&c.user_id===id&&!D.semSoulpit;
+        return `<td class="pc${on?' on':''}"><button class="sp-ck${on?' on':''}" data-p="${esc(c.k)}" data-m="${esc(G.monstro)}" aria-pressed="${on}" ${meu?'':'disabled'} title="${esc(nomeChar(c.nome))}: ${on?'já fez o Soul Pit de '+esc(nm):'ainda não fez'}${meu?' (clique para '+(on?'desmarcar':'marcar')+')':''}" aria-label="${esc(nomeChar(c.nome))} já fez ${esc(nm)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></td>`}).join('')
+      +`<td class="vg sp-${S.k}">${S.v}</td><td class="st sp-${S.k}">${S.txt}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+function ligaSoulpit(el,D){
+  el.querySelectorAll('.sp-ck:not([disabled])').forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.p+'\n'+b.dataset.m,on=!D.feitos.has(k);
+    if(on)D.feitos.add(k);else D.feitos.delete(k);desenhaArmazem();   /* aparece na hora; o banco confirma */
+    const {error}=await rpcArm('soulpit_marcar',{p_personagem:b.dataset.p,p_monstro:b.dataset.m,p_feito:on});
+    if(error){if(on)D.feitos.delete(k);else D.feitos.add(k);desenhaArmazem();toast(/soulpit_marcar/.test(error.message)?'Marcar o Soul Pit precisa do SQL novo no Supabase.':error.message)}});
+}
+/* Previsao para Soul Pit: so os soul cores deste armazem que ninguem do grupo fez */
+function armCompPrev(D,el){
+  const A=D.comps.get(arm.comp);if(!A){arm.vista='comp';return armComps(D,el)}
+  $('armSub').textContent=`${A.nome} · Previsão para Soul Pit`;
+  const cols=colunasComp(A),porM=new Map();
+  for(const r of A.rows){let G=porM.get(r.monstro);if(!G){G={monstro:r.monstro,qtd:0,quem:new Map()};porM.set(r.monstro,G)}
+    G.qtd+=r.ef;const lb=(pessoaDe(r.jogador)||{}).nome||r.jogador;G.quem.set(lb,(G.quem.get(lb)||0)+r.ef)}
+  const todos=[...porM.values()],L=todos.filter(G=>!feitosDe(D,cols,G.monstro)).sort((a,b)=>a.monstro.localeCompare(b.monstro));
+  const n=L.reduce((s,G)=>s+G.qtd,0);
+  el.innerHTML=`<div class="sp-prev-top"><span class="sp-prev-ic">🔮</span><span><b>Previsão para Soul Pit</b><small>${L.length?`${L.length} ${L.length>1?'bichos':'bicho'} (${n} ${scs(n)}) que ninguém do grupo fez ainda: todo mundo precisa`:'Nenhum soul core aqui que todo mundo precise.'}${todos.length>L.length?` · ${todos.length-L.length} ${todos.length-L.length>1?'ficaram':'ficou'} de fora (alguém já fez)`:''}</small></span></div>`
+    +(L.length>3?filtroHtml('buscar na previsão'):'')
+    +(L.length?`<div class="arm-cores">${L.map(G=>{const nm=nomeMonstro(G.monstro);return `<div class="arm-core sp-card" data-n="${esc(nm.toLowerCase())}">${orbHtml(G.monstro,D.ap.get(G.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${[...G.quem].map(([j,q])=>`${esc(j)}${q>1?' ×'+q:''}`).join(' · ')}</small></span>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}</div>`}).join('')}</div><p class="hint" id="armFiltroVazio" hidden></p>`
+      :`<p class="hint">${todos.length?'Para cada soul core daqui, alguém do grupo já fez o Soul Pit.':'Ninguém colocou soul cores neste armazém ainda.'}</p>`)
+    +`<p class="arm-rodape">Quando alguém marca que já fez o Soul Pit de um bicho (na tabela do armazém), ele sai daqui.</p>`;
+  filtraCards(el);const f=$('armFiltro');if(f)f.oninput=()=>{arm.filtro=f.value;filtraCards(el)};
 }
 function abreArmazem(){Object.assign(arm,{vista:'lista',mover:null,confirma:0});$('armTela').hidden=false;if(arm.dados)desenhaArmazem();carregaArmazem();$('armFechar').focus()}
 function fechaArmazem(){$('armTela').hidden=true;$('btnArm').focus()}
@@ -3692,7 +3810,7 @@ const podeHoverArea=()=>!editando&&!desenhoOn;
 function destacaBicho(n,on){
   const b=bichos[n];if(!b)return;
   const bt=document.querySelector(`#areas button[data-b="${n}"]`);if(bt)bt.classList.toggle('hl',on);
-  if(b._poly){try{b._poly.setStyle(on?{weight:5,fillOpacity:Math.min(.5,b._estilo.fillOpacity+.15)}:b._estilo);const el=b._poly.getElement&&b._poly.getElement();if(el)el.classList.toggle('area-hl',on)}catch(e){}}
+  if(b._poly){try{b._poly.setStyle(on?{weight:b._estilo.weight+1,opacity:1,fillOpacity:b._estilo.fillOpacity}:{weight:b._estilo.weight,opacity:b._estilo.opacity,fillOpacity:b._estilo.fillOpacity});const el=b._poly.getElement&&b._poly.getElement();if(el)el.classList.toggle('area-hl',on)}catch(e){}}
 }
 function pgMostra(n,x,y,origem){
   clearTimeout(pgT);
