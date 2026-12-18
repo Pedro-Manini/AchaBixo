@@ -130,12 +130,14 @@ window.__erroLogin=(()=>{const m=(location.hash+location.search).match(/error_de
 <style>
 header{position:relative;background:var(--sea);color:#fff;padding:12px 18px;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(0,1fr);gap:10px 24px;align-items:center}
 /* esquerda: titulo + botoes em 2 colunas; meio: bichos encontrados + limpar; direita: carrossel */
-.h-esq{display:flex;align-items:center;gap:64px}
+.h-esq{display:flex;align-items:center;gap:40px}
 .h-tit{flex:none}
 .h-acoes{display:flex;gap:8px}
 .h-col{display:grid;gap:5px;align-content:center}
 .h-txt .limpar{min-height:30px;font-size:13.5px;padding:0 12px;display:flex;align-items:center;justify-content:center;gap:7px}
 .h-ico .icone{min-height:30px;height:30px;width:38px}
+/* v1.14: os 6 botoes do header do mesmo tamanho */
+.h-acoes .h-col>button{width:136px;height:32px;min-height:32px;padding:0 10px;box-sizing:border-box}
 .h-ico .icone svg{width:18px;height:18px}
 .h-meio{display:grid;justify-items:center;gap:8px;text-align:center;padding:6px 0}
 .h-conta{display:grid;justify-items:center;line-height:1}
@@ -146,7 +148,29 @@ header{position:relative;background:var(--sea);color:#fff;padding:12px 18px;disp
 #versao{position:absolute;top:3px;right:8px;font-size:10px;line-height:1;opacity:.45;letter-spacing:.02em;user-select:none;pointer-events:auto}
 header h1{font-size:clamp(24px,3.4vw,36px);font-weight:800}
 header p{margin:4px 0 0;opacity:.85;max-width:60ch}
-.live{display:inline-block;margin-top:8px!important;opacity:1!important;font-size:13px;font-weight:500;background:#0003;border-radius:99px;padding:2px 10px}
+.so-leitor{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* v1.14: esquerda do header = foto da conta (grande) + botao Menu; ao lado: nome, ao vivo e o aviso de visitante */
+.h-tit{display:flex;align-items:center;gap:14px;min-height:96px}
+.h-perfil{display:grid;justify-items:center;gap:6px;flex:none}
+.h-perfil[hidden]{display:none}
+.conta-av{position:relative;width:68px;height:68px;min-height:68px;padding:0;border-radius:50%;border:2px solid #fffc;background:#0003;color:#fff;display:grid;place-items:center;overflow:visible;box-shadow:0 2px 10px #0005;cursor:pointer}
+.conta-av:hover{border-color:#fff;box-shadow:0 0 0 3px #fff3,0 2px 10px #0005}
+.conta-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.conta-av .ini{font-size:28px;font-weight:800}
+.conta-av svg{width:36px;height:36px;fill:none;stroke:#fffd;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.conta-av .bdg{position:absolute;top:-2px;right:-4px;background:#ff3b5c;color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;line-height:18px;border:2px solid var(--sea)}
+.conta-av.pend{border-color:#ffc94a}.conta-av.bloq{border-color:#ff8a8a}
+.conta-menubtn{min-height:22px;height:22px;padding:0 14px;border-radius:99px;background:#fff;color:var(--sea);font-size:12.5px;font-weight:700;border:0;box-shadow:0 1px 4px #0004}
+.conta-menubtn:hover{background:#e8f0fb}
+.h-status{display:grid;justify-items:start;align-content:center;gap:6px;width:210px;flex:none}   /* largura fixa: os botoes nao andam quando o nome muda */
+.h-status>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.conta-nome{font-size:17px;font-weight:800;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conta-nome[hidden],.conta-estado[hidden]{display:none}
+.h-status .live{margin:0!important}
+.conta-estado{min-height:24px;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;color:#fff;border:1px solid #fff5;background:#0003;white-space:nowrap}
+.conta-estado.visit{background:#5865F2;border-color:#5865F2}.conta-estado.visit:hover{background:#4752c4}
+.conta-estado.pend{background:#8a6400;cursor:default}.conta-estado.bloq{background:#7a1f28;cursor:default}
+.live{display:inline-block;margin-top:0!important;opacity:1!important;font-size:13px;font-weight:500;background:#0003;border-radius:99px;padding:2px 10px}
 .live.on{background:#0d7a3e}.live.err{background:#a8202a}.live.idle{background:#0005}
 /* avatar do jogador: outfit do jogo (gerador de imagens do Taleon) + nome flutuando.
    A imagem tem 64x64 e o personagem fica no quadrado de baixo a direita, como no cliente. */
@@ -761,11 +785,18 @@ body.visitante .sp-limpa,body.visitante .sp-sc .menos{display:none!important}
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.14.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.14.1</span>
   <div class="h-esq"><div class="h-tit">
-    <h1>AchaBixo!</h1>
-    <p>Até porque exivar com amigos é mais fácil</p>
-    <p id="live" class="live">modo local</p><button id="conta" class="conta-chip" type="button" hidden aria-haspopup="menu"></button>
+    <h1 class="so-leitor">AchaBixo!</h1>
+    <div id="perfil" class="h-perfil" hidden>
+      <button id="conta" class="conta-av" type="button" aria-haspopup="menu" aria-label="Menu da conta"></button>
+      <button id="contaMenuBtn" class="conta-menubtn" type="button" aria-haspopup="menu">Menu</button>
+    </div>
+    <div class="h-status">
+      <b id="contaNome" class="conta-nome" hidden></b>
+      <p id="live" class="live">modo local</p>
+      <button id="contaEstado" class="conta-estado" type="button" hidden></button>
+    </div>
     <div id="contaMenu" class="conta-menu" role="menu" hidden></div>
   </div>
   <div class="h-acoes">
@@ -1556,7 +1587,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.14.0';
+const VERSAO='v1.14.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -3888,12 +3919,18 @@ function contaTelaEntrada(){
 }
 function aplicaConta(){
   document.body.classList.toggle('visitante',!podeMexer());
-  const c=$('conta');c.hidden=!ONLINE;c.className='conta-chip';
-  const f=conta.perfil&&conta.perfil.discord_avatar,img=f?`<img src="${esc(f)}" alt="" referrerpolicy="no-referrer">`:'';
-  if(conta.estado==='visitante'){c.classList.add('visit');c.innerHTML='<span class="nm">Visitante · entrar com Discord</span>';c.title='Sem login você só vê'}
-  else if(conta.estado==='pendente'){c.classList.add('pend');c.innerHTML=`${img}<span class="nm">⏳ aguardando aprovação</span>`;c.title='Um admin precisa aprovar sua conta para você mexer no site'}
-  else if(conta.estado==='bloqueado'){c.classList.add('bloq');c.innerHTML=`${img}<span class="nm">conta bloqueada</span>`;c.title=''}
-  else if(conta.perfil){c.innerHTML=`${img}<span class="nm">${esc(nomeConta())}</span>${conta.perfil.admin&&membrosPend?`<span class="bdg">${membrosPend}</span>`:''}`;c.title='Sua conta'}
+  /* v1.14: foto grande + Menu na esquerda; ao lado o nome, o ao vivo e o aviso (visitante / aguardando / bloqueada) */
+  const c=$('conta'),est=$('contaEstado'),nm=$('contaNome');$('perfil').hidden=!ONLINE;c.className='conta-av';est.className='conta-estado';
+  const f=conta.perfil&&conta.perfil.discord_avatar,nome=nomeConta()||'';
+  const ini=nome?`<span class="ini">${esc(nome.charAt(0).toUpperCase())}</span>`:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-4 4.1-6 7.5-6s6.3 2 7.5 6"/></svg>';
+  const img=f?`<img src="${esc(f)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
+  c.innerHTML=(img||ini)+(conta.perfil&&conta.perfil.admin&&membrosPend?`<span class="bdg" title="${membrosPend} esperando aprovação">${membrosPend}</span>`:'');
+  nm.hidden=!ONLINE||conta.estado==='visitante'||!nome;nm.textContent=nome;nm.title=nome;
+  est.hidden=!ONLINE||!/^(visitante|pendente|bloqueado)$/.test(conta.estado);
+  if(conta.estado==='visitante'){est.classList.add('visit');est.textContent='Visitante · entrar com Discord';est.title='Sem login você só vê. Clique para entrar com o Discord';c.title='Visitante: abrir o menu'}
+  else if(conta.estado==='pendente'){c.classList.add('pend');est.classList.add('pend');est.textContent='⏳ aguardando aprovação';est.title='Um admin precisa aprovar sua conta para você mexer no site';c.title='Sua conta'}
+  else if(conta.estado==='bloqueado'){c.classList.add('bloq');est.classList.add('bloq');est.textContent='conta bloqueada';est.title='';c.title='Sua conta'}
+  else c.title='Sua conta';
   /* chat: o nome vem da conta */
   if(ONLINE){$('nick').hidden=true;const q=$('chatQuem');q.hidden=false;
     q.textContent=podeMexer()?`falando como ${nomeConta()}`:conta.estado==='pendente'?'o chat libera quando sua conta for aprovada':'entre com o Discord para conversar';
@@ -3910,23 +3947,26 @@ function aplicaConta(){
 async function contaPendentes(){if(!sb)return;const {data,error}=await sb.rpc('listar_membros');if(error)return;const n=data.filter(m=>m.status==='pendente').length;
   if(n!==membrosPend){if(n>membrosPend&&membrosPend>=0)toast(`${n} ${n>1?'pessoas esperando':'pessoa esperando'} aprovação (menu da sua conta → Membros)`);membrosPend=n;aplicaConta()}}
 /* menu da conta */
-$('conta').onclick=e=>{
+function abreMenuConta(e){
   e.stopPropagation();
-  if(conta.estado==='visitante'){window.dispatchEvent(new CustomEvent('ab-entrar',{detail:'discord'}));return}
   const m=$('contaMenu');if(!m.hidden){m.hidden=true;return}
-  const r=$('conta').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6+scrollY)+'px';
+  const r=$('perfil').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6+scrollY)+'px';
   const p=conta.perfil||{};
-  m.innerHTML=`<div class="info">Discord: <b>${esc(p.discord_nome||'')}</b>${p.personagem?`<br>Personagem: <b>${esc(p.personagem)}</b>`:''}<br>${conta.estado==='aprovado'?(p.admin?'admin':'membro aprovado'):conta.estado}</div>`+
+  if(conta.estado==='visitante') m.innerHTML='<div class="info">Você está como <b>visitante</b>: dá para ver tudo, mas não mexer.</div><button data-a="entrar">Entrar com Discord</button>';
+  else m.innerHTML=`<div class="info">Discord: <b>${esc(p.discord_nome||'')}</b>${p.personagem?`<br>Personagem: <b>${esc(p.personagem)}</b>`:''}<br>${conta.estado==='aprovado'?(p.admin?'admin':'membro aprovado'):conta.estado}</div>`+
     (conta.estado==='aprovado'?'<button data-a="pers">Personagens e pontes</button>':'')+
     (p.admin?`<button data-a="membros">Membros${membrosPend?` <span class="bdg" style="background:#ff3b5c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px">${membrosPend}</span>`:''}</button>`:'')+
     '<button data-a="sair">Sair</button>';
   m.hidden=false;
   m.querySelectorAll('button').forEach(b=>b.onclick=async()=>{m.hidden=true;const a=b.dataset.a;
-    if(a==='pers')abrePersonagem();else if(a==='membros')abreMembros();else if(a==='sair'){await sb.auth.signOut();toast('Você saiu. Agora está como visitante.')}});
-};
+    if(a==='entrar')window.dispatchEvent(new CustomEvent('ab-entrar',{detail:'discord'}));
+    else if(a==='pers')abrePersonagem();else if(a==='membros')abreMembros();else if(a==='sair'){await sb.auth.signOut();toast('Você saiu. Agora está como visitante.')}});
+}
+$('conta').onclick=abreMenuConta;$('contaMenuBtn').onclick=abreMenuConta;
+$('contaEstado').onclick=e=>{e.stopPropagation();if(conta.estado==='visitante')window.dispatchEvent(new CustomEvent('ab-entrar',{detail:'discord'}))};
 /* fecha o menu ao tocar em qualquer outro lugar. Escuta na fase de "captura" (antes de todo mundo):
    o mapa e os paineis param a propagacao do clique, entao um ouvinte comum nunca recebia esses cliques */
-document.addEventListener('pointerdown',e=>{const m=$('contaMenu');if(!m.hidden&&!m.contains(e.target)&&!$('conta').contains(e.target))m.hidden=true},true);
+document.addEventListener('pointerdown',e=>{const m=$('contaMenu');if(!m.hidden&&!m.contains(e.target)&&!$('perfil').contains(e.target))m.hidden=true},true);
 addEventListener('blur',()=>{$('contaMenu').hidden=true});addEventListener('resize',()=>{$('contaMenu').hidden=true});
 /* personagens e pontes da minha conta */
 async function abrePersonagem(){
