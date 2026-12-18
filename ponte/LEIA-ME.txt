@@ -1,0 +1,47 @@
+AchaBixo Ponte
+==============
+
+Manda os seus exivas para o site AchaBixo em tempo real.
+
+INSTALAR (primeira vez)
+1. No site, entre com o Discord > menu da sua conta > "Baixar a ponte".
+   O zip ja vem pareado com a sua conta (nao precisa digitar codigo).
+2. Extraia o zip numa pasta nova: Documentos\ZeroBot\Scripts\AchaBixoPonte
+3. Mova o AchaBixoLogger_v2.lua para Documentos\ZeroBot\Scripts e carregue no ZeroBot.
+4. De dois cliques em AchaBixoPonte.bat e deixe a janela aberta enquanto joga.
+5. Rode a rota do AchaBixoLogger (ou de exiva onde quiser): cada exiva aparece na janela como "enviado".
+
+ATUALIZAR
+- A ponte se atualiza sozinha: a cada 30 min ela olha no site se saiu versao nova,
+  baixa, troca o AchaBixoPonte.ps1 e o AchaBixoLogger_v2.lua e reinicia. Quando o
+  logger muda, ela avisa: recarregue o AchaBixoLogger_v2 no ZeroBot.
+- Nao quer que ela se atualize sozinha? No config.txt troque para ATUALIZAR=nao.
+- Atualizar na mao: baixe o zip de novo no site e extraia POR CIMA da pasta da ponte
+  (pode substituir tudo; o ponte_estado.txt nao vem no zip e continua la).
+- Se o site passar a exigir a versao nova, a ponte velha nao perde nada: ela espera,
+  avisa na janela, e manda tudo assim que estiver atualizada.
+
+Seu boneco no mapa: com o AchaBixoLogger_v2 ligado no ZeroBot e esta janela aberta,
+o site mostra onde voce esta. Passe o mouse no boneco ou num exiva para ver o nome.
+
+Combate ao vivo: com um endemoniado na sua tela, o site mostra para quem esta
+assistindo a sua vida e a do bicho, ao vivo. Se voce morrer no encontro, vai para o
+historico de mortes (botao da caveira no site).
+
+Andares e area varrida: o logger enxerga endemoniados ate 2 andares acima e abaixo
+(em cave). Por onde voce passa, o site escurece a parte das areas que ja foi olhada.
+
+Mapa de spawns: o logger anota (leve, 1x por minuto) onde voce ve cada monstro. O site
+junta de todo mundo e mostra no card do bicho quais monstros aparecem dentro da area.
+
+Varios personagens / varios clientes: carregue o AchaBixoLogger_v2 em cada cliente.
+Cada personagem grava os seus arquivos (AchaBixo-<Personagem>-...txt) e esta UMA ponte
+manda todos, cada um com o seu nome. Nao precisa abrir uma ponte por cliente.
+
+Pareamento: o zip baixado no site ja vem pareado (TOKEN no config.txt). Os personagens
+desta ponte ficam na sua conta (Armazem e Highscores somam os seus personagens, e so
+voce mexe nos soul cores deles). Se a ponte mostrar um codigo de 6 digitos, digite no
+site: menu da sua conta > Personagens e pontes.
+O config.txt e SEU: nao repasse. Quem for novo baixa o proprio zip no site.
+
+Se o Windows avisar que o arquivo veio da internet, clique em "Mais informacoes" > "Executar assim mesmo".
