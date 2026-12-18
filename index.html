@@ -525,6 +525,12 @@ body.visitante #chatTxt{opacity:.7}
 .pers-lista li{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 6px}
 .pers-lista li>b,.pers-lista li>.pc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pers-lista li small{color:var(--mute);font-size:12px;white-space:nowrap}
+.pers-vis{min-height:28px;padding:0 10px;border-radius:99px;font-size:12.5px;font-weight:700;background:transparent;color:var(--mute);border:1px solid var(--line);white-space:nowrap}
+.pers-vis.on{color:#3ddc84;border-color:#3ddc8466}
+span.pers-vis{display:inline-flex;align-items:center}
+.pers-lista li.pers-oculto>b{opacity:.55}
+.pers-lista li.pers-nova{border-style:dashed;opacity:.8}
+.pers-lista .pers-on{color:#3ddc84;font-weight:700}
 .pers-lista .on-av{width:34px;height:34px}.pers-lista .on-av img{left:-15px;top:-18px;width:64px;height:64px}
 .pers-lista button{min-height:30px;font-size:12.5px;padding:0 10px}
 .pers-lista .sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
@@ -723,6 +729,11 @@ body.visitante .lix-btn{display:none!important}
 .faixa-versao.faixa-ponte{border-color:#ffb347;top:auto;bottom:16px}
 .faixa-versao.faixa-ponte b{color:#ffb347}
 .faixa-versao.faixa-ponte button{background:#ffb347;color:#2a1800}
+.faixa-versao.faixa-char{border-color:#7db8ff;top:auto;bottom:70px}
+.faixa-versao.faixa-char b{color:#7db8ff}
+.faixa-versao.faixa-char button{background:#7db8ff;color:#06203d}
+.faixa-versao.faixa-char .fc-nao{background:transparent;color:#fff;border:1px solid #fff6}
+.faixa-versao.faixa-char .fp-x{background:transparent;color:#fff;font-size:20px;padding:0 8px;min-height:30px}
 .faixa-versao.faixa-ponte .fp-x{background:transparent;color:#fff;font-size:20px;padding:0 8px;min-height:30px}
 .faixa-versao b{color:#7dffb0}
 .faixa-versao button{min-height:30px;padding:0 14px;border-radius:99px;background:#7dffb0;color:#0b2a1a;font-weight:700;font-size:13px;border:0;white-space:nowrap}
@@ -807,7 +818,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.15.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.16.2</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1015,6 +1026,7 @@ details summary{cursor:pointer;font-weight:700}
     <div id="seguindo" hidden role="status"><span>📷 Seguindo <b id="seguindoNome"></b> <small>· arraste o mapa ou aperte Esc para parar</small></span><button type="button" id="pararSeguir">Parar</button></div>
     <div id="combate" aria-live="off"></div>
     <div id="toast" hidden></div>
+    <div id="faixaChar" class="faixa-versao faixa-char" role="status" hidden><span class="fc-txt"></span><button type="button" id="fcSim">👁 Mostrar</button><button type="button" id="fcNao" class="fc-nao">Manter oculto</button><button type="button" id="fcDepois" class="fp-x" aria-label="Decidir depois" title="Decidir depois">×</button></div>
     <div id="faixaPonte" class="faixa-versao faixa-ponte" role="status" hidden><span class="fp-txt"></span><button type="button" id="fpBaixar">⬇ Baixar a ponte nova</button><button type="button" id="fpFechar" class="fp-x" aria-label="Fechar aviso" title="Fechar (volta em 30 min)">×</button></div>
     <div id="faixaVersao" class="faixa-versao" role="status" hidden><span class="fv-txt"></span><button type="button" id="fvAgora">Atualizar agora</button></div>
     <button id="socialBtn" title="Mostrar/esconder o painel social" aria-label="Mostrar ou esconder o painel social">‹</button><div id="coord">passe o mouse no mapa</div><div id="busy">calculando…</div><div id="floor"><button id="fHome" title="Voltar ao térreo (andar 0)" aria-label="Voltar ao térreo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></button><button id="fUp" aria-label="subir andar" title="Subir andar (PageUp)">+</button><b id="fZ">0</b><small>andar</small><button id="fDn" aria-label="descer andar" title="Descer andar (PageDown)">−</button></div><div id="volume"><input id="volBarra" type="range" min="0" max="100" step="1" value="100" aria-label="Volume dos efeitos sonoros" title="Volume dos efeitos sonoros"><button id="volMudo" aria-label="Silenciar os efeitos sonoros" title="Silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cx" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="o1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="o2" d="M18 6.8a7.5 7.5 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div></div>
@@ -1611,7 +1623,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.15.0';
+const VERSAO='v1.16.2';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -3392,21 +3404,32 @@ const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'
 let donos=new Map(),pessoasMap=new Map();
 async function carregaPessoas(){
   if(!sb)return;
-  const [p,q]=await Promise.all([sb.from('personagens').select('nome,user_id,vinculado_em').limit(3000),sb.rpc('pessoas')]);
+  let [p,q]=await Promise.all([sb.from('personagens').select('nome,user_id,vinculado_em,visivel,decidido_em').limit(3000),sb.rpc('pessoas')]);
+  if(p.error&&!q.error)p=await sb.from('personagens').select('nome,user_id,vinculado_em').limit(3000);   /* SQL sem o "visivel": tudo aparece */
   if(p.error||q.error)return;   /* sem o SQL novo: tudo continua por personagem */
   montaPessoas(p.data,q.data);
 }
 function montaPessoas(chars,pess){
   donos=new Map(chars.map(c=>[String(c.nome).toLowerCase(),c.user_id]));
-  pessoasMap=new Map(pess.map(x=>[x.user_id,{id:x.user_id,nome:x.nome,foto:x.foto,chars:[]}]));
-  for(const c of [...chars].sort((a,b)=>Date.parse(a.vinculado_em)-Date.parse(b.vinculado_em))){const P=pessoasMap.get(c.user_id);if(P)P.chars.push(c.nome)}
-  for(const P of pessoasMap.values())P.chars.sort((a,b)=>(b===P.nome)-(a===P.nome));   /* o principal primeiro */
+  pessoasMap=new Map(pess.map(x=>[x.user_id,{id:x.user_id,nome:x.nome,foto:x.foto,chars:[],todos:[]}]));
+  /* v1.16: chars = os que o dono deixou aparecer (Highscores/Armazem); todos = inclusive os ocultos.
+     O principal sempre aparece. Sem a coluna "visivel" (SQL antigo) tudo aparece. */
+  ocultos=new Set();novosChars=[];grafias=new Map(chars.map(c=>[String(c.nome).toLowerCase(),c.nome]));
+  for(const c of [...chars].sort((a,b)=>Date.parse(a.vinculado_em)-Date.parse(b.vinculado_em))){const P=pessoasMap.get(c.user_id);if(!P)continue;
+    P.todos.push(c.nome);
+    const vis=c.visivel!==false||String(c.nome).toLowerCase()===String(P.nome||'').toLowerCase();
+    if(vis)P.chars.push(c.nome);else ocultos.add(String(c.nome).toLowerCase());
+    if(!vis&&c.decidido_em===null)novosChars.push({nome:c.nome,user_id:c.user_id})}
+  for(const P of pessoasMap.values()){P.chars.sort((a,b)=>(b===P.nome)-(a===P.nome));P.todos.sort((a,b)=>(b===P.nome)-(a===P.nome))}   /* o principal primeiro */
+  try{perguntaChar()}catch(e){}
   onlineHtml='';renderOnline();
   if(!$('armTela').hidden&&arm.dados)armRecarrega();
 }
 const donoDe=n=>donos.get(String(n||'').trim().toLowerCase())||null;
 const pessoaDe=n=>{const u=donoDe(n);return u&&pessoasMap.get(u)||null};
-const meusChars=()=>{const P=pessoasMap.get(meuId());return P?P.chars:[]};
+const meusChars=()=>{const P=pessoasMap.get(meuId());return P?P.todos:[]};
+let ocultos=new Set(),novosChars=[],grafias=new Map();   /* grafias: nome em minusculas -> grafia do personagem vinculado */
+const charOculto=n=>ocultos.has(String(n||'').trim().toLowerCase());
 /* o personagem e meu? vinculado a minha conta; quem ainda nao pareou vale pelo nome escolhido */
 function ehMeuJog(n){
   if(!podeMexer())return false;
@@ -3470,7 +3493,28 @@ async function carregaArmazem(){
     semSql:!!(q[1].error||q[2].error),semManual:!!q[4].error,semComp});
 }
 function armRecarrega(){if($('armTela').hidden)return;clearTimeout(armRecarrega.t);armRecarrega.t=setTimeout(carregaArmazem,250)}
+/* v1.16.2: o mesmo personagem pode estar gravado com grafias diferentes ("Samurai Black" / "samurai black").
+   Antes de montar, cada nome vira UMA grafia: a do personagem vinculado a uma conta ou, sem dono, a mais recente. */
+function unificaGrafias(R){
+  const g=new Map(grafias),ve=n=>{if(n==null)return;const l=String(n).trim().toLowerCase();if(l&&!g.has(l))g.set(l,String(n).trim())};
+  [...(R.cacada||[])].sort((a,b)=>Date.parse(b.quando)-Date.parse(a.quando)).forEach(r=>ve(r.jogador));
+  [...(R.manuais||[])].sort((a,b)=>Date.parse(b.criado_em)-Date.parse(a.criado_em)).forEach(r=>ve(r.jogador));
+  (R.jogadores||[]).forEach(r=>ve(r.nome));
+  const cn=n=>n==null?n:(g.get(String(n).trim().toLowerCase())||n);
+  const uma=(rows,chave,junta)=>{const m=new Map();for(const r of rows||[]){const k=chave(r);const o=m.get(k);m.set(k,o?junta(o,r):r)}return [...m.values()]};
+  const t=x=>Date.parse(x)||0;
+  return {...R,
+    cacada:(R.cacada||[]).map(r=>({...r,jogador:cn(r.jogador)})),
+    manuais:(R.manuais||[]).map(r=>({...r,jogador:cn(r.jogador)})),
+    deletados:R.deletados&&R.deletados.map(r=>({...r,jogador:cn(r.jogador)})),
+    jogadores:uma((R.jogadores||[]).map(r=>({...r,nome:cn(r.nome)})),r=>r.nome,(a,b)=>a.info?a:b),
+    removidos:uma((R.removidos||[]).map(r=>({...r,nome:cn(r.nome)})),r=>r.nome,(a,b)=>t(a.removido_em)>=t(b.removido_em)?a:b),
+    compCores:uma((R.compCores||[]).map(r=>({...r,jogador:cn(r.jogador)})),r=>r.armazem_id+'\n'+r.jogador+'\n'+r.monstro,
+      (a,b)=>{const n=t(b.atualizado_em)>t(a.atualizado_em)?{...b}:{...a};n.qtd=(a.qtd||0)+(b.qtd||0);return n}),
+    interesses:uma((R.interesses||[]).map(r=>({...r,jogador:cn(r.jogador)})),r=>r.user_id+'\n'+r.jogador+'\n'+r.monstro,a=>a)};
+}
 function montaArmazem(R){
+  R=unificaGrafias(R);
   const ap=new Map(R.aparencias.map(x=>[x.monstro,x.aparencia])),info=new Map(R.jogadores.map(x=>[x.nome,x.info]));
   const removidos=new Map(R.removidos.map(x=>[x.nome,x.removido_em]));
   const jogs=new Map(),soma=(nome,monstro,qtd,t,manual)=>{
@@ -3480,10 +3524,17 @@ function montaArmazem(R){
   for(const row of R.cacada) for(const k of coresDoLoot(row.loot)) soma(row.jogador,k.monstro,k.qtd,Date.parse(row.quando),false);
   for(const row of R.manuais) soma(row.jogador,row.monstro,row.qtd,Date.parse(row.criado_em),true);
   /* v1.14.2: soul cores deletados pelo dono saem so daqui (o Highscores continua contando o drop) */
-  const jogL=new Map([...jogs.values()].map(J=>[J.nome.toLowerCase(),J]));
-  for(const d of R.deletados||[]){const J=jogL.get(String(d.jogador).toLowerCase()),C=J&&J.cores.get(String(d.monstro).toLowerCase());if(!C)continue;
-    const n=Math.min(C.qtd,d.qtd||1);C.qtd-=n;J.total-=n;C.manual=Math.min(C.manual,C.qtd);if(C.qtd<=0)J.cores.delete(C.monstro)}
+  /* v1.16.1: o mesmo personagem pode estar no banco com grafias diferentes ("Cadela Do Sio" e "cadela do sio"):
+     desconta de todas elas, comecando pela grafia exata. Antes so uma das grafias era olhada e o deletado nao sumia. */
+  const jogL=new Map();for(const J of jogs.values()){const k=J.nome.toLowerCase();if(!jogL.has(k))jogL.set(k,[]);jogL.get(k).push(J)}
+  for(const d of R.deletados||[]){
+    const Js=(jogL.get(String(d.jogador).toLowerCase())||[]).slice().sort((p,q)=>(q.nome===d.jogador)-(p.nome===d.jogador)),mo=String(d.monstro).toLowerCase();
+    let falta=d.qtd||1;
+    for(const J of Js){const C=J.cores.get(mo);if(!C||falta<=0)continue;
+      const n=Math.min(C.qtd,falta);falta-=n;C.qtd-=n;J.total-=n;C.manual=Math.min(C.manual,C.qtd);if(C.qtd<=0)J.cores.delete(C.monstro)}}
   for(const n of arm.extras||[]) if(!jogs.has(n)) jogs.set(n,{nome:n,cores:new Map(),total:0,ultimo:0});   /* pessoa nova, ainda sem nenhum */
+  /* v1.16: personagem oculto pelo dono nao aparece no Armazem (nem no compartilhado) */
+  for(const n of [...jogs.keys()]) if(charOculto(n)) jogs.delete(n);
   /* compartilhados: membros, pedidos e o que cada um colocou */
   const comps=new Map();
   for(const a of R.comps||[]) comps.set(a.id,{...a,membros:[],pend:[],rows:[],total:0});
@@ -3983,6 +4034,7 @@ function contaTelaEntrada(){
 }
 function aplicaConta(){
   document.body.classList.toggle('visitante',!podeMexer());
+  setTimeout(()=>{try{perguntaChar()}catch(e){}},0);
   /* v1.14: foto grande + Menu na esquerda; ao lado o nome, o ao vivo e o aviso (visitante / aguardando / bloqueada) */
   const c=$('conta'),est=$('contaEstado'),nm=$('contaNome');$('perfil').hidden=!ONLINE;c.className='conta-av';est.className='conta-estado';
   const f=conta.perfil&&conta.perfil.discord_avatar,nome=nomeConta()||'';
@@ -4105,6 +4157,29 @@ function checaMinhaPonte(t){
 }
 $('fpBaixar').onclick=baixarPonte;
 $('fpFechar').onclick=()=>{fpFechadoAte=Date.now()+1800000;save('ab-fp-fechado',fpFechadoAte);fpTxt='';$('faixaPonte').hidden=true};
+/* v1.16: mostrar/ocultar um personagem meu no Highscores e no Armazem */
+async function mostraChar(nome,mostrar){
+  const r=sb?await sb.rpc('mostrar_personagem',{p_nome:nome,p_mostrar:mostrar}):(window.__rpcTeste?await window.__rpcTeste('mostrar_personagem',{p_nome:nome,p_mostrar:mostrar}):{error:{message:'funciona no site online'}});
+  if(r.error){toast(/mostrar_personagem/.test(r.error.message)?'Isso precisa do SQL novo no Supabase.':r.error.message);return false}
+  toast(mostrar?`${nome} agora aparece no Highscores e no Armazém`:`${nome} ficou oculto no Highscores e no Armazém`);
+  novosChars=novosChars.filter(c=>c.nome!==nome);perguntaChar();
+  await carregaPessoas();if(!sb&&window.__depoisMostrar)window.__depoisMostrar(nome,mostrar);
+  if(!$('rankTela').hidden)carregaRanking();
+  return true;
+}
+/* aviso "detectamos um personagem seu": personagem novo da minha conta que eu ainda nao decidi */
+const pcPulados=new Set();
+function perguntaChar(){
+  const f=$('faixaChar');if(!f)return;
+  const lista=conta.estado==='aprovado'?novosChars.filter(c=>c.user_id===meuId()&&!pcPulados.has(c.nome)):[];
+  if(!lista.length){f.hidden=true;return}
+  const c=lista[0];f.dataset.nome=c.nome;
+  f.querySelector('.fc-txt').innerHTML=`Detectamos um personagem seu: <b>${esc(c.nome)}</b>. Mostrar no Highscores e no Armazém?${lista.length>1?` <small>(+${lista.length-1})</small>`:''}`;
+  f.hidden=false;
+}
+$('fcSim').onclick=()=>mostraChar($('faixaChar').dataset.nome,true);
+$('fcNao').onclick=()=>mostraChar($('faixaChar').dataset.nome,false);
+$('fcDepois').onclick=()=>{pcPulados.add($('faixaChar').dataset.nome);perguntaChar()};
 /* personagens e pontes da minha conta */
 async function abrePersonagem(){
   $('persTela').hidden=false;
@@ -4123,13 +4198,17 @@ function desenhaPers(pontes,semSql){
       <form class="pers-par" id="persPar" autocomplete="off"><input id="persCod" inputmode="numeric" maxlength="7" placeholder="000000" aria-label="código de 6 dígitos da ponte"><button>Parear</button></form>
       <p class="arm-erro" id="persParErro" role="alert"></p></section>`
     +`<section class="pers-sec"><h4 class="arm-h">Seus personagens</h4>`
-    +(meus.length?`<ul class="pers-lista">${meus.map(n=>`<li>${av(n)}<b>${esc(n)}</b>${n===atual?'<span class="tag membro">principal</span>':`<button class="sec" data-prin="${esc(n)}">Tornar principal</button>`}<button class="x" data-solta="${esc(n)}" title="Não é mais seu? Soltar ${esc(n)}" aria-label="Soltar ${esc(n)}">×</button></li>`).join('')}</ul>
-        <p class="pers-txt">O principal é o seu nome no chat, no Armazém e no Highscores. Personagem novo aparece aqui sozinho quando a sua ponte mandar ele.</p>`
+    +(meus.length?`<ul class="pers-lista">${meus.map(n=>{const prin=String(n).toLowerCase()===String(atual||'').toLowerCase(),oc=!prin&&charOculto(n);
+      return `<li class="${oc?'pers-oculto':''}">${av(n)}<b>${esc(n)}</b>${prin?'<span class="tag membro">principal</span><span class="pers-vis on" title="O principal sempre aparece">👁 Visível</span>'
+        :`<button class="sec" data-prin="${esc(n)}">Tornar principal</button><button class="pers-vis${oc?'':' on'}" data-vis="${esc(n)}" data-mostrar="${oc?1:0}" aria-pressed="${!oc}" title="${oc?'Oculto: não aparece no Highscores nem no Armazém. Clique para mostrar':'Aparece no Highscores e no Armazém. Clique para ocultar'}">${oc?'🙈 Oculto':'👁 Visível'}</button>`}<button class="x" data-solta="${esc(n)}" title="Não é mais seu? Soltar ${esc(n)}" aria-label="Soltar ${esc(n)}">×</button></li>`}).join('')}</ul>
+        <p class="pers-txt">O principal é o seu nome no chat, no Armazém e no Highscores. Só os personagens <b>visíveis</b> entram no Highscores e no Armazém (o principal sempre entra). Personagem novo aparece aqui sozinho quando a sua ponte mandar ele, e chega oculto.</p>`
       :`<p class="pers-txt">Nenhum ainda. Pareie a sua ponte: os seus personagens aparecem aqui sozinhos, assim que ela mandar a posição deles.</p>
         <form class="pers-outro" id="persForm" autocomplete="off"><input id="persNome" maxlength="30" placeholder="enquanto isso: o nome que aparece no chat" aria-label="nome que aparece no chat" value="${esc(atual||'')}"><button>Salvar</button></form>`)
     +`</section><section class="pers-sec"><h4 class="arm-h">Suas pontes</h4>`
-    +(pontes.length?`<ul class="pers-lista">${pontes.map(p=>`<li><span class="pc">🖥️ ${esc(p.pc||'PC')}</span><small>visto ${haTempo(p.visto_em)}</small><button class="sec" data-desc="${p.id}">Desconectar</button></li>`).join('')}</ul>
-        <p class="pers-txt">Desconectar faz aquela ponte parar de mandar com a sua conta (ela pede um código novo).</p>`
+    +(pontes.length?`<ul class="pers-lista">${pontes.map(p=>p.usada_em===null
+        ?`<li class="pers-nova"><span class="pc">📦 Zip baixado ${haTempo(p.criado_em)}</span><small>ainda não usado</small><button class="sec" data-desc="${p.id}" title="Se você não vai usar esse zip, descarte">Descartar</button></li>`
+        :`<li><span class="pc">🖥️ ${esc(String(p.pc||'PC').replace(/^baixada no site .*/,'PC (baixada no site)'))}</span><small>${Date.now()-Date.parse(p.visto_em)<150000?'<b class="pers-on">● ligada</b>':'visto '+haTempo(p.visto_em)}</small><button class="sec" data-desc="${p.id}">Desconectar</button></li>`).join('')}</ul>
+        <p class="pers-txt">Instalou um zip novo por cima? A ponte antiga sai desta lista sozinha em alguns minutos. Desconectar faz aquela ponte parar de mandar com a sua conta.</p>`
       :'<p class="pers-txt">Nenhuma ponte pareada.</p>')+'</section>';
   const rpcP=(f,a)=>sb?sb.rpc(f,a):(window.__rpcTeste?window.__rpcTeste(f,a):Promise.resolve({error:{message:'funciona no site online'}}));
   $('persPar').onsubmit=async e=>{e.preventDefault();if(!exigeConta('parear a ponte'))return;
@@ -4142,6 +4221,8 @@ function desenhaPers(pontes,semSql){
     $('persCod').value='';setTimeout(()=>{if(!$('persTela').hidden)abrePersonagem()},6000);setTimeout(()=>{if(!$('persTela').hidden)abrePersonagem()},20000)};
   const pf=$('persForm');if(pf)pf.onsubmit=e=>{e.preventDefault();const n=$('persNome').value.trim();if(n)salvaPersonagem(n)};
   el.querySelectorAll('[data-prin]').forEach(b=>b.onclick=()=>salvaPersonagem(b.dataset.prin));
+  el.querySelectorAll('[data-vis]').forEach(b=>b.onclick=async()=>{b.disabled=true;
+    if(await mostraChar(b.dataset.vis,b.dataset.mostrar==='1'))abrePersonagem();else b.disabled=false});
   el.querySelectorAll('[data-solta]').forEach(b=>b.onclick=async()=>{
     if(!b.classList.contains('confirma')){b.classList.add('confirma');b.textContent='?';b.title='Clique de novo para soltar';setTimeout(()=>{if(b.isConnected){b.classList.remove('confirma');b.textContent='×'}},4000);return}
     const {error}=await rpcP('soltar_personagem',{p_nome:b.dataset.solta});if(error){toast(error.message);return}
