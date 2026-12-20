@@ -827,7 +827,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.18.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.18.1</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1042,7 +1042,7 @@ details summary{cursor:pointer;font-weight:700}
   <aside id="painel">
     <section>
       <h2>Bichos encontrados</h2>
-      <p class="hint" style="margin:0">Cada bicho aparece no mapa como uma forma com a sua cor, a mesma em todos os andares. A forma é a área onde as leituras dele se cruzam. Borda tracejada = área ainda grande, faltam leituras. Contorno pontilhado = o bicho ainda pode estar ali, mas é menos provável. Parte escurecida = alguém do grupo já passou por ali nos últimos 15 min, neste andar, e não viu o bicho. Clique num bicho para destacar só ele.</p>
+      <p class="hint" style="margin:0">Cada bicho aparece no mapa como uma forma com a sua cor, a mesma em todos os andares. A forma é a área onde as leituras dele se cruzam. Borda tracejada = área ainda grande, faltam leituras. Parte escurecida = alguém do grupo já passou por ali nos últimos 15 min, neste andar, e não viu o bicho. Clique num bicho para destacar só ele.</p>
       <div id="areas" style="margin-top:10px"></div>
       <div id="mortes"></div>
     </section>
@@ -1240,8 +1240,8 @@ function cortaPorAndar(B){
      explicando a mesma coisa nao compensam: a area que cada um ocupa conta).
    - Um bicho so disputa leituras da hora em que existia (+-20 min); bicho morto existiu ate a morte.
    - Primeiro em blocos de 4x4 sqm (rapido), depois sqm a sqm so perto de onde cada bicho esta.
-   A area de cada bicho = os quadrados onde ele esteve na maioria das amostras; o pontilhado = onde ele
-   apareceu em alguma amostra (quando ha duas explicacoes, as duas aparecem). */
+   A area de cada bicho = os quadrados onde ele esteve em pelo menos 25% das amostras. A margem (nao desenhada)
+   = onde ele apareceu em alguma amostra: so serve para ligar morte/avistado/exiva que apaga ao bicho certo. */
 const MAX_BICHOS=8;   /* teto de bichos ao mesmo tempo (o global tem 4; o Taleon parece ter mais) */
 function criaMotorHip(o={}){
 const X0=31744,Y0=30976,WF=2560,HF=2560;
@@ -1425,7 +1425,7 @@ return {roda};
 }
 
 /* forma limpa: tapa buraquinhos (ate 60 sqm) e tira ilhotas soltas de menos de 10 sqm. soMaiores: so fica o que
-   tem pelo menos 20% do maior pedaco (o resto continua no pontilhado) */
+   tem pelo menos 20% do maior pedaco (o resto continua so na margem) */
 function limpaForma(cells,soMaiores){
   if(cells.length<20) return cells;
   let a=1e9,b=1e9,c=-1,e=-1;for(const i of cells){const x=i%W,y=(i-x)/W;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}
@@ -1609,6 +1609,7 @@ function calcula(inp){
   const transf=[];
   const outB=bichos.map(B=>{
     if(!B.cellsPossivel) B.cellsPossivel=B.cells;
+    /* margem: vai para a pagina so para o "sumir na hora" da morte e o 👁 (nao e desenhada) */
     const cells=Int32Array.from(B.cells),pos=B.cellsPossivel.length>B.cells.length?Int32Array.from(B.cellsPossivel):null;
     const bbP=pos?bbDe(pos):B.bb;
     transf.push(cells.buffer);if(pos)transf.push(pos.buffer);
@@ -1616,7 +1617,7 @@ function calcula(inp){
     for(const i of B.reads){const r=reads[i];if(r.t<tIni)tIni=r.t;if(r.t>tUlt)tUlt=r.t;if(r.eco>=0)nEco++;if(r.tol)nTol++}
     return {diff:B.diff,reads:B.reads,conhecidas:B.conhecidas,curingas:B.curingas,cells,cellsPossivel:pos,bb:B.bb,bbPossivel:bbP,land:B.land,
       x:B.x,y:B.y,agree:B.agree,t:B.t,tIni,tUlt,andar:B.andar||null,prova:B.prova||null,varridaToda:!!B.varridaToda,varridoCortou:B.varridoCortou||0,
-      nEco,nTol,rings:aneis(B.cells,B.bb),ringsPossivel:pos?aneis(pos,bbP):null};
+      nEco,nTol,rings:aneis(B.cells,B.bb)};
   });
   return {msg:{bichos:outB,reads:reads.map(r=>({id:r.id,b:r.b,warn:r.warn,eco:r.eco>=0,tol:r.tol,borda:r.borda})),
     loose:loose.slice(),N:reads.filter(r=>r.p).length,mortes,sumidos},transf};
@@ -1631,7 +1632,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.18.0';
+const VERSAO='v1.18.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2223,8 +2224,6 @@ function draw(){
   bichos.forEach((b,n)=>{
     if(!b.rings||!b.rings.length||b.morreuAgora) return;
     const on=selB<0||selB===n,col=hex(b.col),weak=b.land>WEAK,est=estadoBicho(b),k=est.k==='sumindo'?.35:est.k==='incerto'?.6:1;
-    /* pontilhado: onde ele ainda pode estar (folga, uma leitura errada, regra do mais proximo, o que a varredura riscou) */
-    if(b.ringsPossivel&&b.ringsPossivel.length) L.polygon(b.ringsPossivel,{pane:'areas',interactive:false,color:col,weight:1.5,opacity:(on?.8:.25)*k,dashArray:'2 5',fill:false}).addTo(polys);
     const estilo={weight:on?3:1.5,opacity:(on?1:.35)*(k<1?.75:1),fillOpacity:(on?(weak?.14:.3):.06)*k};
     const pl=L.polygon(b.rings,{pane:'areas',interactive:true,bubblingMouseEvents:true,color:col,weight:estilo.weight,opacity:estilo.opacity,dashArray:weak||est.k==='sumindo'?'8 6':null,fillColor:col,fillOpacity:estilo.fillOpacity}).addTo(polys);
     b._poly=pl;b._estilo=estilo;
@@ -2835,7 +2834,7 @@ function novoEvento(w){
 /* Um bicho que morreu nao existe mais: as leituras que apontavam para ele (lancadas antes
    da morte) saem da conta. As lancadas depois continuam: se havia outro endemoniado perto,
    ele aparece de novo com elas. */
-const RAIO_MORTE=30;   /* bicho cuja area possivel passa a ate 30 quadrados de onde ele morreu */
+const RAIO_MORTE=30;   /* bicho cuja margem (area possivel, nao desenhada) passa a ate 30 quadrados de onde ele morreu */
 function distArea(x,y,B){
   const cs=B.cellsPossivel||B.cells,bb=B.bbPossivel||B.bb;if(!cs)return 1e9;
   if(distMinBB(x,y,bb)>RAIO_MORTE) return distMinBB(x,y,bb);
@@ -3115,7 +3114,7 @@ function desenhaVarredura(){
   const rects=[];
   for(const v of varreduras) for(let i=0;i+1<v.pts.length;i+=2){const r=janelaVarre(v.pts[i],v.pts[i+1],v.z,Z);if(r)rects.push([r[0],r[1],r[2],r[3],v.t])}
   bichos.forEach(b=>{
-    const cells=b.cellsPossivel||b.cells,bb=b.bbPossivel||b.bb;let pct=0;
+    const cells=b.cells,bb=b.bb;let pct=0;
     if(cells&&bb&&rects.length){
       const [x0,y0,x1,y1]=bb,w=x1-x0+1,h=y1-y0+1,cob=new Float64Array(w*h);let tem=false;
       for(const [a,c,d,e,t] of rects){const ax=Math.max(a,x0),bx=Math.min(d,x1),ay=Math.max(c,y0),by=Math.min(e,y1);if(ax>bx||ay>by)continue;tem=true;
