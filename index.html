@@ -827,7 +827,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.18.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.18.4</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1364,20 +1364,33 @@ function passo(g,i,acum,jan){
     for(let t=0;t<12&&fc<0;t++){const x=Math.min(WF-1,bx+Math.floor(rnd()*s)),y=Math.min(HF-1,by+Math.floor(rnd()*s));if(G1.cand[y*WF+x])fc=y*WF+x}
     if(fc<0)fc=Math.min(HF-1,by+off)*WF+Math.min(WF-1,bx+off);
     px[i]=fc%WF+X0;py[i]=(fc-fc%WF)/WF+Y0;pc[i]=fc}
-  if(acum){ if(nTop<=VAGO){const cnt=acum.cnt[i];for(let y=jy0;y<=jy1;y++)for(let j=y*W+jx0,e=y*W+jx1;j<=e;j++)if(score[j]===mx&&cnt[j]<255)cnt[j]++;acum.n[i]++} else acum.vago[i]++ }
+  /* conta so o pedaco continuo, do mesmo nivel, onde ele foi sorteado (contar o topo inteiro poria este bicho
+     tambem no lugar de outro bicho que esta desligado nesta amostra) */
+  g.ult=c;
+  if(acum){const ini=acum.len[i],n=regiao(g,c,J,j=>toca(acum,i,j));if(n<=VAGO)acum.ok[i]=1;else{acum.len[i]=ini;acum.vg[i]=1}}
   return mx;
 }
-/* bicho com area enorme (poucas leituras): usa os blocos da grade grossa direto, sem refinar sqm a sqm */
-function acumulaGrosso(i,mx,acum){
-  const g=GG,{W,H,s,score}=g;let n=0;for(let j=0;j<g.N;j++)if(score[j]===mx)n++;
-  if(n*s*s>VAGO){acum.vago[i]++;return}
-  const cnt=acum.cnt[i];
-  for(let j=0;j<g.N;j++){if(score[j]!==mx)continue;const bx=(j%W)*s,by=((j-j%W)/W)*s;
-    for(let y=by;y<Math.min(HF,by+s);y++)for(let x=bx,q=y*WF+bx;x<Math.min(WF,bx+s);x++,q++)if(cnt[q]<255)cnt[q]++}
-  acum.n[i]++;
+const NB8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+/* pedaco continuo de celulas com o mesmo score da celula c (dentro da janela J); cb em cada uma */
+function regiao(g,c,J,cb){
+  const {W,score}=g;if(!g.marca){g.marca=new Uint32Array(g.N);g.pilha=new Int32Array(g.N);g.selo=0}
+  const m=g.marca,p=g.pilha,nv=score[c],selo=++g.selo;let t=0,n=0;p[t++]=c;m[c]=selo;
+  while(t){const q=p[--t];cb(q);n++;const x=q%W,y=(q-x)/W;
+    for(const d of NB8){const nx=x+d[0],ny=y+d[1];if(nx<J[0]||ny<J[1]||nx>J[2]||ny>J[3])continue;const j=ny*W+nx;if(m[j]!==selo&&score[j]===nv){m[j]=selo;p[t++]=j}}}
+  return n;
 }
+/* bicho com area enorme (poucas leituras): usa os blocos da grade grossa direto, sem refinar sqm a sqm */
+function acumulaGrosso(i,acum){
+  const g=GG,{W,H,s}=g,bl=[];
+  if(regiao(g,g.ult,[0,0,W-1,H-1],j=>{if(bl.length*s*s<=VAGO)bl.push(j)})*s*s>VAGO){acum.vg[i]=1;return}
+  for(const j of bl){const bx=(j%W)*s,by=((j-j%W)/W)*s;
+    for(let y=by;y<Math.min(HF,by+s);y++)for(let x=bx,q=y*WF+bx;x<Math.min(WF,bx+s);x++,q++)toca(acum,i,q)}
+  acum.ok[i]=1;
+}
+/* celulas onde o bicho i esteve nesta varredura (buffer que cresce) */
+function toca(acum,i,j){let b=acum.buf[i];if(acum.len[i]>=b.length){const nb=new Int32Array(b.length*2);nb.set(b);acum.buf[i]=b=nb}b[acum.len[i]++]=j}
 
-let cnts=null;const janelas=[];
+let cnts=null;const janelas=[],BUFS=[...Array(K)].map(()=>new Int32Array(65536));
 function roda(lista,mortos){
   seed=12345;
   reads=lista.map((r,k)=>({k,x:r.x,y:r.y,z:r.z,t:r.t,p:r.p,w:r.w>=2?4:3,dif:ehCuringa(diffOf(r.m))?null:diffOf(r.m)}));
@@ -1387,17 +1400,30 @@ function roda(lista,mortos){
   fixos.forEach((f,k)=>{const j=K+k;px[j]=f.x;py[j]=f.y;pc[j]=(f.y-Y0)*WF+(f.x-X0);lab[j]='*';tIni[j]=-Infinity;tFim[j]=f.t+30000-COEX});
   if(!cnts)cnts=[...Array(K)].map(()=>new Uint8Array(WF*HF));else cnts.forEach(c=>c.fill(0));
   janelas.length=0;
-  const acum={cnt:cnts,n:new Array(K).fill(0),vago:new Array(K).fill(0)};
-  const expl=[...Array(K)].map(()=>new Map());
+  const acum={cnt:cnts,n:new Array(K).fill(0),vago:new Array(K).fill(0),buf:BUFS,len:new Array(K).fill(0),ok:new Array(K).fill(0),vg:new Array(K).fill(0)};
+  /* expl/cnts sao por VAGA, nao por indice: dois bichos podem trocar de lugar entre uma amostra e outra
+     (troca de identidade). No fim de cada varredura cada indice vai para a vaga cujas leituras ele explica
+     (o mesmo grupo de leituras = o mesmo bicho), e so entao a amostra e contada. */
+  const expl=[...Array(K)].map(()=>new Map()),vagaAnt=[...Array(K)].map((_,i)=>i);
   for(let s=0;s<SC;s++)for(let i=0;i<K;i++){passo(GG,i,null);atualizaTempos()}
   for(let s=0;s<SF;s++){
     for(let i=0;i<K;i++){
       const mx=GG!==G1?passo(GG,i,null):null;
       if(px[i]===px[i]){const J=janelas[i];
-        if(GG!==G1&&mx!==null&&(J[2]-J[0]+1)*(J[3]-J[1]+1)>JANELA_MAX)acumulaGrosso(i,mx,acum);
+        if(GG!==G1&&mx!==null&&(J[2]-J[0]+1)*(J[3]-J[1]+1)>JANELA_MAX)acumulaGrosso(i,acum);
         else passo(G1,i,acum,J)}
       atualizaTempos()}
-    for(const r of reads){const[b]=maisProx(r,-1);if(b>=0&&b<K&&satisfaz(r,b))expl[b].set(r.k,(expl[b].get(r.k)||0)+1)}
+    const E=[...Array(K)].map(()=>[]);
+    for(const r of reads){const[b]=maisProx(r,-1);if(b>=0&&b<K&&satisfaz(r,b))E[b].push(r.k)}
+    /* casa indice -> vaga pelo que ja foi explicado em cada vaga (guloso; empate fica na vaga anterior) */
+    const pares=[];for(let i=0;i<K;i++)for(let v=0;v<K;v++){let sc=v===vagaAnt[i]?0.5:0;for(const k of E[i])sc+=expl[v].get(k)||0;pares.push([sc,i,v])}
+    pares.sort((a,b)=>b[0]-a[0]);const vagaDe=new Array(K).fill(-1),usada=new Array(K).fill(false);
+    for(const [sc,i,v] of pares){if(vagaDe[i]>=0||usada[v])continue;vagaDe[i]=v;usada[v]=true}
+    for(let i=0;i<K;i++){const v=vagaDe[i];vagaAnt[i]=v;
+      if(acum.ok[i]){const cnt=cnts[v],b=acum.buf[i];for(let q=0,L=acum.len[i];q<L;q++){const j=b[q];if(cnt[j]<255)cnt[j]++}acum.n[v]++}
+      else if(acum.vg[i])acum.vago[v]++;
+      acum.len[i]=0;acum.ok[i]=0;acum.vg[i]=0;
+      for(const k of E[i])expl[v].set(k,(expl[v].get(k)||0)+1)}
   }
   /* cada leitura fica com o bicho que mais a explicou; bichos cujas areas se sobrepoem viram um so */
   const dono=new Map();
@@ -1405,7 +1431,9 @@ function roda(lista,mortos){
   let cand=[];
   for(let i=0;i<K;i++){
     const ex=reads.filter(r=>dono.get(r.k)===i).map(r=>r.k);
-    if(ex.length<2||acum.n[i]<SF*0.5) continue;
+    /* precisa de 2 leituras que ele explique com frequencia (pode dividir uma delas com outro bicho) */
+    let sup=0;for(const [k,n] of expl[i])if(n>=SF*0.3)sup++;
+    if(!ex.length||sup<2||acum.n[i]<SF*0.5) continue;
     const cnt=cnts[i],lim=Math.max(1,Math.ceil(acum.n[i]*0.25));const cs=new Set(),ps=new Set();
     for(let j=0;j<WF*HF;j++){const c=cnt[j];if(c){ps.add(j);if(c>=lim)cs.add(j)}}
     if(!cs.size) continue;
@@ -1450,11 +1478,23 @@ function apara(cells,rs){
   const usar=[],passo=Math.max(1,Math.floor(cells.length/1500));
   for(const i of rs){const r=reads[i];if(!r.p||r.eco>=0)continue;let ok=0,n=0;
     for(let k=0;k<cells.length;k+=passo){n++;if(fits(r,celX(cells[k]),celY(cells[k])))ok++}
-    if(ok<n&&ok>=n*0.6)usar.push(r)}
+    if(ok>=n*0.6)usar.push(r)}
   if(!usar.length) return cells;
   const out=[];for(const c of cells){const x=celX(c),y=celY(c);let ok=true;for(const r of usar)if(!fits(r,x,y)){ok=false;break}if(ok)out.push(c)}
-  return out.length>=cells.length*0.5?out:cells;
+  if(out.length<cells.length*0.5) return cells;
+  /* a grade grossa tambem deixa escadinha por DENTRO da fatia (bloco com o centro fora some inteiro): preenche
+     as celulas vizinhas que cabem em todas as fatias e ficam a ate 4 sqm da borda de uma delas */
+  const S=new Set(out);let fr=out;
+  for(let it=0;it<4&&fr.length;it++){const nf=[];
+    for(const c of fr){const x=celX(c),y=celY(c);
+      for(const d of NB4){const nx=x+d[0],ny=y+d[1];if(nx<X0||ny<Y0||nx>=X0+W||ny>=Y0+H)continue;const j=(ny-Y0)*W+(nx-X0);if(S.has(j))continue;
+        let ok=true;for(const r of usar)if(!fits(r,nx,ny)){ok=false;break}if(!ok)continue;
+        let borda=false;for(const r of usar){for(const o of PERTO4)if(!fits(r,nx+o[0],ny+o[1])){borda=true;break}if(borda)break}
+        if(borda){S.add(j);nf.push(j)}}}
+    fr=nf}
+  return S.size>out.length?[...S]:out;
 }
+const NB4=[[1,0],[-1,0],[0,1],[0,-1]],PERTO4=[[4,0],[-4,0],[0,4],[0,-4],[4,4],[4,-4],[-4,4],[-4,-4]];
 /* ---- achar os bichos (motor de hipoteses) ---- */
 let MH=null;const motorHip=()=>MH||(MH=criaMotorHip());
 const tempoDe=B=>{let t=-Infinity;for(const i of B.reads)t=Math.max(t,reads[i].t||-Infinity);return t};
@@ -1632,7 +1672,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.18.1';
+const VERSAO='v1.18.4';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2916,12 +2956,12 @@ let recHtml='',recItens=[];
 function renderRecentes(){
   const agora=Date.now(),itens=[],mortos=new Map();
   /* o id da criatura se repete depois do server save: o mesmo id com mais de 3 h de vazio e outro bicho */
-  const rec=eventos.filter(e=>agora-e.t<=RECENTES_MS).sort((a,b)=>a.t-b.t),grupo=new Map(),chave=new Map();
-  for(const e of rec){const g=grupo.get(e.criatura);if(!g||e.t-g.t>MESMO_BICHO_MS)grupo.set(e.criatura,{n:g?g.n+1:0,t:e.t});else g.t=e.t;chave.set(e,e.criatura+':'+grupo.get(e.criatura).n)}
-  for(const e of rec){if(e.tipo==='avistado')continue;const k=chave.get(e),q=mortos.get(k);if(!q)mortos.set(k,{...e,quem:[e]});else{q.quem.push(e);if(e.t<q.t){q.t=e.t}}}
+  const recEv=eventos.filter(e=>agora-e.t<=RECENTES_MS).sort((a,b)=>a.t-b.t),grupo=new Map(),chave=new Map();
+  for(const e of recEv){const g=grupo.get(e.criatura);if(!g||e.t-g.t>MESMO_BICHO_MS)grupo.set(e.criatura,{n:g?g.n+1:0,t:e.t});else g.t=e.t;chave.set(e,e.criatura+':'+grupo.get(e.criatura).n)}
+  for(const e of recEv){if(e.tipo==='avistado')continue;const k=chave.get(e),q=mortos.get(k);if(!q)mortos.set(k,{...e,quem:[e]});else{q.quem.push(e);if(e.t<q.t){q.t=e.t}}}
   /* um card por bicho: "achado" se ele ja apareceu na tela de alguem, senao "detectado" (raio-X) */
   const vistos=new Map(),detect=new Map();
-  for(const e of rec){if(e.tipo!=='avistado')continue;const k=chave.get(e),m=e.raiox?detect:vistos;if(!m.has(k))m.set(k,e)}
+  for(const e of recEv){if(e.tipo!=='avistado')continue;const k=chave.get(e),m=e.raiox?detect:vistos;if(!m.has(k))m.set(k,e)}
   for(const e of vistos.values()) itens.push({tipo:'visto',e,t:e.t});
   for(const [k,e] of detect) if(!vistos.has(k)&&!mortos.has(k)) itens.push({tipo:'detectado',e,t:e.t});
   for(const q of mortos.values()) itens.push({tipo:'morto',e:q,t:q.t});
