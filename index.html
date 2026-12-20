@@ -821,7 +821,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.17.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.17.1</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1171,7 +1171,7 @@ function outline(inside,x0,y0,x1,y1){
     const s0=next.keys().next().value;const ring=[];let v=s0,guard=0;
     do{ring.push(v);const l=next.get(v);if(!l)break;const nv=l.pop();if(!l.length)next.delete(v);v=nv}while(v!==s0&&guard++<4e6);
     const pts=ring.map(id=>[id%VW+x0,Math.floor(id/VW)+y0]);
-    const s=simplifyRing(pts,1.6);
+    const s=simplifyRing(pts,pts.length>600?2.2:1.6);   /* area grande: alisa mais a escadinha das bordas diagonais */
     if(s.length>=3) rings.push(s.map(([x,y])=>[-y,x]));
   }
   return rings;
@@ -1437,6 +1437,18 @@ function limpaForma(cells,soMaiores){
     if(fica){const x=k%w-1+a,y=(k-k%w)/w-1+b;if(x>=0&&y>=0&&x<W&&y<H)out.push(y*W+x)}}
   return out.length?out:cells;
 }
+/* bordas retas: a area grossa (blocos de 4x4) sai em escadinha; corta os quadrados que nao cabem nas
+   fatias das leituras do bicho (so as leituras com que a maior parte da area ja concorda) */
+function apara(cells,rs){
+  if(cells.length<2||cells.length>600000) return cells;
+  const usar=[],passo=Math.max(1,Math.floor(cells.length/1500));
+  for(const i of rs){const r=reads[i];if(!r.p||r.eco>=0)continue;let ok=0,n=0;
+    for(let k=0;k<cells.length;k+=passo){n++;if(fits(r,celX(cells[k]),celY(cells[k])))ok++}
+    if(ok<n&&ok>=n*0.6)usar.push(r)}
+  if(!usar.length) return cells;
+  const out=[];for(const c of cells){const x=celX(c),y=celY(c);let ok=true;for(const r of usar)if(!fits(r,x,y)){ok=false;break}if(ok)out.push(c)}
+  return out.length>=cells.length*0.5?out:cells;
+}
 /* ---- achar os bichos (motor de hipoteses) ---- */
 let MH=null;const motorHip=()=>MH||(MH=criaMotorHip());
 const tempoDe=B=>{let t=-Infinity;for(const i of B.reads)t=Math.max(t,reads[i].t||-Infinity);return t};
@@ -1454,8 +1466,8 @@ function triangulate(){
     else{r.tUlt=r.t;L.push(i);grupos.set(k,L);reps.push(i)}}
   for(const g of motorHip().roda(reps.map(i=>reads[i]),mortosFixos)){
     const rs=g.ex.map(k=>reps[k]);let kn=0,cu=0;for(const i of rs){if(ehCuringa(diffOf(reads[i].m)))cu++;else kn++}
-    const B={diff:g.diff,reads:rs,conhecidas:kn,curingas:cu,cells:limpaForma(g.cells,true),agree:rs.length};
-    atualizaBicho(B);B.cellsPossivel=limpaForma((g.poss||[]).concat(g.cells));bichos.push(B);
+    const B={diff:g.diff,reads:rs,conhecidas:kn,curingas:cu,cells:apara(limpaForma(g.cells,true),rs),agree:rs.length};
+    atualizaBicho(B);B.cellsPossivel=apara(limpaForma((g.poss||[]).concat(g.cells)),rs);bichos.push(B);
   }
   const usado=new Set();bichos.forEach(B=>B.reads.forEach(i=>usado.add(i)));
   for(const i of reps)if(!usado.has(i))loose.push(i);
@@ -1613,7 +1625,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.17.0';
+const VERSAO='v1.17.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2177,7 +2189,7 @@ function draw(){
     return;
   }
   bichos.forEach((b,n)=>{
-    if(!b.rings||!b.rings.length) return;
+    if(!b.rings||!b.rings.length||b.morreuAgora) return;
     const on=selB<0||selB===n,col=hex(b.col),weak=b.land>WEAK,est=estadoBicho(b),k=est.k==='sumindo'?.35:est.k==='incerto'?.6:1;
     /* pontilhado: onde ele ainda pode estar (folga, uma leitura errada, regra do mais proximo, o que a varredura riscou) */
     if(b.ringsPossivel&&b.ringsPossivel.length) L.polygon(b.ringsPossivel,{pane:'areas',interactive:false,color:col,weight:1.5,opacity:(on?.8:.25)*k,dashArray:'2 5',fill:false}).addTo(polys);
@@ -2768,6 +2780,10 @@ function novoEvento(w){
         `Monstro: <b>${esc(e.monstro)}</b><br>Abatido por: <b>${esc(abatidoPor(q))}</b>${l?`<br>Loot: ${esc(l)}`:''}${op.core?`<br><span class="sc-linha">Dropou <b>${esc(op.core.nome)}</b>!</span>`:''}`,
         op.core?'#c08bff':'#e8b923',e,op)},2500);
   }
+  /* abate: a area some da tela na hora; a conta nova (que leva alguns segundos) confirma depois */
+  if(e.tipo!=='avistado'&&Date.now()-e.t<10*60e3&&Number.isFinite(e.x)){let tirou=false;
+    bichos.forEach(B=>{if(!B.morreuAgora&&distArea(e.x,e.y,B)<=RAIO_MORTE){B.morreuAgora=true;tirou=true}});
+    if(tirou)draw()}
   if(e.tipo!=='avistado'){clearTimeout(eventoTimer);eventoTimer=setTimeout(()=>{rebuild();update()},300)}else{desenhaEventos();renderBichos()}
   if(e.tipo!=='avistado'&&combates.size) renderCombate();   /* bicho do encontro morreu: "derrotado" */
   if(e.tipo==='abate'&&!$('rankTela').hidden) carregaRanking();
