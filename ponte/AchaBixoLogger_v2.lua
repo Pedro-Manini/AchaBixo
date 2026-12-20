@@ -24,9 +24,10 @@
 --  no encontro, grava uma linha "rip" no arquivo de abates (historico de mortes).
 --  Spawns (v173): anota onde cada tipo de monstro aparece na tela (em blocos de 4x4 sqm)
 --  e grava uma linha "spawn" por minuto no arquivo de abates. O site monta o mapa de spawns.
+--  v174: so criatura do tipo monstro entra no mapa de spawns (NPC vira "npc:<nome>" e o banco o apaga).
 -- =============================================================================
 -- versao deste script (o site avisa quem esta com o zip desatualizado)
-local LOGGER_VERSAO = 173
+local LOGGER_VERSAO = 174
 
 local CFG = {
     EXIVAS_REAIS_ESPERADAS = 14,
@@ -1035,13 +1036,32 @@ end
 --  procura o icone de endemoniado (cada criatura comum e olhada no maximo a cada 2 s),
 --  entao quase nao custa nada. Junta em blocos de 4x4 sqm e grava uma vez por minuto:
 --    spawn <unix> <andar> <bx>,<by>,<vezes> <bx>,<by>,<vezes> ... | <monstro>
---  So monstros (IDs de 0x40000000 a 0x7FFFFFFF): players e NPCs ficam de fora.
+--  So monstros: o tipo da criatura (Creature:getType) diz se e monstro, NPC, player ou summon.
+--  (No Taleon os NPCs tem ID na mesma faixa dos monstros, entao so o ID nao basta.)
+--  NPC visto vai uma vez por sessao como "| npc:<nome>": o banco apaga esse nome do mapa de spawns.
 -- =====================================================================
 local spawnAcc, spawnChaves, spawnGravouEm = {}, 0, now()
+local TIPO_MONSTRO, TIPO_NPC = 1, 2
+if Enums and Enums.CreatureTypes then
+    TIPO_MONSTRO = Enums.CreatureTypes.CREATURETYPE_MONSTER or 1
+    TIPO_NPC = Enums.CreatureTypes.CREATURETYPE_NPC or 2
+end
+local npcAvisado, npcNovo, npcNovos = {}, {}, 0
 local function anotaSpawn(c, id)
-    if not CFG.SPAWNS or type(id) ~= 'number' or id < 0x40000000 or id >= 0x80000000 then return end
+    if not CFG.SPAWNS or type(id) ~= 'number' then return end
+    local ok, tipo = pcall(c.getType, c)
+    if not ok or type(tipo) ~= 'number' then tipo = nil end
+    if tipo == nil and (id < 0x40000000 or id >= 0x80000000) then return end   -- sem tipo: fica so a faixa de ID
+    if tipo ~= nil and tipo ~= TIPO_MONSTRO and tipo ~= TIPO_NPC then return end   -- player, summon
     local nome = c:getName(); if type(nome) ~= 'string' or nome == '' then return end
     local pos = c:getPosition(); if not pos or not pos.x or pos.x == 0 then return end
+    if tipo == TIPO_NPC then
+        local n = string.lower(nome)
+        if not npcAvisado[n] and not npcNovo[n] and npcNovos < 50 then
+            npcNovo[n] = pos.z..' '..math.floor(pos.x / 4)..','..math.floor(pos.y / 4)..',1'; npcNovos = npcNovos + 1
+        end
+        return
+    end
     local k = string.lower(nome)..'|'..pos.z
     local t = spawnAcc[k]
     if not t then
@@ -1057,8 +1077,10 @@ local function anotaSpawn(c, id)
 end
 local function gravaSpawns()
     spawnGravouEm = now()
-    if spawnChaves == 0 or not arquivoAbates then return end
+    if (spawnChaves == 0 and npcNovos == 0) or not arquivoAbates then return end
     local linhas = {}
+    for n, onde in pairs(npcNovo) do linhas[#linhas + 1] = 'spawn '..os.time()..' '..onde..' | npc:'..n..'\n'; npcAvisado[n] = true end
+    npcNovo, npcNovos = {}, 0
     for k, t in pairs(spawnAcc) do
         local nome, z = k:match('^(.*)|(%d+)$')
         local pts = {}
