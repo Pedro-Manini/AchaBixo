@@ -172,8 +172,14 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .conta-estado{min-height:24px;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;color:#fff;border:1px solid #fff5;background:#0003;white-space:nowrap}
 .conta-estado.visit{background:#5865F2;border-color:#5865F2}.conta-estado.visit:hover{background:#4752c4}
 .conta-estado.pend{background:#8a6400;cursor:default}.conta-estado.bloq{background:#7a1f28;cursor:default}
-.live{display:inline-block;margin-top:0!important;opacity:1!important;font-size:13px;font-weight:500;background:#0003;border-radius:99px;padding:2px 10px}
-.live.on{background:#0d7a3e}.live.err{background:#a8202a}.live.idle{background:#0005}
+.live{display:inline-flex;align-items:center;gap:7px;max-width:100%;margin-top:0!important;opacity:1!important;font-size:12.5px;font-weight:600;line-height:1;white-space:nowrap;color:#fff;background:#0004;border:1px solid #fff3;border-radius:99px;padding:5px 11px 5px 9px}
+.live-txt{overflow:hidden;text-overflow:ellipsis}
+.live-dot{flex:none;width:8px;height:8px;border-radius:50%;background:#c8ced8}
+.live.on{background:#0b5e31cc;border-color:#3ddc8470}.live.on .live-dot{background:#3ddc84;animation:livePulsa 2s ease-out infinite}
+.live.err{background:#a8202acc;border-color:#ff7a8570}.live.err .live-dot{background:#ffb3ba}
+.live.idle{background:#0005;border-color:#fff2}.live.idle .live-dot{background:#9aa3ad}
+@keyframes livePulsa{0%{box-shadow:0 0 0 0 #3ddc84aa}70%{box-shadow:0 0 0 6px #3ddc8400}100%{box-shadow:0 0 0 0 #3ddc8400}}
+@media (prefers-reduced-motion:reduce){.live.on .live-dot{animation:none}}
 /* avatar do jogador: outfit do jogo (gerador de imagens do Taleon) + nome flutuando.
    A imagem tem 64x64 e o personagem fica no quadrado de baixo a direita, como no cliente. */
 .av{position:relative;width:64px;height:64px;transition:opacity .2s;cursor:pointer}
@@ -821,7 +827,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.17.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.18.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1625,7 +1631,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.17.1';
+const VERSAO='v1.18.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1665,10 +1671,12 @@ function rebuild(){
   readsBase=all.filter(r=>!hidden.has(r.id)&&r.t>=lim&&r.t>corte).sort(ordemLeitura);
 }
 let sb=null,liveTimer=null;
-function setLive(txt,cls){const el=$('live');el.textContent=txt;el.className='live'+(cls?' '+cls:'')}
+/* v1.18: pilula do ao vivo = bolinha (pisca quando esta ao vivo) + texto curto numa linha so; o texto inteiro fica no title */
+function setLive(txt,cls){const el=$('live'),k='live'+(cls?' '+cls:'');if(el.dataset.txt===txt&&el.className===k)return;
+  el.dataset.txt=txt;el.className=k;el.innerHTML=`<i class="live-dot" aria-hidden="true"></i><span class="live-txt">${esc(txt)}</span>`;el.title=txt}
 const fromRow=w=>({id:'s'+w.id,x:w.x,y:w.y,z:w.z,m:w.mensagem,t:Date.parse(w.recebido_em),who:w.jogador,p:parse(w.mensagem)});
 async function startLive(){
-  setLive('conectando…');
+  setLive('Conectando…');
   /* o "ainda estou aqui" do ao vivo (a cada 30 s) roda num Web Worker: com a aba minimizada o navegador
      desacelera os relogios da pagina, o aviso atrasava e o Supabase derrubava a conexao */
   try{sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{realtime:{worker:!!window.Worker}})}
@@ -1683,8 +1691,15 @@ async function startLive(){
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
-  sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).subscribe();
-  sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
+  abreCanais();
+}
+/* v1.18: os canais do ao vivo. Se a conexao cai e nao volta sozinha (aba em segundo plano por muito tempo,
+   jogando no cliente), o site fecha e abre os canais de novo sozinho, sem precisar de F5. */
+let canais=[],connMudouEm=Date.now(),reabrindo=false,canalGer=0;
+function abreCanais(){
+  canais=[];const ger=++canalGer;
+  canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).subscribe());
+  canais.push(sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},150);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
     const t=Date.parse(ev.new.feita_em);if(t>corte){corte=t;limparTela()}
@@ -1711,15 +1726,32 @@ async function startLive(){
     novaMorte(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
     if(ev.new&&ev.new.nome){const p=fromJog(ev.new);jog.set(p.nome,p);acertaRelogio(p.visto_em);renderPlayers()}
-  }).subscribe(st=>{conn=st==='SUBSCRIBED'?'on':st;if(st==='SUBSCRIBED')ligaCanalDesenho();
+  }).subscribe(st=>{if(ger!==canalGer)return;   /* aviso de um canal antigo (ja trocado): ignora */
+    conn=st==='SUBSCRIBED'?'on':st;connMudouEm=Date.now();if(st==='SUBSCRIBED')ligaCanalDesenho();
     /* voltou depois de cair: busca o que chegou enquanto estava sem conexao */
     if(st==='SUBSCRIBED'){if(jaConectou)ressincroniza('reconectou');jaConectou=true;pill()}
     else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){
       /* caiu com a aba escondida (ou logo ao voltar): e o navegador economizando, nao a internet */
-      if(document.hidden||Date.now()-abaVoltouEm<8000) setLive('reconectando…','idle');else setLive('conexão caiu, tentando de novo…','err');
+      if(document.hidden||Date.now()-abaVoltouEm<8000) setLive('Reconectando…','idle');else setLive('Caiu · reconectando…','err');
       setTimeout(()=>{if(conn!=='on')ressincroniza('sem ao vivo')},15000)}
-    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setLive('conexão caiu, tentando de novo…','err');else if(st==='CLOSED')setLive('desconectado','err')});
+    else if(st==='CLOSED'&&!reabrindo){setLive('Reconectando…','idle');setTimeout(()=>{if(conn!=='on')reabreCanais('fechou')},2000)}}));
 }
+async function reabreCanais(motivo){
+  if(!sb||reabrindo)return;reabrindo=true;
+  try{
+    console.log('AchaBixo: reabrindo o ao vivo ('+motivo+')');setLive('Reconectando…','idle');
+    try{await sb.auth.getSession()}catch(e){}   /* renova o login se o token venceu com a aba parada */
+    const velhos=canais;canais=[];
+    for(const c of velhos){try{await sb.removeChannel(c)}catch(e){}}
+    if(canalDes){try{await sb.removeChannel(canalDes)}catch(e){}canalDes=null}
+    try{if(sb.realtime&&sb.realtime.isConnected&&!sb.realtime.isConnected())sb.realtime.connect()}catch(e){}
+    abreCanais();
+  }finally{reabrindo=false;connMudouEm=Date.now()}
+}
+/* vigia: com a aba visivel, se o ao vivo ficou fora por mais de 20 s, reabre */
+setInterval(()=>{if(ONLINE&&sb&&!document.hidden&&conn&&conn!=='on'&&Date.now()-connMudouEm>20000)reabreCanais('vigia')},10000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!ONLINE||!sb||!conn)return;
+  setTimeout(()=>{if(!document.hidden&&conn!=='on')reabreCanais('aba voltou')},4000)});
 async function leExivas(){
   const since=new Date(agoraJanela()-(JANELA>0?Math.min(Math.max(JANELA,90),360):360)*60000).toISOString();
   const {data,error}=await sb.from('exivas').select('id,recebido_em,x,y,z,mensagem,jogador').gte('recebido_em',since).order('recebido_em',{ascending:false}).limit(5000);
@@ -2495,13 +2527,24 @@ function rotuloDia(t){
   return txt.charAt(0).toUpperCase()+txt.slice(1);
 }
 const horaDe=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+/* v1.18: no chat cada pessoa tem uma cor diferente das outras que aparecem: comeca na cor do nome e, se ja
+   estiver em uso por alguem que falou antes, pega a proxima livre (todo mundo ve o mesmo chat, entao as mesmas cores) */
+const CHAT_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#06b6d4','#f97316','#ec4899','#84cc16','#d4a373','#94a3b8','#facc15','#fb7185'];
+function coresChat(lista){
+  const m=new Map(),usadas=new Set();
+  for(const x of lista){const k=String(x.nome||'').toLowerCase();if(m.has(k))continue;
+    let h=7;for(const c of k)h=(h*31+c.charCodeAt(0))|0;let i=Math.abs(h)%CHAT_COR.length;
+    for(let t=0;t<CHAT_COR.length&&usadas.has(i);t++)i=(i+1)%CHAT_COR.length;
+    usadas.add(i);m.set(k,CHAT_COR[i]);if(usadas.size>=CHAT_COR.length)usadas.clear()}
+  return m;
+}
 function renderChat(forcarFim){
-  const el=$('chat'),noFim=el.scrollHeight-el.scrollTop-el.clientHeight<40;
+  const el=$('chat'),noFim=el.scrollHeight-el.scrollTop-el.clientHeight<40,cor=coresChat(msgs);
   let h='',dia='';
   for(const m of msgs){
     /* cada dia num bloco: o rotulo gruda no topo so enquanto o seu dia esta na tela (antes, os rotulos dos dias anteriores ficavam empilhados) */
     const d=diaDe(m.t);if(d!==dia){h+=(dia?'</section>':'')+`<section class="dia-g"><div class="dia"><span>${rotuloDia(m.t)}</span></div>`;dia=d}
-    h+=`<div class="msg"><span class="hora">[${horaDe(m.t)}]</span> <b class="cor-nome" style="--c:${corDe(m.nome)}">${esc(m.nome)}</b>: ${esc(m.texto)}</div>`;
+    h+=`<div class="msg"><span class="hora">[${horaDe(m.t)}]</span> <b class="cor-nome" style="--c:${cor.get(String(m.nome||'').toLowerCase())||corDe(m.nome)}">${esc(m.nome)}</b>: ${esc(m.texto)}</div>`;
   }
   if(dia) h+='</section>';
   if(!msgs.length) h=`<p class="vazio">${ONLINE?'Nenhuma mensagem ainda. Diga oi!':'O chat funciona no site online.'}</p>`;
@@ -2554,8 +2597,8 @@ renderChat();
 function pill(){
   if(!ONLINE||conn!=='on') return;
   const t=agoraSrv(),pontes=[...jog.values()].filter(p=>t-p.visto_em<PONTE_VIVA);
-  if(pontes.length) setLive(`● ao vivo · ${pontes.length} ${pontes.length>1?'clientes conectados':'cliente conectado'}`,'on');
-  else setLive('○ ao vivo · nenhum cliente conectado','idle');
+  if(pontes.length) setLive(`Ao vivo · ${pontes.length} ${pontes.length>1?'conectados':'conectado'}`,'on');
+  else setLive('Ao vivo · 0 conectados','idle');
   $('live').title=pontes.length?'Conectados: '+pontes.map(p=>p.nome).join(', '):'O site está conectado, mas ninguém está com a ponte aberta agora.';
 }
 setInterval(renderPlayers,3000);window.__jogOk=true;
@@ -3411,7 +3454,10 @@ function orbHtml(monstro,ap){
   if(c&&c.u) return `<span class="core-img"><img src="${esc(urlCore(c.u))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML='<span class=&quot;orb&quot;><b>${ini}</b></span>'"></span>`;
   const img=ap&&temOutfit(ap)?`<img src="${urlOutfit(ap,3,false)}" alt="" loading="lazy" onerror="this.outerHTML='<b>${ini}</b>'">`:`<b>${ini}</b>`;
   return `<span class="orb${c?'':' carregando'}" style="--h:${matizDe(monstro)}">${img}</span>`}
-function avatarArm(nome,info){const img=temOutfit(info)?`<img src="${urlOutfit(info,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
+/* imagem do outfit que falhou: tenta mais uma vez (o servidor de outfits as vezes falha quando pedem muitas de uma vez) */
+window.__outfitErro=img=>{if(!img.dataset.tentou){img.dataset.tentou='1';const u=img.src;setTimeout(()=>{if(img.isConnected)img.src=u+(u.includes('?')?'&':'?')+'r=1'},1500);return}
+  if(img.parentNode)img.parentNode.classList.remove('tem-img');img.remove()};
+function avatarArm(nome,info){const img=temOutfit(info)?`<img src="${urlOutfit(info,3,false)}" alt="" onerror="__outfitErro(this)">`:'';
   return `<span class="on-av ${img?'tem-img':''}" style="--c:${corDe(nome)}">${img}<i></i></span>`}
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
 /* ===== personagens de cada pessoa (v1.11): a ponte pareada vincula os personagens a conta.
@@ -3594,7 +3640,8 @@ const meuId=()=>conta.user&&conta.user.id||'';
 function statusComp(A){const id=meuId();if(!id)return '';if(A.dono===id)return 'admin';if(A.membros.some(m=>m.user_id===id))return 'membro';if(A.pend.some(m=>m.user_id===id))return 'pendente';return ''}
 function minhasComps(){const D=arm.dados,id=meuId();if(!D||!id||!podeMexer())return [];return [...D.comps.values()].filter(A=>A.membros.some(m=>m.user_id===id)).sort((p,q)=>p.nome.localeCompare(q.nome))}
 function pedidosPend(){const D=arm.dados,id=meuId();let n=0;if(D&&id)for(const A of D.comps.values())if(A.dono===id)n+=A.pend.length;return n}
-function avConta(nome,foto){const i=arm.dados&&arm.dados.info.get(nome);
+function avConta(nome,foto){const P=[...pessoasMap.values()].find(x=>x.nome===nome),ch=P?P.chars:[nome],
+    i=infoArm(arm.dados,ch.find(c=>temOutfit(infoArm(arm.dados,c)))||nome);
   if(temOutfit(i)) return `<span class="pg-av"><img class="o" src="${urlOutfit(i,3,false)}" alt="" onerror="this.remove()"></span>`;
   if(foto) return `<span class="pg-av"><img class="d" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
   return `<span class="pg-av">${esc((nome||'?').slice(0,1).toUpperCase())}</span>`}
@@ -3623,7 +3670,14 @@ function grupoVazio(k){const u=k.startsWith('u:')?k.slice(2):null,P=u&&pessoasMa
 const grupoDe=(D,k)=>D.grupos.get(k)||grupoVazio(k);
 /* todos os personagens do grupo (os vinculados, mesmo sem soul core, e os que tem soul core) */
 function charsDoGrupo(G){const P=G.pessoa&&pessoasMap.get(G.pessoa),m=new Map();for(const c of P?P.chars:[])m.set(c.toLowerCase(),c);for(const J of G.jogs)if(!m.has(J.nome.toLowerCase()))m.set(J.nome.toLowerCase(),J.nome);if(!m.size)m.set('',G.nome);return [...m.values()]}
-function avatarGrupo(G,D){const ch=charsDoGrupo(G),rep=ch.find(c=>D.info.get(c))||ch[0];return avatarArm(G.nome,D.info.get(rep))}
+/* v1.18: info (outfit) de um personagem: a do Armazem, senao a do ao vivo; sem diferenciar maiusculas */
+function infoArm(D,n){if(!n)return null;const l=String(n).toLowerCase();let i=D&&D.info.get(n);
+  if(!temOutfit(i)&&D){for(const [k,v] of D.info)if(k.toLowerCase()===l&&temOutfit(v)){i=v;break}}
+  if(!temOutfit(i)){for(const p of jog.values())if(p.nome.toLowerCase()===l&&temOutfit(p.info)){i=p.info;break}}
+  return i||null}
+/* o personagem que representa o grupo: o primeiro (principal antes) que TEM outfit. Antes pegava o primeiro com
+   qualquer info, e se ele estava sem outfit (invisivel, info antiga) a sprite sumia mesmo com outro personagem tendo */
+function avatarGrupo(G,D){const ch=charsDoGrupo(G),rep=ch.find(c=>temOutfit(infoArm(D,c)))||ch[0];return avatarArm(G.nome,infoArm(D,rep))}
 /* linha "Cadela Do Sio · Samurai Black" quando a pessoa tem mais de um personagem (ou um com outro nome) */
 function linhaChars(G){const ch=charsDoGrupo(G);return G.pessoa&&(ch.length>1||ch[0].toLowerCase()!==G.nome.toLowerCase())?`<small class="chars" title="personagens de ${esc(G.nome)}">${ch.map(esc).join(' · ')}</small>`:''}
 const porChar=(G,X)=>new Set(X.por.map(p=>p.J.nome.toLowerCase())).size>1||(G.pessoa&&X.por[0]&&X.por[0].J.nome.toLowerCase()!==G.nome.toLowerCase())?(()=>{const m=new Map();for(const {J,C} of X.por){const k=J.nome.toLowerCase(),v=m.get(k)||{nome:J.nome,qtd:0};v.qtd+=C.qtd;m.set(k,v)}return [...m.values()].map(v=>`${esc(v.nome)}${v.qtd>1?' ×'+v.qtd:''}`).join(' · ')})():'';
