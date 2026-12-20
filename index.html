@@ -541,7 +541,8 @@ span.pers-vis{display:inline-flex;align-items:center}
 .pers-lista select{min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px;max-width:170px}
 .pers-conf{background:color-mix(in srgb,#ffb36b 10%,var(--bg))!important;border-color:#ffb36b88!important}
 .pers-chk{display:flex;gap:8px;align-items:flex-start;font-size:13.5px;margin:4px 0 8px;cursor:pointer}
-.pers-chk input{margin-top:3px}
+.pers-chk input{flex:0 0 18px;width:18px;height:18px;min-height:0;margin:1px 0 0;padding:0}
+.pers-chk>span{flex:1;min-width:0;text-align:left}
 .dono-de{color:var(--mute);font-weight:400}
 .arm-jog .chars,.arm-quem .chars{display:block;color:var(--mute);font-size:11.5px;line-height:1.3}
 .arm-core .por,.arm-achado .por{display:block;color:var(--mute);font-size:11.5px}
@@ -820,7 +821,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.16.3</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.17.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1086,7 +1087,6 @@ const R={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const FOLGA=1;                    /* folga nas bordas das fatias (posicao gravada 1 sqm diferente, bicho andou) */
 const COEXISTE_MS=20*60000;       /* regra do mais proximo so entre bichos/leituras com ate 20 min de diferenca */
 const ECO_DIST=2,ECO_MS=10*60000; /* mesma pessoa, mesmo lugar (ate 2 sqm), mesma resposta em ate 10 min: conta 1 vez */
-const TOL_DIST=3;                 /* leitura que erra a area por ate 3 sqm ainda e daquele bicho (marcada como suspeita) */
 const PROVA_VARRE_MS=6*60000;     /* varredura prova que o bicho nao esta ali por 6 min (ele anda) */
 const AVISTADO_MS=15*60000,MARCADOR_FOLGA=10000,SUMIU_FOLGA=30000,RAIO_MORTE=30,PROVA_RAIO=3;
 const pesoIdade=ms=>ms<40*60000?2:1;   /* leitura com mais de 40 min vale metade na hora de achar o bicho */
@@ -1185,73 +1185,8 @@ function aneis(cells,bb){
 }
 function bbDe(cells){let a=1e9,b=1e9,c=-1,e=-1;for(const i of cells){const x=i%W,y=(i-x)/W;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}return [a+X0,b+Y0,c+X0,e+Y0]}
 
-/* ---- votos ---- */
-let reads=[],bichos=[],loose=[],agora=0;
-/* cada celula guarda soma_pesos*4096 + soma_pesos_conhecidas. Peso = idade da leitura (2 ate 40 min, 1 depois). */
-const votes=new Uint32Array(W*H),ban=new Uint8Array(W*H);
-const V_CONHECIDA=4097,V_CURINGA=4096,totalDe=v=>v>>>12;
-const faixasCache=new Map();
-function faixasDe(rd){
-  const k=rd.x+','+rd.y+','+rd.p.dist+','+(rd.p.dir||'');
-  let f=faixasCache.get(k);if(f) return f;
-  const[x0,y0,x1,y1]=box(rd),p=rd.p,dir=p.dir||'';
-  const nN=dir.includes('north'),nS=dir.includes('south'),nE=dir.includes('east'),nW=dir.includes('west');
-  const cx=rd.x-X0,cy=rd.y-Y0,out=[];
-  for(let y=y0;y<=y1;y++){
-    const dy=y-cy;
-    if(p.dist!=='beside'){if(nN&&dy>=0)continue;if(nS&&dy<=0)continue}
-    let xa=x0,xb=x1;
-    if(p.dist!=='beside'){if(nE)xa=Math.max(xa,cx+1);if(nW)xb=Math.min(xb,cx-1)}
-    const ty=y+Y0;let ini=-1;
-    for(let x=xa;x<=xb+1;x++){const ok=x<=xb&&fits(rd,x+X0,ty);
-      if(ok&&ini<0)ini=x;else if(!ok&&ini>=0){out.push(y,ini,x-1);ini=-1}}
-  }
-  f=Int32Array.from(out);
-  if(faixasCache.size>600) faixasCache.delete(faixasCache.keys().next().value);
-  faixasCache.set(k,f);return f;
-}
-const W1=W+1,difV=new Int32Array(W1*H),rowMax=new Uint32Array(H),rowSujo=new Uint8Array(H);
-function addRegion(rd,delta){
-  const f=faixasDe(rd);
-  for(let k=0;k<f.length;k+=3){const y=f[k],row=y*W1;rowSujo[y]=1;difV[row+f[k+1]]+=delta;difV[row+f[k+2]+1]-=delta}
-}
-function recalcLinha(y){let m=0,acc=0;const a=y*W,d=y*W1;
-  for(let x=0;x<W;x++){acc+=difV[d+x];const j=a+x;votes[j]=acc;if(acc>m&&(acc&4095)&&!ban[j]&&(!walk||walk[j]))m=acc}
-  rowMax[y]=m;rowSujo[y]=0}
-function picoVotos(){
-  let mx=0,ly=-1;
-  for(let y=0;y<H;y++){if(rowSujo[y])recalcLinha(y);if(rowMax[y]>mx){mx=rowMax[y];ly=y}}
-  if(ly<0) return [0,-1];
-  const a=ly*W,b=a+W;for(let j=a;j<b;j++)if(votes[j]===mx&&!ban[j]&&(!walk||walk[j]))return [mx,j];
-  return [0,-1];
-}
-const vistoEm=new Uint32Array(W*H);let vistoGer=0;
-function component(start,v){
-  if(++vistoGer>=4294967295){vistoEm.fill(0);vistoGer=1}
-  const out=[],g=vistoGer;let h=0;out.push(start);vistoEm[start]=g;
-  while(h<out.length){const i=out[h++],x=i%W,y=(i-x)/W;
-    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const j=ny*W+nx;
-      if(vistoEm[j]!==g&&!ban[j]&&votes[j]===v){vistoEm[j]=g;out.push(j)}}}
-  return out;
-}
-/* algumas celulas espalhadas da area (para testar se uma leitura passa perto dela) */
-function amostra(cells,n){
-  const out=[];if(!cells||!cells.length) return out;
-  const passo=Math.max(1,Math.floor(cells.length/n));
-  for(let k=0;k<cells.length;k+=passo){const i=cells[k];out.push([celX(i),celY(i)])}
-  /* os extremos tambem (a borda e onde o erro de 1-3 sqm aparece) */
-  let a=cells[0],b=cells[0],c=cells[0],e=cells[0];
-  for(const i of cells){if(celX(i)<celX(a))a=i;if(celX(i)>celX(b))b=i;if(celY(i)<celY(c))c=i;if(celY(i)>celY(e))e=i}
-  for(const i of [a,b,c,e])out.push([celX(i),celY(i)]);
-  return out;
-}
-function cobre(rd,am,bb,f){
-  if(!am.length) return false;
-  const bx=box(rd);
-  if(bx[0]+X0>bb[2]+f||bx[2]+X0<bb[0]-f||bx[1]+Y0>bb[3]+f||bx[3]+Y0<bb[1]-f) return false;
-  for(const [x,y] of am) if(fitsPerto(rd,x,y,f)) return true;
-  return false;
-}
+/* ---- estado ---- */
+let reads=[],bichos=[],loose=[],agora=0,mortosFixos=[];
 function atualizaBicho(B){
   let a=1e9,b=1e9,c=-1,e=-1,sx=0,sy=0,land=0;
   for(const i of B.cells){const x=i%W,y=(i-x)/W;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y;sx+=x;sy+=y;if(!walk||walk[i])land++}
@@ -1268,117 +1203,6 @@ function cortarI(B,manter){
 }
 const cortar=(B,manter)=>cortarI(B,i=>manter(celX(i),celY(i)));
 const ehEco=i=>reads[i].eco>=0;
-/* leituras que de fato definem a area (nem repetidas, nem de borda, nem toleradas) */
-const nucleoDe=B=>B.reads.filter(i=>!ehEco(i)&&!reads[i].borda&&!reads[i].tol);
-
-/* ---- achar os bichos de uma dificuldade ---- */
-function descascar(k,conhecidas,curingas){
-  difV.fill(0);ban.fill(0);rowSujo.fill(1);
-  let rem=conhecidas.slice();
-  for(const i of rem) addRegion(reads[i],reads[i].w*V_CONHECIDA);
-  for(const i of curingas) addRegion(reads[i],reads[i].w*V_CURINGA);
-  let voltas=0;
-  while(rem.length>=1&&rem.length+curingas.length>=2&&voltas++<400){
-    const [mx,at]=picoVotos();
-    if(totalDe(mx)<2) break;
-    const cells=component(at,mx);
-    let sx=0,sy=0,a=W,b=H,c=0,e=0;
-    for(const i of cells){const x=i%W,y=(i-x)/W;sx+=x;sy+=y;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}
-    const mx_=sx/cells.length,my_=sy/cells.length;
-    let rep=cells[0],best=1e18,land=0;
-    for(const i of cells){if(walk&&!walk[i])continue;land++;const x=i%W,y=(i-x)/W,d=(x-mx_)**2+(y-my_)**2;if(d<best){best=d;rep=i}}
-    const rx=rep%W+X0,ry=(rep-rep%W)/W+Y0;
-    const mK=rem.filter(i=>fits(reads[i],rx,ry)),mU=curingas.filter(i=>fits(reads[i],rx,ry));
-    if(mK.length<1||mK.length+mU.length<2){for(const i of cells){ban[i]=1;rowSujo[(i-i%W)/W]=1}continue}
-    /* folga nas bordas: leitura que passa a 1 sqm da area tambem e deste bicho (nao corta a area) */
-    const bb=[a+X0,b+Y0,c+X0,e+Y0],am=amostra(cells,48);am.push([rx,ry]);
-    const bK=rem.filter(i=>!mK.includes(i)&&cobre(reads[i],am,bb,FOLGA)),bU=curingas.filter(i=>!mU.includes(i)&&cobre(reads[i],am,bb,FOLGA));
-    for(const i of bK.concat(bU)) reads[i].borda=true;
-    const K=mK.concat(bK),U=mU.concat(bU);
-    bichos.push({diff:k,reads:K.concat(U),conhecidas:K.length,curingas:U.length,cells,land,x:rx,y:ry,bb,agree:totalDe(mx)});
-    for(const i of K) addRegion(reads[i],-reads[i].w*V_CONHECIDA);
-    for(const i of U) addRegion(reads[i],-reads[i].w*V_CURINGA);
-    rem=rem.filter(i=>!K.includes(i));
-    for(const i of U) curingas.splice(curingas.indexOf(i),1);
-  }
-  return rem;
-}
-const tempoDe=B=>{let t=-Infinity;for(const i of B.reads)t=Math.max(t,reads[i].t||-Infinity);return t};
-const difCompat=(d,B)=>ehCuringa(d)||B.diff==='unknown'||B.diff===d;
-const AVISO_TOL=`erra a área do bicho por até ${TOL_DIST} sqm (posição gravada com atraso ou o bicho andou): conta para o bicho, mas não corta a área`;
-/* ---- tolerar uma leitura errada (1): leitura solta ou bicho pequeno que quase bate num bicho maior ---- */
-function toleraQuaseBate(){
-  bichos.forEach(B=>{B.t=tempoDe(B);B._am=amostra(B.cells,64);B._am.push([B.x,B.y])});
-  /* bicho pequeno (ate 3 leituras) colado num bicho bem maior: e o mesmo, com 1-2 leituras tortas */
-  const ordem=bichos.slice().sort((p,q)=>q.reads.length-p.reads.length);
-  const fora=new Set();
-  for(const S of ordem.slice().reverse()){
-    if(fora.has(S)||S.reads.length>3) continue;
-    const A=ordem.find(A=>A!==S&&!fora.has(A)&&A.reads.length>=4&&A.reads.length>=2*S.reads.length&&(S.diff===A.diff||S.diff==='unknown'||A.diff==='unknown')
-      &&juntosNoTempo(S.t,A.t)&&S.reads.every(i=>cobre(reads[i],A._am,A.bb,TOL_DIST)));
-    if(!A) continue;
-    for(const i of S.reads){reads[i].tol=true;reads[i].borda=false;reads[i].warn=AVISO_TOL;A.reads.push(i);if(ehCuringa(diffOf(reads[i].m)))A.curingas++;else A.conhecidas++}
-    fora.add(S);
-  }
-  if(fora.size) bichos=bichos.filter(B=>!fora.has(B));
-  /* leitura solta que passa a ate 3 sqm de um bicho */
-  loose=loose.filter(i=>{
-    const r=reads[i],d=diffOf(r.m);let alvo=null;
-    for(const B of bichos){if(!difCompat(d,B)||!juntosNoTempo(r.t,B.t))continue;if(cobre(r,B._am,B.bb,TOL_DIST)&&(!alvo||B.reads.length>alvo.reads.length))alvo=B}
-    if(!alvo) return true;
-    r.tol=true;r.warn=AVISO_TOL;alvo.reads.push(i);if(ehCuringa(d))alvo.curingas++;else alvo.conhecidas++;
-    return false;
-  });
-  /* bicho "fantasma": so leituras far/very far, e TODAS tambem batem em outros bichos maiores (de dificuldade
-     compativel) e mais confiaveis (com leitura perto, com mais leituras ou com area bem menor). Quase sempre e um cruzamento de fatias longas que pertencem a outros bichos: desfaz e
-     entrega cada leitura ao bicho maior em que ela bate. */
-  const semEco=B=>B.reads.filter(i=>!ehEco(i)).length;
-  const solido=B=>B.reads.some(i=>reads[i].p.dist==='close'||reads[i].p.dist==='beside');
-  for(let volta=0;volta<3;volta++){
-    let desfez=false;
-    for(const B of bichos.slice().sort((p,q)=>p.reads.length-q.reads.length)){
-      if(B.reads.some(i=>reads[i].p.dist==='close'||reads[i].p.dist==='beside')) continue;
-      const destino=new Map();
-      const ok=B.reads.every(i=>{const r=reads[i],d=diffOf(r.m);let alvo=null;
-        for(const A of bichos){if(A===B||!(solido(A)||semEco(A)>semEco(B)||A.land*3<B.land)||!difCompat(d,A)||!juntosNoTempo(r.t,A.t))continue;
-          if(cobre(r,A._am,A.bb,FOLGA)&&(!alvo||A.reads.length>alvo.reads.length))alvo=A}
-        if(alvo)destino.set(i,alvo);return !!alvo});
-      if(!ok) continue;
-      for(const [i,A] of destino){reads[i].borda=true;A.reads.push(i);if(ehCuringa(diffOf(reads[i].m)))A.curingas++;else A.conhecidas++}
-      bichos=bichos.filter(q=>q!==B);desfez=true;break;
-    }
-    if(!desfez) break;
-  }
-  bichos.forEach(B=>delete B._am);
-}
-/* ---- tolerar uma leitura errada (2): onde o bicho estaria se UMA das leituras estiver errada.
-   Entra no contorno pontilhado ("ainda pode estar aqui"). Conta feita com as faixas de cada leitura. */
-function areaTolerante(B){
-  const core=nucleoDe(B);const n=core.length;if(n<4) return null;
-  const bx=core.map(i=>box(reads[i]));
-  let u=null;
-  for(let k=0;k<n;k++){
-    let r=[0,0,W-1,H-1];
-    for(let j=0;j<n;j++){if(j===k)continue;const b=bx[j];r=[Math.max(r[0],b[0]),Math.max(r[1],b[1]),Math.min(r[2],b[2]),Math.min(r[3],b[3])]}
-    if(r[0]>r[2]||r[1]>r[3]) continue;
-    u=u?[Math.min(u[0],r[0]),Math.min(u[1],r[1]),Math.max(u[2],r[2]),Math.max(u[3],r[3])]:r;
-  }
-  if(!u) return null;
-  const ww=u[2]-u[0]+1,wh=u[3]-u[1]+1;if(ww*wh>2500000) return null;
-  const dif=new Int16Array((ww+1)*wh),cnt=new Int16Array(ww*wh);
-  for(const i of core){const f=faixasDe(reads[i]);
-    for(let k=0;k<f.length;k+=3){const y=f[k];if(y<u[1]||y>u[3])continue;const xa=Math.max(f[k+1],u[0]),xb=Math.min(f[k+2],u[2]);if(xa>xb)continue;
-      const row=(y-u[1])*(ww+1);dif[row+xa-u[0]]++;dif[row+xb-u[0]+1]--}}
-  for(let y=0;y<wh;y++){let acc=0;const a=y*(ww+1),c=y*ww;for(let x=0;x<ww;x++){acc+=dif[a+x];cnt[c+x]=acc}}
-  /* so o que encosta na area principal (8 vizinhos), com n-1 leituras concordando */
-  const visto=new Uint8Array(ww*wh),fila=[],out=[];
-  for(const i of B.cells){const x=i%W-u[0],y=(i-i%W)/W-u[1];if(x<0||y<0||x>=ww||y>=wh)continue;const k=y*ww+x;if(!visto[k]){visto[k]=1;fila.push(k)}}
-  let h=0;
-  while(h<fila.length){const k=fila[h++],x=k%ww,y=(k-x)/ww;
-    for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const nx=x+ox,ny=y+oy;if(nx<0||ny<0||nx>=ww||ny>=wh)continue;const j=ny*ww+nx;
-      if(visto[j]||cnt[j]<n-1)continue;visto[j]=1;fila.push(j);out.push((ny+u[1])*W+nx+u[0])}}
-  return out;
-}
 /* ---- usar o andar: "on a higher/lower level", "above/below you" e "to the X" (mesmo andar) ---- */
 function andarDe(B){
   let mn=0,mx=15,tem=false;
@@ -1390,56 +1214,6 @@ function andarDe(B){
   return {min:mn,max:mx};
 }
 const bitsAndar=A=>{let m=0;for(let z=A?A.min:0;z<=(A?A.max:15);z++)m|=1<<z;return m};
-
-/* ---- refinamento: zonas de exclusao e regra do mais proximo (com folga de 1 sqm) ---- */
-function refinar(){
-  if(!bichos.length) return;
-  bichos.forEach(B=>{B.t=tempoDe(B);B.membros=new Set(B.reads);B.refinado=false;B.exclusoes=[]});
-  const suspeita=(r,txt)=>{if(!r.warn)r.warn=txt};
-  /* 1) zonas de exclusao: toda leitura valida, de qualquer pessoa e dificuldade */
-  bichos.forEach((B,n)=>{
-    reads.forEach((r,i)=>{
-      if(!r.p||B.membros.has(i)||!juntosNoTempo(r.t,B.t)) return;
-      const rr=raioExclusao(r.p)-FOLGA;if(rr<0||distMinBB(r.x,r.y,B.bb)>rr) return;
-      if(cortar(B,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))>rr)) B.exclusoes.push([r.x,r.y,rr]);
-      else suspeita(r,`contradiz o bicho ${n+1}: diz que não há bicho tão perto de quem lançou`);
-    });
-  });
-  /* o "possivel": a area depois das zonas de exclusao, mais 1 sqm de folga em volta, mais onde o bicho
-     estaria se UMA leitura estiver errada. Aparece pontilhado. */
-  bichos.forEach(B=>{
-    const passa=i=>{const x=celX(i),y=celY(i);for(const [ex,ey,rr] of B.exclusoes)if(Math.max(Math.abs(x-ex),Math.abs(y-ey))<=rr)return false;return true};
-    const extra=[];for(const i of B.cells)mark[i]=1;
-    const poe=i=>{if(!mark[i]&&passa(i)){mark[i]=1;extra.push(i)}};
-    for(const i of B.cells){const x=i%W,y=(i-x)/W;
-      for(let oy=-FOLGA;oy<=FOLGA;oy++)for(let ox=-FOLGA;ox<=FOLGA;ox++){const nx=x+ox,ny=y+oy;if(nx>=0&&ny>=0&&nx<W&&ny<H)poe(ny*W+nx)}}
-    for(const i of B.cellsTol||[]) poe(i);
-    for(const i of B.cells)mark[i]=0;for(const i of extra)mark[i]=0;
-    B.cellsPossivel=extra.length?B.cells.concat(extra):B.cells;
-  });
-  /* 2) regra do mais proximo, repetindo enquanto as areas encolherem. So com leituras de
-     dificuldade conhecida, que nao sejam repetidas nem toleradas. */
-  const certas=B=>B.reads.filter(i=>!ehCuringa(diffOf(reads[i].m))&&!ehEco(i)&&!reads[i].tol);
-  for(let volta=0;volta<6;volta++){
-    let mudou=false;
-    bichos.forEach((A,na)=>{
-      const antes=A.cells.length;
-      bichos.forEach((B,nb)=>{
-        if(nb===na||!juntosNoTempo(A.t,B.t)) return;
-        if(Math.max(0,A.bb[0]-B.bb[2],B.bb[0]-A.bb[2],A.bb[1]-B.bb[3],B.bb[1]-A.bb[3])<30) return;
-        if(certas(B).length<3) return;
-        for(const i of certas(A)){const r=reads[i],lim=distMaxBB(r.x,r.y,B.bb)+FOLGA;
-          if(distMaxBB(r.x,r.y,A.bb)<=lim) continue;
-          if(!cortar(A,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))<=lim)) suspeita(r,`o bicho ${nb+1} fica mais perto de quem lançou`);}
-        for(const i of certas(B)){const r=reads[i],lim=distMinBB(r.x,r.y,B.bb)-FOLGA;
-          if(distMinBB(r.x,r.y,A.bb)>=lim) continue;
-          if(!cortar(A,(x,y)=>Math.max(Math.abs(x-r.x),Math.abs(y-r.y))>=lim)) suspeita(r,`o bicho ${na+1} ficaria mais perto de quem lançou`);}
-      });
-      if(A.cells.length!==antes) mudou=true;
-    });
-    if(!mudou) break;
-  }
-}
 /* ---- andar: so os quadrados que tem chao nos andares possiveis ---- */
 function cortaPorAndar(B){
   B.andar=andarDe(B);
@@ -1449,6 +1223,223 @@ function cortaPorAndar(B){
   const p=B.cellsPossivel.filter(i=>(andares[i]&M)!==0);if(p.length) B.cellsPossivel=p;
 }
 
+
+/* ---- MOTOR DE HIPOTESES (v1.17): onde estao os bichos para que TODAS as leituras facam sentido ----
+   Em vez de procurar o cruzamento com mais votos e ir descascando (o que juntava leituras de bichos
+   diferentes num bicho fantasma), o motor sorteia muitas vezes as posicoes de ate K bichos ao mesmo tempo
+   e fica com as que explicam as leituras pela regra do jogo: cada exiva aponta o bicho MAIS PROXIMO.
+   - Leitura explicada: o mais proximo cai na fatia dela, com a mesma dificuldade e o andar certo.
+   - Leitura nao explicada custa caro, mas nao proibe (tolera leitura errada sem regra especial).
+   - Bicho a mais so entra se explicar leituras que os outros nao explicam (dois bichos colados
+     explicando a mesma coisa nao compensam: a area que cada um ocupa conta).
+   - Um bicho so disputa leituras da hora em que existia (+-20 min); bicho morto existiu ate a morte.
+   - Primeiro em blocos de 4x4 sqm (rapido), depois sqm a sqm so perto de onde cada bicho esta.
+   A area de cada bicho = os quadrados onde ele esteve na maioria das amostras; o pontilhado = onde ele
+   apareceu em alguma amostra (quando ha duas explicacoes, as duas aparecem). */
+const MAX_BICHOS=8;   /* teto de bichos ao mesmo tempo (o global tem 4; o Taleon parece ter mais) */
+function criaMotorHip(o={}){
+const X0=31744,Y0=30976,WF=2560,HF=2560;
+const K=o.K||MAX_BICHOS,BETA=1.5,TRUNC=12,PI_OFF=0.5,JT=6,JM=3,SC=14,SF=8,ESC=4,VAGO=1500000,JANELA_MAX=250000;
+const WS=[];for(let t=0;t<=TRUNC;t++)WS.push(Math.exp(-BETA*t));
+let seed=12345;const rnd=()=>{seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;return seed/4294967296};
+function zMask(rd){if(!rd.p.lvl||!Number.isFinite(rd.z))return 0xffff;let a=0,b=15;
+  if(rd.p.lvl==='same')a=b=rd.z;else if(rd.p.lvl==='higher')b=rd.z-1;else a=rd.z+1;let m=0;for(let z=Math.max(0,a);z<=Math.min(15,b);z++)m|=1<<z;return m}
+
+/* ---- grades (fina = 1 sqm, grossa = blocos ESC x ESC) ---- */
+function criaGrade(s){
+  const W=Math.ceil(WF/s),H=Math.ceil(HF/s),N=W*H,off=s>>1;
+  const cand=new Uint8Array(N),and=new Uint16Array(N);
+  for(let y=0;y<HF;y++)for(let x=0;x<WF;x++){const i=y*WF+x,g=((y/s)|0)*W+((x/s)|0);
+    const a=andares?andares[i]:0xffff;if(!walk||walk[i]||(andares&&(a&~(1<<7)&0xffff)))cand[g]=1;and[g]|=a}
+  let n=0;for(let g=0;g<N;g++)if(cand[g])n++;
+  return {s,W,H,N,off,cand,and,ncand:n,dif:new Int32Array((W+1)*H),score:new Int32Array(N),rowMax:new Int32Array(H),rowSum:new Float64Array(H),
+    rowTem:new Uint8Array(H),tmpRow:new Int32Array(W+1),rowV:new Int32Array(W),
+    gx:c=>(c%W)*s+off+X0,gy:c=>((c-c%W)/W)*s+off+Y0};
+}
+const G1=criaGrade(1),GG=ESC>1?criaGrade(ESC):G1;
+
+/* faixas da fatia na grade (centro de cada celula): [y,xa,xb,...] */
+function faixasHip(rd,g){
+  const k='_f'+g.s;if(rd[k]) return rd[k];
+  const ck=g.s+'|'+rd.x+','+rd.y+','+rd.p.dist+','+(rd.p.dir||'');const cc=FAIXAS.get(ck);if(cc)return rd[k]=cc;
+  const p=rd.p,dir=p.dir||'',rad=p.dist==='beside'?R.beside:p.dist==='close'?R.far-1:p.dist==='far'?R.vfar-1:1e9;
+  const s=g.s,off=g.off,cx=rd.x-X0,cy=rd.y-Y0;
+  const y0=Math.max(0,Math.ceil((cy-rad-off)/s)),y1=Math.min(g.H-1,Math.floor((cy+rad-off)/s));
+  const x0=Math.max(0,Math.ceil((cx-rad-off)/s)),x1=Math.min(g.W-1,Math.floor((cx+rad-off)/s));
+  const nN=dir.includes('north'),nS=dir.includes('south'),nE=dir.includes('east'),nW=dir.includes('west');
+  const out=[];
+  for(let y=y0;y<=y1;y++){const ty=y*s+off+Y0,dy=ty-rd.y;
+    if(p.dist!=='beside'){if(nN&&dy>=0)continue;if(nS&&dy<=0)continue}
+    let ini=-1;
+    for(let x=x0;x<=x1+1;x++){const ok=x<=x1&&fits(rd,x*s+off+X0,ty);if(ok&&ini<0)ini=x;else if(!ok&&ini>=0){out.push(y,ini,x-1);ini=-1}}}
+  const f=Int32Array.from(out);if(FAIXAS.size>800)FAIXAS.delete(FAIXAS.keys().next().value);FAIXAS.set(ck,f);
+  return rd[k]=f;
+}
+const FAIXAS=new Map();
+
+/* ---- estado da hipotese ---- */
+let reads=[],px=[],py=[],pc=[],lab=[];   /* posicao (sqm) de cada bicho, celula fina, rotulo; px=NaN = desligado */
+function satisfaz(r,i){
+  if(!(px[i]===px[i]))return false;
+  if(r.dif&&lab[i]!==r.dif&&lab[i]!=='*')return false;
+  if(!fits(r,px[i],py[i]))return false;
+  if(r.zm!==0xffff&&andares&&!(andares[pc[i]]&r.zm))return false;
+  return true;
+}
+/* tempo: um bicho so disputa uma leitura se existia naquela hora. tIni/tFim = leituras que ele explica
+   (+-COEX). Bicho fixo (morto): existiu ate a hora da morte. */
+const COEX=o.coex??20*60000;let tIni=[],tFim=[],KT=K;
+const vive=(j,t)=>!(tIni[j]===tIni[j])||(t>=tIni[j]-COEX&&t<=tFim[j]+COEX);
+function maisProx(r,excl){let b=-1,bd=1e9;for(let j=0;j<KT;j++){if(j===excl||!(px[j]===px[j])||!vive(j,r.t))continue;const d=Math.max(Math.abs(px[j]-r.x),Math.abs(py[j]-r.y));if(d<bd){bd=d;b=j}}return [b,bd]}
+function atualizaTempos(){for(let j=0;j<K;j++){tIni[j]=NaN;tFim[j]=NaN}
+  for(const r of reads){const[b]=maisProx(r,-1);if(b>=0&&b<K&&satisfaz(r,b)){if(!(tIni[b]<=r.t))tIni[b]=r.t;if(!(tFim[b]>=r.t))tFim[b]=r.t}}}
+
+/* um passo de Gibbs para o bicho i na grade g. acum (so na fina): conta as celulas do topo */
+function passo(g,i,acum,jan){
+  const {W,H,s,off,dif,score,rowMax,rowSum,rowTem,tmpRow,rowV,cand,and}=g;
+  /* janela (so na grade fina): [x0,y0,x1,y1]; fora dela nada e calculado */
+  const J=jan||[0,0,W-1,H-1],jx0=J[0],jy0=J[1],jx1=J[2],jy1=J[3];
+  const diretos=[],seg=new Map();
+  for(const r of reads){
+    const[b,bd]=maisProx(r,i);const sat=b>=0&&satisfaz(r,b)?r.w:0;
+    if(!vive(i,r.t)) continue;   /* o bicho i nao existia nessa hora: nao muda nada */
+    const dm=b>=0?bd-1:1e9;if(dm<0) continue;   /* celulas a ate dm deixam i como o mais proximo */
+    const cx=r.x-X0,cy=r.y-Y0;
+    const sx0=Math.max(jx0,Math.ceil((cx-dm-off)/s)),sx1=Math.min(jx1,Math.floor((cx+dm-off)/s));
+    const sy0=Math.max(jy0,Math.ceil((cy-dm-off)/s)),sy1=Math.min(jy1,Math.floor((cy+dm-off)/s));
+    if(sx0>sx1||sy0>sy1) continue;
+    if(sat) for(let y=sy0;y<=sy1;y++){const row=y*(W+1);dif[row+sx0]-=sat;dif[row+sx1+1]+=sat}
+    const f=faixasHip(r,g),direto=r.zm!==0xffff;let L=null;
+    if(r.dif){L=seg.get(r.dif);if(!L)seg.set(r.dif,L=[])}
+    for(let k=0;k<f.length;k+=3){const y=f[k];if(y<sy0||y>sy1)continue;const xa=Math.max(f[k+1],sx0),xb=Math.min(f[k+2],sx1);if(xa>xb)continue;
+      if(direto){for(let x=xa;x<=xb;x++)if(and[y*W+x]&r.zm){if(L)L.push(y,x,x,r.w);else diretos.push(y*W+x,r.w)}}
+      else if(L)L.push(y,xa,xb,r.w);else{const row=y*(W+1);dif[row+xa]+=r.w;dif[row+xb+1]-=r.w}}
+  }
+  rowMax.fill(-1e9);rowSum.fill(0);
+  for(let y=jy0;y<=jy1;y++){let acc=0,m=-1e9;const d=y*(W+1),a=y*W;
+    for(let x=jx0;x<=jx1;x++){acc+=dif[d+x];dif[d+x]=0;score[a+x]=acc;if(acc>m&&cand[a+x])m=acc}dif[d+jx1+1]=0;rowMax[y]=m}
+  for(let k=0;k<diretos.length;k+=2){const j=diretos[k];score[j]+=diretos[k+1];const y=(j-j%W)/W;if(cand[j]&&score[j]>rowMax[y])rowMax[y]=score[j]}
+  for(let y=jy0;y<=jy1;y++){const m=rowMax[y],a=y*W;let sm=0;if(m>-1e9)for(let x=jx0;x<=jx1;x++){const t=m-score[a+x];if(t<=TRUNC&&cand[a+x])sm+=WS[t]}rowSum[y]=sm}
+  const Ls=[null,...seg.keys()],lins=[];
+  for(const l of Ls){
+    const S=l?seg.get(l):null,lin=[];
+    if(!S||!S.length){for(let y=jy0;y<=jy1;y++)lin.push(rowMax[y],rowSum[y]);lins.push(lin);continue}
+    rowTem.fill(0);const porLinha=new Map();
+    for(let k=0;k<S.length;k+=4){const y=S[k];if(y<jy0||y>jy1||S[k+2]<jx0||S[k+1]>jx1)continue;rowTem[y]=1;let q=porLinha.get(y);if(!q)porLinha.set(y,q=[]);q.push(S[k+1],S[k+2],S[k+3])}
+    for(let y=jy0;y<=jy1;y++)if(!rowTem[y])lin.push(rowMax[y],rowSum[y]);
+    for(const [y,q] of porLinha){tmpRow.fill(0);for(let k=0;k<q.length;k+=3){tmpRow[q[k]]+=q[k+2];tmpRow[q[k+1]+1]-=q[k+2]}
+      let acc=0,m=-1e9;const a=y*W;for(let x=0;x<jx0;x++)acc+=tmpRow[x];
+      for(let x=jx0;x<=jx1;x++){acc+=tmpRow[x];rowV[x]=score[a+x]+acc;if(rowV[x]>m&&cand[a+x])m=rowV[x]}
+      let sm=0;if(m>-1e9)for(let x=jx0;x<=jx1;x++){const t=m-rowV[x];if(t<=TRUNC&&cand[a+x])sm+=WS[t]}
+      lin.push(m,sm)}
+    lins.push(lin);
+  }
+  const mxL=lins.map(lin=>{let m=-1e9;for(let k=0;k<lin.length;k+=2)if(lin[k]>m)m=lin[k];return m});
+  let mb=0;for(const m of mxL)if(m>mb)mb=m;
+  const pesos=lins.map(lin=>{let q=0;for(let k=0;k<lin.length;k+=2)if(lin[k]>-1e9)q+=lin[k+1]*Math.exp(BETA*(lin[k]-mb));return q/g.ncand*(1-PI_OFF)/Ls.length});
+  if(jan){for(let k=0;k<Ls.length;k++)if(Ls[k]!==lab[i])pesos[k]=0;if(pesos.every(q=>!q))pesos[0]=1;pesos.push(0)}
+  else pesos.push(Math.exp(-BETA*mb)*PI_OFF);
+  let tot=0;for(const q of pesos)tot+=q;
+  let a=rnd()*tot,ei=0;for(let k=0;k<pesos.length;k++){a-=pesos[k];if(a<=0){ei=k;break}}
+  if(ei===Ls.length){px[i]=NaN;lab[i]=null;return null}
+  const l=Ls[ei],mx=mxL[ei];
+  if(l){const S=seg.get(l);for(let k=0;k<S.length;k+=4){const y=S[k];if(y<jy0||y>jy1)continue;const a=y*W;for(let x=Math.max(jx0,S[k+1]);x<=Math.min(jx1,S[k+2]);x++)score[a+x]+=S[k+3]}}
+  lab[i]=l;
+  let tw=0,nTop=0,bx0=1e9,by0=1e9,bx1=-1,by1=-1;
+  for(let y=jy0;y<=jy1;y++)for(let x=jx0,j=y*W+jx0;x<=jx1;x++,j++){if(!cand[j])continue;const t=mx-score[j];if(t<=TRUNC){tw+=WS[t];if(t===0)nTop++;
+    if(t<=JT){if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}}}
+  if(!jan)janelas[i]=[bx0*s-JM*s,by0*s-JM*s,bx1*s+(JM+1)*s,by1*s+(JM+1)*s].map((v,k)=>Math.max(0,Math.min(k%2?HF-1:WF-1,v)));
+  let alvo=rnd()*tw,c=-1;
+  fora:for(let y=jy0;y<=jy1;y++)for(let x=jx0,j=y*W+jx0;x<=jx1;x++,j++){if(!cand[j])continue;const t=mx-score[j];if(t<=TRUNC){alvo-=WS[t];if(alvo<=0){c=j;break fora}}}
+  if(c<0){px[i]=NaN;return null}
+  if(s===1){px[i]=c%W+X0;py[i]=(c-c%W)/W+Y0;pc[i]=c}
+  else{ /* celula fina sorteada dentro do bloco (de preferencia andavel) */
+    const bx=(c%W)*s,by=((c-c%W)/W)*s;let fc=-1;
+    for(let t=0;t<12&&fc<0;t++){const x=Math.min(WF-1,bx+Math.floor(rnd()*s)),y=Math.min(HF-1,by+Math.floor(rnd()*s));if(G1.cand[y*WF+x])fc=y*WF+x}
+    if(fc<0)fc=Math.min(HF-1,by+off)*WF+Math.min(WF-1,bx+off);
+    px[i]=fc%WF+X0;py[i]=(fc-fc%WF)/WF+Y0;pc[i]=fc}
+  if(acum){ if(nTop<=VAGO){const cnt=acum.cnt[i];for(let y=jy0;y<=jy1;y++)for(let j=y*W+jx0,e=y*W+jx1;j<=e;j++)if(score[j]===mx&&cnt[j]<255)cnt[j]++;acum.n[i]++} else acum.vago[i]++ }
+  return mx;
+}
+/* bicho com area enorme (poucas leituras): usa os blocos da grade grossa direto, sem refinar sqm a sqm */
+function acumulaGrosso(i,mx,acum){
+  const g=GG,{W,H,s,score}=g;let n=0;for(let j=0;j<g.N;j++)if(score[j]===mx)n++;
+  if(n*s*s>VAGO){acum.vago[i]++;return}
+  const cnt=acum.cnt[i];
+  for(let j=0;j<g.N;j++){if(score[j]!==mx)continue;const bx=(j%W)*s,by=((j-j%W)/W)*s;
+    for(let y=by;y<Math.min(HF,by+s);y++)for(let x=bx,q=y*WF+bx;x<Math.min(WF,bx+s);x++,q++)if(cnt[q]<255)cnt[q]++}
+  acum.n[i]++;
+}
+
+let cnts=null;const janelas=[];
+function roda(lista,mortos){
+  seed=12345;
+  reads=lista.map((r,k)=>({k,x:r.x,y:r.y,z:r.z,t:r.t,p:r.p,w:r.w>=2?4:3,dif:ehCuringa(diffOf(r.m))?null:diffOf(r.m)}));
+  for(const r of reads)r.zm=zMask(r);
+  px=new Array(K).fill(NaN);py=new Array(K).fill(NaN);pc=new Array(K).fill(-1);lab=new Array(K).fill(null);tIni=new Array(K).fill(NaN);tFim=new Array(K).fill(NaN);
+  const fixos=mortos||[];KT=K+fixos.length;
+  fixos.forEach((f,k)=>{const j=K+k;px[j]=f.x;py[j]=f.y;pc[j]=(f.y-Y0)*WF+(f.x-X0);lab[j]='*';tIni[j]=-Infinity;tFim[j]=f.t+30000-COEX});
+  if(!cnts)cnts=[...Array(K)].map(()=>new Uint8Array(WF*HF));else cnts.forEach(c=>c.fill(0));
+  janelas.length=0;
+  const acum={cnt:cnts,n:new Array(K).fill(0),vago:new Array(K).fill(0)};
+  const expl=[...Array(K)].map(()=>new Map());
+  for(let s=0;s<SC;s++)for(let i=0;i<K;i++){passo(GG,i,null);atualizaTempos()}
+  for(let s=0;s<SF;s++){
+    for(let i=0;i<K;i++){
+      const mx=GG!==G1?passo(GG,i,null):null;
+      if(px[i]===px[i]){const J=janelas[i];
+        if(GG!==G1&&mx!==null&&(J[2]-J[0]+1)*(J[3]-J[1]+1)>JANELA_MAX)acumulaGrosso(i,mx,acum);
+        else passo(G1,i,acum,J)}
+      atualizaTempos()}
+    for(const r of reads){const[b]=maisProx(r,-1);if(b>=0&&b<K&&satisfaz(r,b))expl[b].set(r.k,(expl[b].get(r.k)||0)+1)}
+  }
+  /* cada leitura fica com o bicho que mais a explicou; bichos cujas areas se sobrepoem viram um so */
+  const dono=new Map();
+  for(const r of reads){let best=-1,bn=0;for(let i=0;i<K;i++){const n=expl[i].get(r.k)||0;if(n>bn){bn=n;best=i}}if(best>=0&&bn>=SF*0.4)dono.set(r.k,best)}
+  let cand=[];
+  for(let i=0;i<K;i++){
+    const ex=reads.filter(r=>dono.get(r.k)===i).map(r=>r.k);
+    if(ex.length<2||acum.n[i]<SF*0.5) continue;
+    const cnt=cnts[i],lim=Math.max(1,Math.ceil(acum.n[i]*0.25));const cs=new Set(),ps=new Set();
+    for(let j=0;j<WF*HF;j++){const c=cnt[j];if(c){ps.add(j);if(c>=lim)cs.add(j)}}
+    if(!cs.size) continue;
+    const dd={};for(const k of ex){const r=reads[k];if(r.dif)dd[r.dif]=(dd[r.dif]||0)+1}
+    cand.push({ids:[i],ex,cs,ps,dd});
+  }
+  for(let mudou=true;mudou;){mudou=false;
+    fora:for(let a=0;a<cand.length;a++)for(let b=a+1;b<cand.length;b++){const A=cand[a],B=cand[b];
+      const la=Object.keys(A.dd),lb=Object.keys(B.dd);if(la.length&&lb.length&&!la.some(l=>lb.includes(l)))continue;
+      const [P,Q]=A.cs.size<B.cs.size?[A,B]:[B,A];let inter=0;for(const j of P.cs)if(Q.cs.has(j))inter++;
+      if(inter<P.cs.size*0.3)continue;
+      for(const j of B.cs)A.cs.add(j);for(const j of B.ps)A.ps.add(j);A.ex.push(...B.ex);A.ids.push(...B.ids);for(const l in B.dd)A.dd[l]=(A.dd[l]||0)+B.dd[l];
+      cand.splice(b,1);mudou=true;break fora}}
+  return cand.map(C=>({ex:C.ex,cells:[...C.cs],poss:C.ps.size>C.cs.size?[...C.ps]:null,diff:Object.keys(C.dd).sort((a,b)=>C.dd[b]-C.dd[a])[0]||'unknown'}));
+}
+return {roda};
+}
+
+/* forma limpa: tapa buraquinhos (ate 60 sqm) e tira ilhotas soltas de menos de 10 sqm. soMaiores: so fica o que
+   tem pelo menos 20% do maior pedaco (o resto continua no pontilhado) */
+function limpaForma(cells,soMaiores){
+  if(cells.length<20) return cells;
+  let a=1e9,b=1e9,c=-1,e=-1;for(const i of cells){const x=i%W,y=(i-x)/W;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}
+  const w=c-a+3,h=e-b+3,g=new Uint8Array(w*h);   /* 1 = area; borda de 1 em volta */
+  for(const i of cells){const x=i%W,y=(i-x)/W;g[(y-b+1)*w+(x-a+1)]=1}
+  const comp=new Int32Array(w*h).fill(-1),fila=new Int32Array(w*h);let nc=0;const tam=[],val=[];
+  for(let k=0;k<w*h;k++){if(comp[k]>=0)continue;const v=g[k];let h0=0,t=0;fila[t++]=k;comp[k]=nc;
+    while(h0<t){const q=fila[h0++],x=q%w,y=(q-x)/w;
+      for(const [dx,dy] of v?[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;const j=ny*w+nx;if(comp[j]<0&&g[j]===v){comp[j]=nc;fila[t++]=j}}}
+    tam.push(t);val.push(v);nc++}
+  const fora=comp[0];const out=[];
+  let maior=0;for(let C=0;C<nc;C++)if(val[C]&&tam[C]>maior)maior=tam[C];
+  const minIlha=Math.max(10,soMaiores?maior*0.2:0);
+  for(let k=0;k<w*h;k++){const C=comp[k];const fica=val[C]?tam[C]>=minIlha:(C!==fora&&tam[C]<=60);
+    if(fica){const x=k%w-1+a,y=(k-k%w)/w-1+b;if(x>=0&&y>=0&&x<W&&y<H)out.push(y*W+x)}}
+  return out.length?out:cells;
+}
+/* ---- achar os bichos (motor de hipoteses) ---- */
+let MH=null;const motorHip=()=>MH||(MH=criaMotorHip());
+const tempoDe=B=>{let t=-Infinity;for(const i of B.reads)t=Math.max(t,reads[i].t||-Infinity);return t};
 function triangulate(){
   bichos=[];loose=[];
   reads.forEach(r=>{r.b=-1;r.warn='';r.eco=-1;r.borda=false;r.tol=false});
@@ -1461,26 +1452,21 @@ function triangulate(){
     for(const q of L){const Q=reads[q];if(cheb(Q.x,Q.y,r.x,r.y)<=ECO_DIST&&Math.abs(r.t-Q.tUlt)<=ECO_MS){rep=q;break}}
     if(rep>=0){r.eco=rep;const Q=reads[rep];Q.tUlt=Math.max(Q.tUlt,r.t);Q.w=Math.max(Q.w,r.w)}
     else{r.tUlt=r.t;L.push(i);grupos.set(k,L);reps.push(i)}}
-  const porDif=new Map(),curingas=[];
-  for(const i of reps){const k=diffOf(reads[i].m);if(ehCuringa(k)){curingas.push(i);continue}if(!porDif.has(k))porDif.set(k,[]);porDif.get(k).push(i)}
-  for(const [k,g] of [...porDif].sort((A,B)=>B[1].length-A[1].length)) loose.push(...descascar(k,g,curingas));
-  if(curingas.length) loose.push(...descascar('unknown',curingas.splice(0),[]));
-  toleraQuaseBate();
+  for(const g of motorHip().roda(reps.map(i=>reads[i]),mortosFixos)){
+    const rs=g.ex.map(k=>reps[k]);let kn=0,cu=0;for(const i of rs){if(ehCuringa(diffOf(reads[i].m)))cu++;else kn++}
+    const B={diff:g.diff,reads:rs,conhecidas:kn,curingas:cu,cells:limpaForma(g.cells,true),agree:rs.length};
+    atualizaBicho(B);B.cellsPossivel=limpaForma((g.poss||[]).concat(g.cells));bichos.push(B);
+  }
+  const usado=new Set();bichos.forEach(B=>B.reads.forEach(i=>usado.add(i)));
+  for(const i of reps)if(!usado.has(i))loose.push(i);
   /* as repetidas vao junto com a leitura que votou por elas */
   const donoRep=new Map();bichos.forEach(B=>B.reads.forEach(i=>donoRep.set(i,B)));
   for(const i of valid){const r=reads[i];if(r.eco<0)continue;const B=donoRep.get(r.eco);if(B){B.reads.push(i);if(ehCuringa(diffOf(r.m)))B.curingas++;else B.conhecidas++}else loose.push(i)}
   bichos.sort((p,q)=>q.reads.length-p.reads.length||p.cells.length-q.cells.length);
-  bichos.forEach((B,n)=>{B.reads.forEach(i=>reads[i].b=n);B.cellsTol=areaTolerante(B)});
-  refinar();
+  bichos.forEach((B,n)=>{B.reads.forEach(i=>reads[i].b=n);B.t=tempoDe(B);B.membros=new Set(B.reads)});
   bichos.forEach(cortaPorAndar);
-  /* aviso: outro bicho com certeza mais perto de quem lancou */
-  bichos.forEach((B,n)=>B.reads.forEach(i=>{
-    const r=reads[i],[a,b,c,e]=B.bb;
-    const dBmin=Math.max(Math.max(a-r.x,0,r.x-c),Math.max(b-r.y,0,r.y-e));
-    bichos.forEach((A,m)=>{if(m===n)return;const[p,q,s,t]=A.bb;
-      const dAmax=Math.max(Math.abs(r.x-p),Math.abs(r.x-s),Math.abs(r.y-q),Math.abs(r.y-t));
-      if(dAmax+FOLGA<dBmin&&!r.warn) r.warn=`o bicho ${m+1} fica mais perto de quem lançou`;});
-  }));
+  /* leitura que nenhuma hipotese consegue explicar */
+  for(const i of loose){const r=reads[i];if(r.p&&!r.warn&&r.eco<0)r.warn='nenhuma posição dos bichos explica esta leitura (posição gravada errada, bicho que já morreu ou mudou de lugar)'}
 }
 
 /* ---- mortes e areas que sumiram ---- */
@@ -1522,7 +1508,7 @@ function limpaMortosESumidos(eventos,lim,demo){
   for(const e of eventos){if(e.tipo==='avistado'||e.t<lim)continue;const q=porCriatura.get(e.criatura);
     if(!q)porCriatura.set(e.criatura,{...e,quem:[e],bicho:-1});else q.quem.push(e)}
   mortes=[...porCriatura.values()];
-  for(let passo=0;passo<4&&bichos.length;passo++){
+  for(let passo=0;passo<2&&bichos.length;passo++){
     poeBBs();
     const tirar=new Set();
     for(const m of mortes) bichos.forEach((B,n)=>{
@@ -1596,6 +1582,7 @@ function calcula(inp){
   reads=inp.reads.map(r=>({id:r.id,x:r.x,y:r.y,z:r.z,m:r.m,t:r.t,who:r.who||'',p:parse(r.m)}));
   reads.forEach(r=>{r.w=pesoIdade(Math.max(0,agora-(r.t||agora)))});
   const lim=inp.lim;
+  mortosFixos=inp.demo?[]:(inp.eventos||[]).filter(e=>e.tipo!=='avistado'&&e.t>=lim&&Number.isFinite(e.x)).map(e=>({x:e.x,y:e.y,t:e.t}));
   triangulate();
   const {mortes,sumidos}=limpaMortosESumidos(inp.eventos||[],lim,inp.demo);
   poeBBs();
@@ -1617,8 +1604,8 @@ function calcula(inp){
     loose:loose.slice(),N:reads.filter(r=>r.p).length,mortes,sumidos},transf};
 }
 return {
-  setWalk(u8){walk=u8||null},
-  setAndares(u16){andares=u16||null},
+  setWalk(u8){walk=u8||null;MH=null},
+  setAndares(u16){andares=u16||null;MH=null},
   calcula,
   _teste:{parse,fits}
 };
@@ -1626,7 +1613,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.16.3';
+const VERSAO='v1.17.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
