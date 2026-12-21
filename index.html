@@ -820,6 +820,10 @@ body.visitante .lix-btn{display:none!important}
 .prev-card.ck{border-color:#3fbf7f;background:light-dark(#e6f6ec,#173a29)}
 .prev-card.ck .prev-ck{background:#2e9e66;border-color:#2e9e66}.prev-card.ck .prev-ck svg{opacity:1}
 .prev-card .t small{display:block}.prev-man{color:var(--mute);font-size:11.5px}
+.prev-quem{color:light-dark(#1b7a4b,#7dffb0);font-size:11.5px}
+.prev-ck.so-ver,.prev-ck.so-ver input{cursor:default}
+.prev-tira{min-height:34px;font-size:13px;background:transparent;color:#ff8a8a;border:1px solid #ff8a8a77}.prev-tira b{margin-left:4px}
+.prev-tira.confirma{background:#b3263a;color:#fff;border-color:#b3263a}
 .prev-def{margin-top:4px;max-width:100%;min-height:28px;border-radius:8px;border:1px dashed var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;padding:0 6px}
 body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .menos{display:none!important}
 </style>
@@ -863,7 +867,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.19.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.19.1</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1708,7 +1712,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.19.0';
+const VERSAO='v1.19.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1775,7 +1779,7 @@ async function startLive(){
 let canais=[],connMudouEm=Date.now(),reabrindo=false,canalGer=0;
 function abreCanais(){
   canais=[];const ger=++canalGer;
-  canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).subscribe());
+  canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'previsao_marcas'},armRecarrega).subscribe());
   canais.push(sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},150);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
@@ -3509,7 +3513,7 @@ $('rankTela').addEventListener('click',e=>{if(clicouFora(e,$('rankTela')))fechaR
 document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.onclick=()=>{rankPeriodo=b.dataset.p;save('ff-rank',rankPeriodo);carregaRanking()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidden)fechaRanking()});
 /* ---- O Armazem: soul cores que o grupo dropou (tirados do loot de quem fragou o endemoniado) ---- */
-const arm={spOrd:load('ab-sp-ord',null),prevCk:new Set(load('ab-prev-ck',[])),prevInv:!!load('ab-prev-inv',false),prevDono:'',prevDif:'',dados:null,vista:'lista',quem:null,confirma:0,confirmaN:null,busca:'',filtro:'',mover:null,de:'lista',comp:null,ultComp:null};
+const arm={spOrd:load('ab-sp-ord',null),prevInv:!!load('ab-prev-inv',false),prevDono:'',prevDif:'',dados:null,vista:'lista',quem:null,confirma:0,confirmaN:null,busca:'',filtro:'',mover:null,de:'lista',comp:null,ultComp:null};
 const limpaItens=limpaLoot;
 /* "2 stone devourer soul cores", "a mummy soul core" -> {qtd, monstro} */
 function coresDoLoot(loot){
@@ -3645,11 +3649,12 @@ async function carregaArmazem(){
     sb.from('armazem_interesses').select('user_id,jogador,monstro,nome,foto,criado_em').limit(5000),
     sb.from('soulpit_feitos').select('personagem,monstro').limit(20000),
     sb.from('armazem_deletados').select('id,jogador,monstro,qtd,criado_em').limit(20000),
-    sb.from('bestiario_manual').select('monstro,estrelas,nome').limit(5000)]);
+    sb.from('bestiario_manual').select('monstro,estrelas,nome').limit(5000),
+    sb.from('previsao_marcas').select('armazem_id,monstro,nome').limit(5000)]);
   if(q[0].error){$('armCorpo').innerHTML=`<p class="hint">Não consegui abrir o Armazém: ${esc(q[0].error.message)}</p>`;return}
   const semComp=!!(q[5].error||q[6].error||q[7].error);
   montaArmazem({cacada:q[0].data,removidos:q[1].data||[],aparencias:q[2].data||[],jogadores:q[3].data||[],manuais:q[4].data||[],
-    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,feitos:q[9].error?null:q[9].data,deletados:q[10].error?null:q[10].data,bestMan:q[11].error?null:q[11].data,
+    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,feitos:q[9].error?null:q[9].data,deletados:q[10].error?null:q[10].data,bestMan:q[11].error?null:q[11].data,marcas:q[12].error?null:q[12].data,
     semSql:!!(q[1].error||q[2].error),semManual:!!q[4].error,semComp});
 }
 function armRecarrega(){if($('armTela').hidden)return;clearTimeout(armRecarrega.t);armRecarrega.t=setTimeout(carregaArmazem,250)}
@@ -3720,7 +3725,7 @@ function montaArmazem(R){
       X.qtd+=C.qtd;X.manual+=C.manual;X.ultimo=Math.max(X.ultimo,C.ultimo);X.por.push({J,C})}
   }
   for(const G of grupos.values()){G.jogs.sort((p,q)=>(q.nome===G.nome)-(p.nome===G.nome)||q.total-p.total);for(const X of G.cores.values())X.por.sort((p,q)=>q.C.qtd-p.C.qtd)}
-  arm.dados={bestMan:new Map((R.bestMan||[]).map(b=>[String(b.monstro).toLowerCase(),b])),semBest:!R.bestMan,semDeletar:!R.deletados,deletados:R.deletados||[],feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
+  arm.dados={marcas:new Map((R.marcas||[]).map(m=>[m.armazem_id+':'+String(m.monstro).toLowerCase(),m.nome||'alguém'])),semMarcas:!R.marcas,bestMan:new Map((R.bestMan||[]).map(b=>[String(b.monstro).toLowerCase(),b])),semBest:!R.bestMan,semDeletar:!R.deletados,deletados:R.deletados||[],feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
   if(arm.vista==='compUm'&&!comps.has(arm.comp))arm.vista='comp';
   desenhaArmazem();
   /* imagens originais: busca as que faltam e redesenha quando chegarem */
@@ -4089,7 +4094,9 @@ function armCompPrev(D,el){
     G.qtd+=r.ef;const lb=(pessoaDe(r.jogador)||{}).nome||r.jogador;G.quem.set(lb,(G.quem.get(lb)||0)+r.ef)}
   const todos=[...porM.values()],L=todos.filter(G=>!feitosDe(D,cols,G.monstro)).sort((a,b)=>nomeMonstro(a.monstro).localeCompare(nomeMonstro(b.monstro)));
   for(const G of L){G.dif=difDe(D,G.monstro);G.dk=G.dif.s==null?DIF_NI:String(G.dif.s)}
-  const n=L.reduce((s,G)=>s+G.qtd,0),eu=podeMexer()&&!D.semBest,ckK=G=>A.id+':'+G.monstro;
+  const st=statusComp(A),membro=podeMexer()&&(st==='admin'||st==='membro')&&!D.semMarcas;
+  const n=L.reduce((s,G)=>s+G.qtd,0),eu=podeMexer()&&!D.semBest,ckK=G=>A.id+':'+G.monstro,quemMarcou=G=>D.marcas.get(ckK(G));
+  const marcados=L.filter(G=>quemMarcou(G)),nMarc=marcados.reduce((s,G)=>s+G.qtd,0);
   const donos=[...new Set(L.flatMap(G=>[...G.quem.keys()]))].sort((a,b)=>String(a).localeCompare(String(b)));
   if(arm.prevDono&&!donos.includes(arm.prevDono))arm.prevDono='';
   const porDono=L.filter(G=>!arm.prevDono||G.quem.has(arm.prevDono)),cnt=k=>porDono.filter(G=>G.dk===k).length;
@@ -4097,12 +4104,13 @@ function armCompPrev(D,el){
   const vis=porDono.filter(G=>!arm.prevDif||G.dk===arm.prevDif);
   const ordem=(arm.prevInv?[...DIFS].reverse():DIFS).map(d=>({k:String(d.s),s:d.s,n:d.n})).concat([{k:DIF_NI,s:null,n:'Dificuldade não identificada'}]);
   const sel=(G)=>`<select class="prev-def" data-m="${esc(G.monstro)}" aria-label="Dificuldade de ${esc(nomeMonstro(G.monstro))} no bestiário" title="${G.dif.manual?'Definida à mão por '+esc(G.dif.manual)+'. Mudar:':'Definir a dificuldade no bestiário (vale para todo o grupo)'}"><option value="">${G.dif.manual?'não identificada (apagar)':'definir dificuldade…'}</option>${DIFS.map(d=>`<option value="${d.s}"${G.dif.manual&&G.dif.s===d.s?' selected':''}>${d.n} ${estrelas(d.s)}</option>`).join('')}</select>`;
-  const card=G=>{const nm=nomeMonstro(G.monstro),on=arm.prevCk.has(ckK(G));
-    return `<div class="arm-core sp-card prev-card${on?' ck':''}" data-n="${esc(nm.toLowerCase())}"><label class="prev-ck" title="Marcar (só para você ver; não muda nada no site)"><input type="checkbox" data-k="${esc(ckK(G))}"${on?' checked':''} aria-label="Marcar ${esc(nm)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></label>${orbHtml(G.monstro,D.ap.get(G.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${[...G.quem].map(([j,q])=>`${esc(j)}${q>1?' ×'+q:''}`).join(' · ')}</small>${G.dif.manual?`<small class="prev-man">${esc(nomeDif(G.dif.s))} · definida por ${esc(G.dif.manual)}</small>`:''}${(G.dk===DIF_NI||G.dif.manual)&&eu?sel(G):''}</span>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}</div>`};
+  const card=G=>{const nm=nomeMonstro(G.monstro),q=quemMarcou(G),on=!!q;
+    return `<div class="arm-core sp-card prev-card${on?' ck':''}" data-n="${esc(nm.toLowerCase())}"><label class="prev-ck${membro?'':' so-ver'}" title="${on?'Marcado por '+esc(q)+(membro?' (clique para desmarcar)':''):membro?'Marcar (aparece para todo o grupo)':'Só os membros deste armazém marcam'}"><input type="checkbox" data-m="${esc(G.monstro)}"${on?' checked':''}${membro?'':' disabled'} aria-label="Marcar ${esc(nm)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></label>${orbHtml(G.monstro,D.ap.get(G.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${[...G.quem].map(([j,q])=>`${esc(j)}${q>1?' ×'+q:''}`).join(' · ')}</small>${on?`<small class="prev-quem">✓ marcado por ${esc(q)}</small>`:''}${G.dif.manual?`<small class="prev-man">${esc(nomeDif(G.dif.s))} · definida por ${esc(G.dif.manual)}</small>`:''}${(G.dk===DIF_NI||G.dif.manual)&&eu?sel(G):''}</span>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}</div>`};
   const grupos=ordem.map(o=>({...o,L:vis.filter(G=>G.dk===o.k)})).filter(g=>g.L.length);
   const chip=(k,txt,c)=>`<button class="prev-chip${arm.prevDif===k?' on':''}${k===DIF_NI?' ni':''}" data-dif="${k}" aria-pressed="${arm.prevDif===k}"${c||k===''?'':' disabled'}>${txt}${k===''?'':` <b>${c}</b>`}</button>`;
   el.innerHTML=`<div class="sp-prev-top"><span class="sp-prev-ic">🔮</span><span><b>Previsão para Soul Pit</b><small>${L.length?`${L.length} ${L.length>1?'bichos':'bicho'} (${n} ${scs(n)}) que ninguém do grupo fez ainda: todo mundo precisa`:'Nenhum soul core aqui que todo mundo precise.'}${todos.length>L.length?` · ${todos.length-L.length} ${todos.length-L.length>1?'ficaram':'ficou'} de fora (alguém já fez)`:''}</small></span></div>`
     +(L.length?`<div class="prev-ctl"><label class="prev-dono">Dono <select id="prevDono"><option value="">todos</option>${donos.map(d=>`<option${arm.prevDono===d?' selected':''}>${esc(d)}</option>`).join('')}</select></label>`
+      +(membro&&marcados.length?`<button class="tirar prev-tira" id="prevTira" title="Tira do armazém compartilhado os bichos marcados (de todos os donos). Eles continuam no armazém de cada um.">Tirar todos Soul Cores marcados <b>${nMarc}</b></button>`:'')
       +`<button class="sec prev-inv" id="prevInv" title="Inverter a ordem das dificuldades">⇅ ${arm.prevInv?'Mais fraco primeiro':'Mais forte primeiro'}</button>`
       +(L.length>3?filtroHtml('buscar na previsão'):'')+`</div>`
       +`<div class="prev-chips" role="group" aria-label="Filtrar por dificuldade">${chip('','Todas')}${(arm.prevInv?[...DIFS].reverse():DIFS).map(d=>chip(String(d.s),d.n,cnt(String(d.s)))).join('')}${chip(DIF_NI,'Não identificada',cnt(DIF_NI))}</div>`
@@ -4111,14 +4119,21 @@ function armCompPrev(D,el){
         +`<div class="arm-cores">${g.L.map(card).join('')}</div></section>`).join('')
       +(vis.length?'':'<p class="hint">Nenhum soul core com esses filtros.</p>')+'<p class="hint" id="armFiltroVazio" hidden></p>'
       :`<p class="hint">${todos.length?'Para cada soul core daqui, alguém do grupo já fez o Soul Pit.':'Ninguém colocou soul cores neste armazém ainda.'}</p>`)
-    +`<p class="arm-rodape">Quando alguém marca que já fez o Soul Pit de um bicho (na tabela do armazém), ele sai daqui. O ✓ dos cards é só para você se organizar: fica salvo neste navegador e não muda nada para os outros. Dificuldades do bestiário: Harmless, Trivial, Easy, Medium, Hard e Challenging.</p>`;
+    +`<p class="arm-rodape">Quando alguém marca que já fez o Soul Pit de um bicho (na tabela do armazém), ele sai daqui. O ✓ dos cards aparece para todo o grupo; “Tirar todos Soul Cores marcados” tira esses bichos do armazém compartilhado (eles continuam no armazém de cada dono). Dificuldades do bestiário: Harmless, Trivial, Easy, Medium, Hard e Challenging.</p>`;
   const filtra=()=>{filtraCards(el);el.querySelectorAll('.prev-grupo').forEach(g=>g.hidden=!g.querySelector('.arm-core:not([hidden])'))};
   filtra();const f=$('armFiltro');if(f)f.oninput=()=>{arm.filtro=f.value;filtra()};
   const pd=$('prevDono');if(pd)pd.onchange=()=>{arm.prevDono=pd.value;desenhaArmazem()};
   const pi=$('prevInv');if(pi)pi.onclick=()=>{arm.prevInv=!arm.prevInv;save('ab-prev-inv',arm.prevInv);desenhaArmazem()};
   el.querySelectorAll('.prev-chip').forEach(b=>b.onclick=()=>{arm.prevDif=arm.prevDif===b.dataset.dif?'':b.dataset.dif;desenhaArmazem()});
-  el.querySelectorAll('.prev-ck input').forEach(c=>c.onchange=()=>{const k=c.dataset.k;if(c.checked)arm.prevCk.add(k);else arm.prevCk.delete(k);
-    save('ab-prev-ck',[...arm.prevCk].slice(-2000));c.closest('.prev-card').classList.toggle('ck',c.checked)});
+  el.querySelectorAll('.prev-ck input:not([disabled])').forEach(c=>c.onchange=async()=>{const m=c.dataset.m,k=A.id+':'+m,on=c.checked;
+    if(on)D.marcas.set(k,nomeConta()||'você');else D.marcas.delete(k);desenhaArmazem();   /* aparece na hora; o banco confirma */
+    const {error}=await rpcArm('previsao_marcar',{p_id:A.id,p_monstro:m,p_marca:on});
+    if(error){if(on)D.marcas.delete(k);else D.marcas.set(k,'alguém');desenhaArmazem();toast(/previsao_marcar/.test(error.message)?'Marcar precisa do SQL novo no Supabase.':error.message)}});
+  const pt=$('prevTira');if(pt)pt.onclick=async()=>{
+    if(Date.now()>arm.confirma){arm.confirma=Date.now()+4000;pt.innerHTML=`Clique de novo para tirar ${nMarc} ${scs(nMarc)}`;pt.classList.add('confirma');return}
+    pt.disabled=true;const {data,error}=await rpcArm('previsao_tirar_marcados',{p_id:A.id,p_monstros:marcados.map(G=>G.monstro)});
+    if(error){pt.disabled=false;toast(/previsao_tirar_marcados/.test(error.message)?'Isso precisa do SQL novo no Supabase.':error.message);return}
+    const q=data==null?nMarc:data;toast(`${q} ${q>1?'soul cores marcados saíram':'soul core marcado saiu'} de ${A.nome}`);arm.confirma=0;carregaArmazem()};
   el.querySelectorAll('.prev-def').forEach(s=>s.onchange=async()=>{if(!exigeConta('definir a dificuldade'))return;s.disabled=true;
     const v=s.value===''?null:+s.value,{error}=await rpcArm('bestiario_definir',{p_monstro:s.dataset.m,p_estrelas:v});
     if(error){s.disabled=false;toast(/bestiario_definir/.test(error.message)?'Definir a dificuldade precisa do SQL novo no Supabase.':error.message);return}
