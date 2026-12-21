@@ -754,9 +754,17 @@ body.visitante .lix-btn{display:none!important}
 .sp-prev:hover{background:#7a4cff4d}
 .sp-limpa{background:transparent;color:#ff8a8a;border:1px solid #ff8a8a77;min-height:34px;font-size:13.5px}
 .sp-limpa.confirma{background:#b3263a;color:#fff;border-color:#b3263a}
-.sp-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.sp-wrap{border:1px solid var(--line);border-radius:12px}
+/* v1.19.0: sem overflow aqui, o cabecalho gruda no topo da tela do Armazem ao rolar (tabela larga rola de lado junto) */
+.sp-tab thead th:first-child{border-top-left-radius:11px}.sp-tab thead th:last-child{border-top-right-radius:11px}
+.sp-tab th.ord{padding:0}
+.th-ord{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px 10px;cursor:pointer;font:inherit;color:inherit;white-space:nowrap}
+.sp-tab th.sc .th-ord,.sp-tab th.dono .th-ord,.sp-tab th.st .th-ord{justify-content:flex-start}
+.th-ord i{font-style:normal;font-size:11px;opacity:.55}
+.th-ord:hover{background:#ffffff1a}.th-ord:focus-visible{outline:2px solid #b993ff;outline-offset:-2px}
+.sp-tab th.ord.on .th-ord i{opacity:1;color:#7dffb0}
 .sp-tab{border-collapse:collapse;width:100%;font-size:14px}
-.sp-tab th{position:sticky;top:0;z-index:1;background:linear-gradient(180deg,#3b2a8f,#2a1c6b);color:#fff;font-weight:700;padding:8px 10px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--line)}
+.sp-tab th{position:sticky;top:-16px;z-index:2;background:linear-gradient(180deg,#3b2a8f,#2a1c6b);color:#fff;font-weight:700;padding:8px 10px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--line)}
 .sp-tab th.sc,.sp-tab th.dono{text-align:start}
 .sp-tab th.pc.meu{box-shadow:inset 0 -3px 0 #7dffb0}
 .sp-tab td{padding:5px 10px;border-top:1px solid var(--line);text-align:center;vertical-align:middle}
@@ -785,6 +793,34 @@ body.visitante .lix-btn{display:none!important}
 .sp-nota{margin-top:10px}
 .sp-prev-top{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#7a4cff26,#00e5ff12);border:1px solid #b993ff66;border-radius:12px;padding:10px 14px;margin-bottom:14px}
 .sp-prev-ic{font-size:28px}.sp-prev-top b{display:block;font-size:17px}.sp-prev-top small{color:var(--mute);font-size:13px}
+/* v1.19.0: previsao por dificuldade */
+.prev-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px}
+.prev-ctl .arm-filtro{margin:0 0 0 auto;flex:0 1 260px}
+.prev-dono{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.prev-dono select{min-height:34px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 8px;font:inherit;font-size:13.5px}
+.prev-inv{min-height:34px;font-size:13px}
+.prev-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
+.prev-chip{min-height:30px;padding:0 12px;border-radius:99px;font-size:12.5px;background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.prev-chip b{opacity:.65;font-weight:700;margin-left:2px}
+.prev-chip.on{background:#b993ff;color:#1b1033;border-color:#b993ff}.prev-chip.on b{opacity:1}
+.prev-chip:disabled{opacity:.4;cursor:default}
+.prev-chip.ni{border-style:dashed}
+.prev-h{display:flex;align-items:center;gap:8px;font-size:13px}
+.prev-h .est{letter-spacing:1px;font-size:13px;color:#ffd27a;text-transform:none}
+.prev-h.d0 .est,.prev-h.dni .est{color:var(--mute)}
+.prev-h .n{color:var(--mute);font-weight:400}
+.prev-h.d5{color:light-dark(#b3261e,#ff8a80)}.prev-h.d4{color:light-dark(#b85c00,#ffb36b)}.prev-h.d3{color:light-dark(#8a6d00,#ffd27a)}
+.prev-h.d2{color:light-dark(#1b7a4b,#7dffb0)}.prev-h.d1,.prev-h.d0{color:light-dark(#2d6fa3,#8fd3ff)}.prev-h.dni{color:var(--mute)}
+.prev-ni-txt{margin:-4px 0 8px;font-size:12.5px;color:var(--mute)}
+.prev-card .t{min-width:0}
+.prev-ck{flex:0 0 auto;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;border:2px solid light-dark(#8a93a0,#7d8794);cursor:pointer;position:relative}
+.prev-ck input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.prev-ck svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;opacity:0}
+.prev-ck:has(input:focus-visible){outline:2px solid #b993ff;outline-offset:2px}
+.prev-card.ck{border-color:#3fbf7f;background:light-dark(#e6f6ec,#173a29)}
+.prev-card.ck .prev-ck{background:#2e9e66;border-color:#2e9e66}.prev-card.ck .prev-ck svg{opacity:1}
+.prev-card .t small{display:block}.prev-man{color:var(--mute);font-size:11.5px}
+.prev-def{margin-top:4px;max-width:100%;min-height:28px;border-radius:8px;border:1px dashed var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;padding:0 6px}
 body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .menos{display:none!important}
 </style>
 <div id="rankTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="rankTitulo">
@@ -827,7 +863,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.18.4</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.19.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1672,7 +1708,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.18.4';
+const VERSAO='v1.19.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1766,7 +1802,7 @@ function abreCanais(){
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'mortes_jogadores'},ev=>{
     novaMorte(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
-    if(ev.new&&ev.new.nome){const p=fromJog(ev.new);jog.set(p.nome,p);acertaRelogio(p.visto_em);renderPlayers()}
+    if(ev.new&&ev.new.nome){const p=fromJog(ev.new);registraVersao(p);jog.set(p.nome,p);acertaRelogio(p.visto_em);renderPlayers()}
   }).subscribe(st=>{if(ger!==canalGer)return;   /* aviso de um canal antigo (ja trocado): ignora */
     conn=st==='SUBSCRIBED'?'on':st;connMudouEm=Date.now();if(st==='SUBSCRIBED')ligaCanalDesenho();
     /* voltou depois de cair: busca o que chegou enquanto estava sem conexao */
@@ -2420,9 +2456,30 @@ async function carregaMinimos(){
 let exigeAtualizada=false;
 /* o que esta velho: '' (tudo certo), 'logger', 'ponte' ou 'zip' (os dois). So para quem manda info (o logger
    sempre manda o level); invisivel tambem conta. */
-function zipVelho(i){
+/* v1.18.5: dois loggers (ou duas pontes) no mesmo personagem mandavam versoes diferentes, uma de cada vez, e o
+   aviso de desatualizado piscava. Guarda as versoes vistas nos ultimos 2 min: ida e volta = "dois ligados"
+   (a ponte 174 tambem avisa com info.dup); o aviso de desatualizado usa a versao mais nova vista. */
+const verHist=new Map(),VER_JAN=120e3;
+function registraVersao(p){
+  const i=p&&p.info;if(!i)return;const t=Date.now();let h=verHist.get(p.nome);
+  if(!h)verHist.set(p.nome,h={av:{},pv:{},ua:0,up:0,ta:[],tp:[]});
+  const a=i.av|0,v=i.pv|0;
+  if(h.ua&&a&&a!==h.ua)h.ta.push(t);if(h.up&&v&&v!==h.up)h.tp.push(t);
+  if(a){h.ua=a;h.av[a]=t}if(v){h.up=v;h.pv[v]=t}
+  h.ta=h.ta.filter(x=>t-x<VER_JAN);h.tp=h.tp.filter(x=>t-x<VER_JAN);
+}
+function verMax(nome,k,atual){const h=verHist.get(nome),t=Date.now();let m=atual|0;if(h)for(const v in h[k])if(t-h[k][v]<VER_JAN)m=Math.max(m,+v);return m}
+/* 'logger' (dois loggers no mesmo personagem), 'ponte' (duas pontes abertas) ou '' */
+function dupDe(i,nome){
+  if(!i||!(i.level>0))return '';const h=verHist.get(nome),t=Date.now(),n=a=>a.filter(x=>t-x<VER_JAN).length>=2;
+  if(i.dup||(h&&n(h.ta)))return 'logger';
+  if(h&&n(h.tp))return 'ponte';
+  return '';
+}
+const textoDup={logger:'dois loggers ligados neste personagem (desligue o antigo no ZeroBot)',ponte:'duas pontes abertas (feche a janela da antiga)'};
+function zipVelho(i,nome){
   if(!i||!(i.level>0)) return '';
-  const lv=(i.av|0)<LOGGER_MIN,pv=(i.pv|0)<PONTE_MIN;
+  const lv=verMax(nome,'av',i.av)<LOGGER_MIN,pv=verMax(nome,'pv',i.pv)<PONTE_MIN;
   return lv&&pv?'zip':lv?'logger':pv?'ponte':'';
 }
 const textoZipVelho={zip:'ponte e logger desatualizados (baixe no menu da conta)',logger:'logger desatualizado (baixe no menu da conta)',ponte:'ponte desatualizada (baixe no menu da conta)'};
@@ -2519,7 +2576,7 @@ function renderOnline(){
       :invisivel(i)?`<img class="invis" src="${INVIS_URL}" alt="invisível" title="invisível" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
     const onde=temPos?`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(p.z)} · ${p.x}, ${p.y}`:'sem posição (script do ZeroBot desligado?)';
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
-    return `<li><button data-nome="${esc(p.nome)}" class="${seguindo===p.nome?'seguindo':''}" ${temPos?'':'disabled'} title="${temPos?(seguindo===p.nome?'Parar de seguir':'Seguir no mapa (a câmera anda junto)'):''}" style="--c:${corDe(p.nome)}"><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="on-t"><b class="cor-nome${i.treino?' treinando':''}">${esc(p.nome)}${i.treino?' <span class="tr">(treinando)</span>':''}</b>${(()=>{const P=pessoaDe(p.nome);return P&&P.nome.toLowerCase()!==p.nome.toLowerCase()?`<small class="dono-de" title="${esc(p.nome)} é personagem de ${esc(P.nome)}">personagem de ${esc(P.nome)}</small>`:''})()}${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>${onde}</small>${(()=>{const v=zipVelho(i);return v?`<small class="zip-velho" title="Com o logger ou a ponte antigos, parte das novidades (combate ao vivo, raio-X, área varrida) não aparece para ele">⚠ ${textoZipVelho[v]}</small>`:''})()}</span></button></li>`;
+    return `<li><button data-nome="${esc(p.nome)}" class="${seguindo===p.nome?'seguindo':''}" ${temPos?'':'disabled'} title="${temPos?(seguindo===p.nome?'Parar de seguir':'Seguir no mapa (a câmera anda junto)'):''}" style="--c:${corDe(p.nome)}"><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="on-t"><b class="cor-nome${i.treino?' treinando':''}">${esc(p.nome)}${i.treino?' <span class="tr">(treinando)</span>':''}</b>${(()=>{const P=pessoaDe(p.nome);return P&&P.nome.toLowerCase()!==p.nome.toLowerCase()?`<small class="dono-de" title="${esc(p.nome)} é personagem de ${esc(P.nome)}">personagem de ${esc(P.nome)}</small>`:''})()}${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>${onde}</small>${(()=>{const d=dupDe(i,p.nome);if(d)return `<small class="zip-velho" title="${d==='logger'?'Dois loggers':'Duas pontes'} ao mesmo tempo mandam tudo em dobro. Deixe só o novo.">⚠ ${textoDup[d]}</small>`;const v=zipVelho(i,p.nome);return v?`<small class="zip-velho" title="Com o logger ou a ponte antigos, parte das novidades (combate ao vivo, raio-X, área varrida) não aparece para ele">⚠ ${textoZipVelho[v]}</small>`:''})()}</span></button></li>`;
   }).join('');
   if(!lista.length) h=`<p class="hint" style="margin:0">${ONLINE||demoOn?'Ninguém com a ponte aberta agora.':'Os jogadores aparecem aqui no site online.'}</p>`;
   if(h!==onlineHtml){onlineHtml=h;$('online').innerHTML=h}
@@ -3372,7 +3429,7 @@ function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
 $('ripTela').addEventListener('click',e=>{if(clicouFora(e,$('ripTela')))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
-if(!ONLINE) window.__teste={pessoas:(c,p)=>montaPessoas(c,p),chat:l=>{msgs=l;renderChat(true)},armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
+if(!ONLINE) window.__teste={pessoas:(c,p)=>montaPessoas(c,p),chat:l=>{msgs=l;renderChat(true)},armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,registraVersao,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
    em duas notas (re subindo para la) e um zumbido grave crescendo por baixo, com eco de salao.
    Uns 2,5 s, mais curto que o aviso. */
@@ -3452,7 +3509,7 @@ $('rankTela').addEventListener('click',e=>{if(clicouFora(e,$('rankTela')))fechaR
 document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.onclick=()=>{rankPeriodo=b.dataset.p;save('ff-rank',rankPeriodo);carregaRanking()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('rankTela').hidden)fechaRanking()});
 /* ---- O Armazem: soul cores que o grupo dropou (tirados do loot de quem fragou o endemoniado) ---- */
-const arm={dados:null,vista:'lista',quem:null,confirma:0,confirmaN:null,busca:'',filtro:'',mover:null,de:'lista',comp:null,ultComp:null};
+const arm={spOrd:load('ab-sp-ord',null),prevCk:new Set(load('ab-prev-ck',[])),prevInv:!!load('ab-prev-inv',false),prevDono:'',prevDif:'',dados:null,vista:'lista',quem:null,confirma:0,confirmaN:null,busca:'',filtro:'',mover:null,de:'lista',comp:null,ultComp:null};
 const limpaItens=limpaLoot;
 /* "2 stone devourer soul cores", "a mummy soul core" -> {qtd, monstro} */
 function coresDoLoot(loot){
@@ -3587,11 +3644,12 @@ async function carregaArmazem(){
     sb.from('armazem_comp_cores').select('armazem_id,jogador,monstro,user_id,qtd,atualizado_em').limit(5000),
     sb.from('armazem_interesses').select('user_id,jogador,monstro,nome,foto,criado_em').limit(5000),
     sb.from('soulpit_feitos').select('personagem,monstro').limit(20000),
-    sb.from('armazem_deletados').select('id,jogador,monstro,qtd,criado_em').limit(20000)]);
+    sb.from('armazem_deletados').select('id,jogador,monstro,qtd,criado_em').limit(20000),
+    sb.from('bestiario_manual').select('monstro,estrelas,nome').limit(5000)]);
   if(q[0].error){$('armCorpo').innerHTML=`<p class="hint">Não consegui abrir o Armazém: ${esc(q[0].error.message)}</p>`;return}
   const semComp=!!(q[5].error||q[6].error||q[7].error);
   montaArmazem({cacada:q[0].data,removidos:q[1].data||[],aparencias:q[2].data||[],jogadores:q[3].data||[],manuais:q[4].data||[],
-    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,feitos:q[9].error?null:q[9].data,deletados:q[10].error?null:q[10].data,
+    comps:semComp?[]:q[5].data,compMembros:semComp?[]:q[6].data,compCores:semComp?[]:q[7].data,interesses:q[8].error?[]:q[8].data,feitos:q[9].error?null:q[9].data,deletados:q[10].error?null:q[10].data,bestMan:q[11].error?null:q[11].data,
     semSql:!!(q[1].error||q[2].error),semManual:!!q[4].error,semComp});
 }
 function armRecarrega(){if($('armTela').hidden)return;clearTimeout(armRecarrega.t);armRecarrega.t=setTimeout(carregaArmazem,250)}
@@ -3662,7 +3720,7 @@ function montaArmazem(R){
       X.qtd+=C.qtd;X.manual+=C.manual;X.ultimo=Math.max(X.ultimo,C.ultimo);X.por.push({J,C})}
   }
   for(const G of grupos.values()){G.jogs.sort((p,q)=>(q.nome===G.nome)-(p.nome===G.nome)||q.total-p.total);for(const X of G.cores.values())X.por.sort((p,q)=>q.C.qtd-p.C.qtd)}
-  arm.dados={semDeletar:!R.deletados,deletados:R.deletados||[],feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
+  arm.dados={bestMan:new Map((R.bestMan||[]).map(b=>[String(b.monstro).toLowerCase(),b])),semBest:!R.bestMan,semDeletar:!R.deletados,deletados:R.deletados||[],feitos:new Set((R.feitos||[]).map(f=>String(f.personagem).toLowerCase()+'\n'+String(f.monstro).toLowerCase())),semSoulpit:!R.feitos,jogs,grupos,ap,info,removidos,comps,aloc,ints,semSql:!!R.semSql,semManual:!!R.semManual,semComp:!!R.semComp};
   if(arm.vista==='compUm'&&!comps.has(arm.comp))arm.vista='comp';
   desenhaArmazem();
   /* imagens originais: busca as que faltam e redesenha quando chegarem */
@@ -3905,8 +3963,7 @@ function armCompUm(D,el){
   const porM=new Map();
   for(const r of A.rows){let G=porM.get(r.monstro);if(!G){G={monstro:r.monstro,qtd:0,quem:new Map(),meu:0};porM.set(r.monstro,G)}
     G.qtd+=r.ef;const lb=(pessoaDe(r.jogador)||{}).nome||r.jogador;G.quem.set(lb,(G.quem.get(lb)||0)+r.ef);if(r.user_id===id)G.meu+=r.ef}
-  const cores=[...porM.values()].sort((a,b)=>a.monstro.localeCompare(b.monstro));
-  const cols=colunasComp(A),nPrev=cores.filter(G=>!feitosDe(D,cols,G.monstro)).length,meusAqui=cores.reduce((n,G)=>n+G.meu,0);
+  const cols=colunasComp(A),cores=ordenaSoulpit(D,cols,[...porM.values()]),nPrev=cores.filter(G=>!feitosDe(D,cols,G.monstro)).length,meusAqui=cores.reduce((n,G)=>n+G.meu,0);
   const membros=[...A.membros].sort((a,b)=>(b.user_id===A.dono)-(a.user_id===A.dono)||String(a.nome).localeCompare(String(b.nome)));
   const acao=st==='admin'?'<button class="tirar" id="compApagar">Apagar armazém</button>':st==='membro'?'<button class="tirar" id="compSair">Sair do armazém</button>'
     :st==='pendente'?'<button class="sec" id="compCancelar">Cancelar pedido</button>':'<button class="pedir" id="compPedir">Pedir para entrar</button>';
@@ -3966,6 +4023,14 @@ function armLixeira(D,el){
     if(error){b.disabled=false;toast(/armazem_desdeletar/.test(error.message)?'Restaurar precisa do SQL novo no Supabase.':error.message);return}
     D.deletados=D.deletados.filter(d=>d.id!==+b.dataset.id);toast('Soul core restaurado no seu armazém');carregaArmazem()});
 }
+/* ---- v1.19.0: dificuldade no bestiario (0 Harmless .. 5 Challenging), tirada dos monstros do Canary (opentibiabr,
+   Bestiary.Stars). Bicho que nao esta aqui (novo ou proprio do Taleon) o grupo define a mao: tabela bestiario_manual. */
+const BESTIARIO=new Map("abyssal calamary:2|acid blob:3|acolyte of darkness:2|acolyte of the cult:3|adept of the cult:3|adult goanna:4|adventurer:2|afflicted strider:4|agrestic chicken:1|amazon:2|ancient scarab:3|angry sugar fairy:4|animated feather:4|animated snowman:3|arachnophobica:4|arctic faun:3|armadile:4|askarak demon:3|askarak lord:3|askarak prince:3|assassin:2|azure frog:2|badger:1|baleful bunny:3|bandit:2|bane bringer:3|bane of light:3|banshee:3|barbarian bloodwalker:3|barbarian brutetamer:2|barbarian headsplitter:2|barbarian skullhunter:2|barkless devotee:3|barkless fanatic:3|bashmu:4|bat:1|bear:2|behemoth:3|berserker chicken:3|betrayed wraith:3|biting book:4|black sheep:1|black sphinx acolyte:4|blemished spawn:4|blightwalker:4|bloated man-maggot:5|blood beast:3|blood crab:2|blood hand:3|blood priest:3|blue butterfly:0|blue djinn:3|boar:2|boar man:4|bog frog:1|bog raider:3|bonebeast:3|bonelord:2|bony sea devil:5|boogy:3|brachiodemon:5|brain squid:4|braindeath:3|branchy crawler:5|breach brood:4|brimstone bug:3|brinebrute inferniarch:4|broken shaper:3|broodrider inferniarch:4|brown horse:1|bug:1|bulltaur alchemist:4|bulltaur brute:4|bulltaur forgepriest:4|burning book:4|burning gladiator:4|burster spectre:4|butterfly:0|calamary:2|candy floss elemental:4|candy horror:4|capricious phantom:5|carniphila:3|carnivostrich:4|carrion worm:2|cat:0|cave chimera:4|cave devourer:4|cave parrot:1|cave rat:1|centipede:2|chakoya toolshaper:2|chakoya tribewarden:2|chakoya windcaller:2|chasm spawn:4|chicken:1|chocolate blob:1|choking fear:4|clay guardian:3|cliff strider:4|cloak of terror:5|clomp:3|cobra:2|cobra assassin:4|cobra scout:4|cobra vizier:4|converter:5|coral frog:2|corym charlatan:2|corym skirmisher:3|corym vanguard:3|courage leech:5|crab:2|crape man:4|crawler:3|crazed beggar:2|crazed summer rearguard:4|crazed summer vanguard:4|crazed winter rearguard:4|crazed winter vanguard:4|cream blob:1|crimson frog:2|crocodile:2|crustacea gigantica:3|crypt defiler:2|crypt shambler:2|crypt warden:4|crypt warrior:4|crystal spider:3|crystal wolf:3|crystalcrusher:3|cult believer:3|cult enforcer:3|cult scholar:3|cunning werepanther:4|cursed ape:3|cursed book:4|cursed prospector:4|cyclops:2|cyclops drone:3|cyclops smith:3|damaged crystal golem:2|damaged worker golem:2|dark apprentice:2|dark carnisylvan:4|dark faun:3|dark magician:2|dark monk:2|dark torturer:4|darklight construct:5|darklight emitter:5|darklight matter:5|darklight source:5|darklight striker:5|dawnfire asura:4|death blob:3|death priest:3|deathling scout:4|deathling spellsinger:4|deepling brawler:3|deepling elite:3|deepling guard:3|deepling master librarian:3|deepling scout:3|deepling spellsinger:3|deepling tyrant:4|deepling warrior:3|deepling worker:2|deepsea blood crab:2|deepworm:4|deer:1|defiler:4|demon:4|demon outcast:4|demon parrot:3|demon skeleton:3|destroyer:3|devourer:3|diabolic imp:3|diamond servant:3|diamond servant replica:3|dire penguin:2|diremaw:4|distorted phantom:5|dog:0|doom deer:3|dragolisk:5|dragon:3|dragon hatchling:3|dragon lord:3|dragon lord hatchling:3|dragonling:3|draken abomination:4|draken elite:4|draken spellweaver:4|draken warmaster:3|draptor:3|dread intruder:4|drillworm:3|dromedary:1|druid's apparition:5|dryad:3|duskbringer:3|dwarf:2|dwarf geomancer:3|dwarf guard:2|dwarf henchman:3|dwarf soldier:2|dworc fleshhunter:2|dworc venomsniper:2|dworc voodoomaster:2|earth elemental:3|efreet:3|elder bonelord:3|elder mummy:3|elder wyrm:4|elephant:2|elf:2|elf arcanist:2|elf overseer:3|elf scout:2|emerald damselfly:2|emerald tortoise:5|energetic book:4|energuardian of tales:4|energy elemental:3|enfeebled silencer:3|enlightened of the cult:3|enraged crystal golem:3|enslaved dwarf:3|eternal guardian:3|evil prospector:4|evil sheep:3|evil sheep lord:3|execowtioner:3|exotic bat:3|exotic cave spider:3|eyeless devourer:4|falcon knight:4|falcon paladin:4|faun:3|feral sphinx:4|feral werecrocodile:4|feverish citizen:2|feversleep:3|filth toad:2|fire devil:2|fire elemental:3|firestarter:2|fish:1|flamingo:1|flimsy lost soul:4|floating savant:4|flying book:3|foam stalker:4|forest fury:3|fox:1|frazzlemaw:4|freakish lost soul:4|frost dragon:3|frost dragon hatchling:3|frost flower asura:3|frost giant:2|frost giantess:2|frost troll:1|fruit drop:1|furious troll:2|fury:4|gang member:2|gargoyle:2|gazer:2|gazer spectre:4|ghastly dragon:4|ghost:2|ghost wolf:2|ghoul:2|ghoulish hyaena:3|giant spider:3|gingerbread man:1|girtablilu warrior:4|gladiator:2|gloom wolf:2|glooth anemone:3|glooth bandit:3|glooth blob:3|glooth brigand:3|glooth golem:3|gnarlhound:2|goblin:1|goblin assassin:2|goblin leader:2|goblin scavenger:2|goggle cake:4|golden servant:3|golden servant replica:3|goldhanded cultist:3|gore horn:5|gorerilla:5|gorger inferniarch:4|gozzler:2|grave guard:3|grave robber:2|gravedigger:3|green djinn:3|green frog:1|grey horse:1|grim reaper:4|grimeleech:4|grynch clan goblin:1|gryphon:3|guardian of tales:4|guzzlemaw:4|hand of cursed fate:4|harpy:4|haunted dragon:4|haunted treeling:3|headpecker:5|hellfire fighter:4|hellflayer:4|hellhound:4|hellhunter inferniarch:4|hellspawn:3|herald of gloom:3|hero:3|hibernal moth:3|hideous fungus:4|high voltage elemental:3|hive overseer:4|honey elemental:3|honour guard:2|horse:1|hot dog:3|hulking carnisylvan:4|hulking prehemoth:5|humongous fungus:4|hunter:2|husky:0|hyaena:2|hydra:3|ice dragon:3|ice golem:3|ice witch:3|icecold book:4|iks ahpututu:3|iks aucar:3|iks chuka:3|iks churrascan:3|iks pututu:3|iks yapunac:4|infected weeper:4|infernal demon:5|infernal frog:3|infernal phantom:5|infernalist:4|ink blob:4|insane siren:4|insect swarm:2|insectoid scout:2|insectoid worker:3|instable breach brood:3|instable sparkion:3|iron servant:2|iron servant replica:3|ironblight:4|island troll:1|jellyfish:2|juggernaut:4|jungle moa:3|juvenile bashmu:4|killer caiman:3|killer rabbit:2|knight's apparition:5|knowledge elemental:4|kollos:3|kongra:2|lacewing moth:3|ladybug:2|lamassu:4|lancer beetle:3|larva:2|lava golem:4|lava lurker:4|lavafungus:4|lavaworm:4|leaf golem:2|lich:3|liodile:4|lion:2|little corym charlatan:2|lizard chosen:3|lizard dragon priest:3|lizard high guard:3|lizard legionnaire:3|lizard magistratus:3|lizard noble:4|lizard sentinel:2|lizard snakecharmer:3|lizard templar:2|lizard zaogun:3|lost basher:3|lost berserker:4|lost exile:3|lost husher:3|lost soul:3|lost thrower:3|lumbering carnivor:3|mad scientist:2|magma crawler:4|makara:4|mammoth:2|manta ray:3|manticore:4|mantosaurus:5|many faces:5|marid:3|marsh stalker:2|massive earth elemental:3|massive energy elemental:3|massive fire elemental:3|massive water elemental:3|mean lost soul:4|meandering mushroom:5|medusa:4|mega dragon:5|menacing carnivor:4|mercurial menace:5|mercury blob:2|merlkin:2|metal gargoyle:3|midnight asura:3|midnight panther:3|midnight spawn:3|minotaur:2|minotaur amazon:4|minotaur archer:2|minotaur cult follower:3|minotaur cult prophet:3|minotaur cult zealot:3|minotaur guard:2|minotaur hunter:3|minotaur invader:3|minotaur mage:2|misguided bully:3|misguided thief:3|mitmah scout:4|mitmah seer:4|modified gnarlhound:0|mole:2|monk:2|monk's apparition:5|mooh'tah warrior:3|moohtant:3|mould phantom:5|mummy:2|mushroom sniffer:0|mutated bat:3|mutated human:3|mutated rat:3|mutated tiger:3|mycobiontic beetle:5|naga archer:4|naga warrior:4|necromancer:3|nibblemaw:4|nightfiend:3|nighthunter:5|nightmare:3|nightmare scion:3|nightstalker:3|noble lion:3|nomad:2|nomad blue:2|nomad female:2|northern pike:0|novice of the cult:2|noxious ripptor:5|nymph:3|ogre brute:3|ogre rowdy:4|ogre ruffian:4|ogre sage:4|ogre savage:3|ogre shaman:3|omnivora:3|oozing carcass:5|oozing corpus:5|orc:2|orc berserker:3|orc cult fanatic:3|orc cult inquisitor:3|orc cult minion:3|orc cult priest:3|orc cultist:3|orc leader:3|orc marauder:3|orc rider:2|orc shaman:2|orc spearman:2|orc warlord:3|orc warrior:2|orchid frog:2|orclops doomhauler:3|orclops ravager:3|orewalker:4|paladin's apparition:5|panda:2|parder:3|parrot:1|penguin:1|percht:3|phantasm:4|pig:1|pigeon:0|pink butterfly:0|pirat bombardier:3|pirat cutthroat:3|pirat mate:3|pirat scoundrel:3|pirate buccaneer:3|pirate corsair:3|pirate cutthroat:3|pirate ghost:2|pirate marauder:2|pirate skeleton:2|pixie:3|plaguesmith:3|poacher:2|poison spider:1|poisonous carnisylvan:4|polar bear:2|pooka:3|priestess:3|priestess of the wild sun:4|purple butterfly:0|putrid mummy:3|quara constrictor:3|quara constrictor scout:3|quara hydromancer:3|quara hydromancer scout:3|quara looter:4|quara mantassin:3|quara mantassin scout:2|quara pincher:3|quara pincher scout:3|quara plunderer:4|quara predator:3|quara predator scout:3|quara raider:4|rabbit:1|rage squid:4|raging fire:3|rat:1|ravenous lava lurker:3|reality reaver:4|red butterfly:0|redeemed soul:2|renegade knight:3|renegade quara constrictor:3|renegade quara hydromancer:3|renegade quara mantassin:3|renegade quara pincher:3|renegade quara predator:3|retching horror:4|rhindeer:4|ripper spectre:4|roaring lion:3|rootthing amber shaper:4|rootthing bug tracker:4|rootthing nutshell:4|rorc:3|rot elemental:3|rotten golem:5|rotten man-maggot:5|rotworm:2|rustheap golem:3|sabretooth:5|sacred spider:3|salamander:2|sandcrawler:1|sandstone scorpion:3|scarab:2|schiach:3|scorpion:2|sea serpent:3|seacrest serpent:4|seagull:1|serpent spawn:3|shaburak demon:3|shaburak lord:3|shaburak prince:3|shadow hound:3|shadow pupil:3|shaper matriarch:3|shark:3|sheep:1|shock head:4|shrieking cry-stal:5|sibang:2|sight of surrender:4|silencer:3|silver rabbit:1|sineater inferniarch:4|skeleton:2|skeleton elite warrior:4|skeleton warrior:2|skunk:1|slime:2|slug:2|smuggler:2|snake:1|son of verminor:4|sopping carcass:5|sopping corpus:5|sorcerer's apparition:5|soul-broken harbinger:4|souleater:3|sparkion:4|spectre:3|spellreaper inferniarch:4|sphinx:4|spider:1|spidris:3|spidris elite:3|spiky carnivor:4|spit nettle:2|spitter:3|squid warden:4|squidgy slime:2|squirrel:1|stabilizing dread intruder:3|stabilizing reality reaver:3|stalker:2|stalking stalk:5|stampor:3|starving wolf:2|stone devourer:4|stone golem:2|stone rhino:3|stonerefiner:3|streaked devourer:4|sugar cube:1|sugar cube worker:1|sulphider:5|sulphur spouter:5|swamp troll:2|swampling:2|swan maiden:3|swarmer:3|tainted soul:2|tarantula:2|tarnished spirit:2|terramite:2|terrified elephant:2|terror bird:2|terrorsleep:4|thanatursus:4|thornback tortoise:2|thornfire wolf:3|tiger:2|toad:2|tomb servant:3|tortoise:2|tremendous tyrant:4|troll:1|troll champion:2|troll guard:2|troll legionnaire:3|true dawnfire asura:4|true frost flower asura:4|true midnight asura:4|truffle:1|truffle cook:1|tunnel tyrant:4|turbulent elemental:5|twisted pooka:3|twisted shaper:3|two-headed turtle:4|undead cavebear:3|undead dragon:4|undead elite gladiator:4|undead gladiator:3|undead mine worker:2|undead prospector:2|undertaker:5|usurper archer:4|usurper knight:4|usurper warlock:4|valkyrie:2|vampire:3|vampire bride:3|vampire pig:3|vampire viscount:3|varnished diremaw:4|venerable girtablilu:4|vexclaw:4|vibrant phantom:5|vicious manbat:3|vicious squire:3|vile grandmaster:3|vulcongra:4|wailing widow:3|walker:3|walking pillar:5|wandering pillar:5|war golem:3|war wolf:2|wardragon:5|warlock:3|wasp:1|waspoid:3|water buffalo:2|water elemental:3|weakened frazzlemaw:3|weeper:4|werebadger:3|werebear:3|wereboar:3|werecrocodile:4|werefox:3|werehyaena:3|werehyaena shaman:3|werelion:4|werelioness:4|werepanther:4|weretiger:4|werewolf:3|white deer:1|white lion:4|white shade:2|white tiger:2|white weretiger:4|wiggler:3|wild horse:1|wild warrior:2|wilting leaf golem:3|winter wolf:1|wisp:1|witch:2|wolf:1|worker golem:3|worm priestess:3|wyrm:3|wyvern:3|yellow butterfly:0|yeti:3|yielothax:3|young goanna:4|young sea serpent:3|zombie:3".split('|').map(x=>{const i=x.lastIndexOf(':');return [x.slice(0,i),+x.slice(i+1)]}));
+const DIFS=[{s:5,n:'Challenging'},{s:4,n:'Hard'},{s:3,n:'Medium'},{s:2,n:'Easy'},{s:1,n:'Trivial'},{s:0,n:'Harmless'}];
+const nomeDif=s=>(DIFS.find(d=>d.s===s)||{n:'?'}).n,estrelas=s=>s>0?'★'.repeat(s):'☆';
+/* {s:estrelas ou null, manual:quem definiu ou ''} */
+function difDe(D,m){const k=String(m||'').toLowerCase(),M=D&&D.bestMan&&D.bestMan.get(k);
+  if(M)return {s:M.estrelas,manual:M.nome||'alguém'};return {s:BESTIARIO.has(k)?BESTIARIO.get(k):null,manual:''}}
 /* ---- Soul Pit (v1.14): tabela do armazem compartilhado (um personagem por coluna) ---- */
 const PT_SOULPIT=5;
 /* colunas: os personagens de cada membro (os vinculados pela ponte; sem ponte, o nome do membro) */
@@ -3979,10 +4044,22 @@ const feitoSP=(D,k,m)=>D.feitos.has(k+'\n'+m);
 const feitosDe=(D,cols,m)=>cols.reduce((n,c)=>n+(feitoSP(D,c.k,m)?1:0),0);
 const nomeChar=n=>String(n||'').split(/\s+/).map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
 function statusSP(f){const v=Math.max(0,PT_SOULPIT-f);return {v,txt:f===0?'Todos precisam':v>0?'Vagas abertas':'Sem vagas',k:f===0?'todos':v>0?'vagas':'cheia'}}
+/* v1.19.0: clicar no cabecalho ordena (de novo inverte). Soul core: A-Z; Dono: por dono; Vagas: mais vagas
+   primeiro; Status: Todos precisam > Vagas abertas > Sem vagas. */
+const ORD_SP={sc:'Soul core',dono:'Dono',vg:'Vagas',st:'Status'};
+function ordenaSoulpit(D,cols,cores){
+  const o=arm.spOrd||{col:'sc',dir:1},nm=G=>nomeMonstro(G.monstro),
+    dono=G=>[...G.quem.keys()].map(x=>String(x).toLowerCase()).sort().join(', '),f=G=>feitosDe(D,cols,G.monstro),
+    st={todos:0,vagas:1,cheia:2},porNome=(a,b)=>nm(a).localeCompare(nm(b));
+  const cmp={sc:porNome,dono:(a,b)=>dono(a).localeCompare(dono(b))||0,vg:(a,b)=>f(a)-f(b),st:(a,b)=>st[statusSP(f(a)).k]-st[statusSP(f(b)).k]||f(a)-f(b)}[o.col]||porNome;
+  return cores.sort((a,b)=>o.dir*cmp(a,b)||porNome(a,b));
+}
+function thOrd(k,cls){const o=arm.spOrd||{col:'sc',dir:1},on=o.col===k;
+  return `<th class="${cls} ord${on?' on':''}" aria-sort="${on?(o.dir>0?'ascending':'descending'):'none'}"><button class="th-ord" data-ord="${k}" title="Ordenar por ${ORD_SP[k].toLowerCase()}${on?' (clique de novo para inverter)':''}">${ORD_SP[k]}<i aria-hidden="true">${on?(o.dir>0?'▲':'▼'):'↕'}</i></button></th>`}
 function tabelaSoulpit(A,D,cores,cols){
   const id=meuId(),eu=podeMexer();
   const th=cols.map(c=>`<th class="pc${c.user_id===id?' meu':''}" title="${esc(nomeChar(c.nome))}${c.dono.toLowerCase()!==String(c.nome).toLowerCase()?' · personagem de '+esc(c.dono):''}">${esc(nomeChar(c.nome))}</th>`).join('');
-  return `<div class="sp-wrap"><table class="sp-tab"><thead><tr><th class="sc">Soul core</th><th class="dono">Dono</th>${th}<th class="vg">Vagas</th><th class="st">Status</th></tr></thead><tbody>${cores.map(G=>{
+  return `<div class="sp-wrap"><table class="sp-tab"><thead><tr>${thOrd('sc','sc')}${thOrd('dono','dono')}${th}${thOrd('vg','vg')}${thOrd('st','st')}</tr></thead><tbody>${cores.map(G=>{
     const nm=nomeMonstro(G.monstro),f=feitosDe(D,cols,G.monstro),S=statusSP(f);
     return `<tr class="sp-l" data-n="${esc(nm.toLowerCase())}"><td class="sc"><span class="sp-sc">${orbHtml(G.monstro,D.ap.get(G.monstro))}<b>${esc(nm)}</b>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}${G.meu?`<button class="menos" data-m="${esc(G.monstro)}" title="Tirar 1 seu deste armazém" aria-label="Tirar 1 ${esc(nm)} Soul Core seu deste armazém">−</button>`:''}</span></td>`
       +`<td class="dono">${[...G.quem].map(([j,n])=>`${esc(j)}${n>1?' ×'+n:''}`).join('<br>')}</td>`
@@ -3991,27 +4068,61 @@ function tabelaSoulpit(A,D,cores,cols){
       +`<td class="vg sp-${S.k}">${S.v}</td><td class="st sp-${S.k}">${S.txt}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 function ligaSoulpit(el,D){
+  el.querySelectorAll('.th-ord').forEach(b=>b.onclick=()=>{const k=b.dataset.ord,o=arm.spOrd||{col:'sc',dir:1};
+    arm.spOrd=o.col===k?{col:k,dir:-o.dir}:{col:k,dir:1};save('ab-sp-ord',arm.spOrd);desenhaArmazem()});
   el.querySelectorAll('.sp-ck:not([disabled])').forEach(b=>b.onclick=async()=>{
     const k=b.dataset.p+'\n'+b.dataset.m,on=!D.feitos.has(k);
     if(on)D.feitos.add(k);else D.feitos.delete(k);desenhaArmazem();   /* aparece na hora; o banco confirma */
     const {error}=await rpcArm('soulpit_marcar',{p_personagem:b.dataset.p,p_monstro:b.dataset.m,p_feito:on});
     if(error){if(on)D.feitos.delete(k);else D.feitos.add(k);desenhaArmazem();toast(/soulpit_marcar/.test(error.message)?'Marcar o Soul Pit precisa do SQL novo no Supabase.':error.message)}});
 }
-/* Previsao para Soul Pit: so os soul cores deste armazem que ninguem do grupo fez */
+/* Previsao para Soul Pit: so os soul cores deste armazem que ninguem do grupo fez.
+   v1.19.0: agrupada pela dificuldade do bestiario (do mais forte ao mais fraco, ou ao contrario), check so para
+   marcar visualmente (fica salvo neste navegador), filtros de dono e de dificuldade. Bicho sem dificuldade
+   conhecida vai para "Dificuldade não identificada" (sempre no fim) e quem tem conta pode definir. */
+const DIF_NI='?';
 function armCompPrev(D,el){
   const A=D.comps.get(arm.comp);if(!A){arm.vista='comp';return armComps(D,el)}
   $('armSub').textContent=`${A.nome} · Previsão para Soul Pit`;
   const cols=colunasComp(A),porM=new Map();
   for(const r of A.rows){let G=porM.get(r.monstro);if(!G){G={monstro:r.monstro,qtd:0,quem:new Map()};porM.set(r.monstro,G)}
     G.qtd+=r.ef;const lb=(pessoaDe(r.jogador)||{}).nome||r.jogador;G.quem.set(lb,(G.quem.get(lb)||0)+r.ef)}
-  const todos=[...porM.values()],L=todos.filter(G=>!feitosDe(D,cols,G.monstro)).sort((a,b)=>a.monstro.localeCompare(b.monstro));
-  const n=L.reduce((s,G)=>s+G.qtd,0);
+  const todos=[...porM.values()],L=todos.filter(G=>!feitosDe(D,cols,G.monstro)).sort((a,b)=>nomeMonstro(a.monstro).localeCompare(nomeMonstro(b.monstro)));
+  for(const G of L){G.dif=difDe(D,G.monstro);G.dk=G.dif.s==null?DIF_NI:String(G.dif.s)}
+  const n=L.reduce((s,G)=>s+G.qtd,0),eu=podeMexer()&&!D.semBest,ckK=G=>A.id+':'+G.monstro;
+  const donos=[...new Set(L.flatMap(G=>[...G.quem.keys()]))].sort((a,b)=>String(a).localeCompare(String(b)));
+  if(arm.prevDono&&!donos.includes(arm.prevDono))arm.prevDono='';
+  const porDono=L.filter(G=>!arm.prevDono||G.quem.has(arm.prevDono)),cnt=k=>porDono.filter(G=>G.dk===k).length;
+  if(arm.prevDif&&!cnt(arm.prevDif))arm.prevDif='';
+  const vis=porDono.filter(G=>!arm.prevDif||G.dk===arm.prevDif);
+  const ordem=(arm.prevInv?[...DIFS].reverse():DIFS).map(d=>({k:String(d.s),s:d.s,n:d.n})).concat([{k:DIF_NI,s:null,n:'Dificuldade não identificada'}]);
+  const sel=(G)=>`<select class="prev-def" data-m="${esc(G.monstro)}" aria-label="Dificuldade de ${esc(nomeMonstro(G.monstro))} no bestiário" title="${G.dif.manual?'Definida à mão por '+esc(G.dif.manual)+'. Mudar:':'Definir a dificuldade no bestiário (vale para todo o grupo)'}"><option value="">${G.dif.manual?'não identificada (apagar)':'definir dificuldade…'}</option>${DIFS.map(d=>`<option value="${d.s}"${G.dif.manual&&G.dif.s===d.s?' selected':''}>${d.n} ${estrelas(d.s)}</option>`).join('')}</select>`;
+  const card=G=>{const nm=nomeMonstro(G.monstro),on=arm.prevCk.has(ckK(G));
+    return `<div class="arm-core sp-card prev-card${on?' ck':''}" data-n="${esc(nm.toLowerCase())}"><label class="prev-ck" title="Marcar (só para você ver; não muda nada no site)"><input type="checkbox" data-k="${esc(ckK(G))}"${on?' checked':''} aria-label="Marcar ${esc(nm)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></label>${orbHtml(G.monstro,D.ap.get(G.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${[...G.quem].map(([j,q])=>`${esc(j)}${q>1?' ×'+q:''}`).join(' · ')}</small>${G.dif.manual?`<small class="prev-man">${esc(nomeDif(G.dif.s))} · definida por ${esc(G.dif.manual)}</small>`:''}${(G.dk===DIF_NI||G.dif.manual)&&eu?sel(G):''}</span>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}</div>`};
+  const grupos=ordem.map(o=>({...o,L:vis.filter(G=>G.dk===o.k)})).filter(g=>g.L.length);
+  const chip=(k,txt,c)=>`<button class="prev-chip${arm.prevDif===k?' on':''}${k===DIF_NI?' ni':''}" data-dif="${k}" aria-pressed="${arm.prevDif===k}"${c||k===''?'':' disabled'}>${txt}${k===''?'':` <b>${c}</b>`}</button>`;
   el.innerHTML=`<div class="sp-prev-top"><span class="sp-prev-ic">🔮</span><span><b>Previsão para Soul Pit</b><small>${L.length?`${L.length} ${L.length>1?'bichos':'bicho'} (${n} ${scs(n)}) que ninguém do grupo fez ainda: todo mundo precisa`:'Nenhum soul core aqui que todo mundo precise.'}${todos.length>L.length?` · ${todos.length-L.length} ${todos.length-L.length>1?'ficaram':'ficou'} de fora (alguém já fez)`:''}</small></span></div>`
-    +(L.length>3?filtroHtml('buscar na previsão'):'')
-    +(L.length?`<div class="arm-cores">${L.map(G=>{const nm=nomeMonstro(G.monstro);return `<div class="arm-core sp-card" data-n="${esc(nm.toLowerCase())}">${orbHtml(G.monstro,D.ap.get(G.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>${[...G.quem].map(([j,q])=>`${esc(j)}${q>1?' ×'+q:''}`).join(' · ')}</small></span>${G.qtd>1?`<span class="qtd">×${G.qtd}</span>`:''}</div>`}).join('')}</div><p class="hint" id="armFiltroVazio" hidden></p>`
+    +(L.length?`<div class="prev-ctl"><label class="prev-dono">Dono <select id="prevDono"><option value="">todos</option>${donos.map(d=>`<option${arm.prevDono===d?' selected':''}>${esc(d)}</option>`).join('')}</select></label>`
+      +`<button class="sec prev-inv" id="prevInv" title="Inverter a ordem das dificuldades">⇅ ${arm.prevInv?'Mais fraco primeiro':'Mais forte primeiro'}</button>`
+      +(L.length>3?filtroHtml('buscar na previsão'):'')+`</div>`
+      +`<div class="prev-chips" role="group" aria-label="Filtrar por dificuldade">${chip('','Todas')}${(arm.prevInv?[...DIFS].reverse():DIFS).map(d=>chip(String(d.s),d.n,cnt(String(d.s)))).join('')}${chip(DIF_NI,'Não identificada',cnt(DIF_NI))}</div>`
+      +grupos.map(g=>`<section class="prev-grupo" data-dif="${g.k}"><h4 class="arm-h prev-h d${g.k===DIF_NI?'ni':g.s}"><span class="est" aria-hidden="true">${g.s==null?'?':estrelas(g.s)}</span>${g.n} <span class="n">· ${g.L.length}</span></h4>`
+        +(g.k===DIF_NI?`<p class="prev-ni-txt">O site não achou a dificuldade destes no bestiário (bicho novo ou do Taleon).${eu?' Escolha a dificuldade no card e ela passa a valer para todo o grupo.':podeMexer()?' Para definir, rode o SQL novo no Supabase.':' Quem entrar com o Discord pode definir.'}</p>`:'')
+        +`<div class="arm-cores">${g.L.map(card).join('')}</div></section>`).join('')
+      +(vis.length?'':'<p class="hint">Nenhum soul core com esses filtros.</p>')+'<p class="hint" id="armFiltroVazio" hidden></p>'
       :`<p class="hint">${todos.length?'Para cada soul core daqui, alguém do grupo já fez o Soul Pit.':'Ninguém colocou soul cores neste armazém ainda.'}</p>`)
-    +`<p class="arm-rodape">Quando alguém marca que já fez o Soul Pit de um bicho (na tabela do armazém), ele sai daqui.</p>`;
-  filtraCards(el);const f=$('armFiltro');if(f)f.oninput=()=>{arm.filtro=f.value;filtraCards(el)};
+    +`<p class="arm-rodape">Quando alguém marca que já fez o Soul Pit de um bicho (na tabela do armazém), ele sai daqui. O ✓ dos cards é só para você se organizar: fica salvo neste navegador e não muda nada para os outros. Dificuldades do bestiário: Harmless, Trivial, Easy, Medium, Hard e Challenging.</p>`;
+  const filtra=()=>{filtraCards(el);el.querySelectorAll('.prev-grupo').forEach(g=>g.hidden=!g.querySelector('.arm-core:not([hidden])'))};
+  filtra();const f=$('armFiltro');if(f)f.oninput=()=>{arm.filtro=f.value;filtra()};
+  const pd=$('prevDono');if(pd)pd.onchange=()=>{arm.prevDono=pd.value;desenhaArmazem()};
+  const pi=$('prevInv');if(pi)pi.onclick=()=>{arm.prevInv=!arm.prevInv;save('ab-prev-inv',arm.prevInv);desenhaArmazem()};
+  el.querySelectorAll('.prev-chip').forEach(b=>b.onclick=()=>{arm.prevDif=arm.prevDif===b.dataset.dif?'':b.dataset.dif;desenhaArmazem()});
+  el.querySelectorAll('.prev-ck input').forEach(c=>c.onchange=()=>{const k=c.dataset.k;if(c.checked)arm.prevCk.add(k);else arm.prevCk.delete(k);
+    save('ab-prev-ck',[...arm.prevCk].slice(-2000));c.closest('.prev-card').classList.toggle('ck',c.checked)});
+  el.querySelectorAll('.prev-def').forEach(s=>s.onchange=async()=>{if(!exigeConta('definir a dificuldade'))return;s.disabled=true;
+    const v=s.value===''?null:+s.value,{error}=await rpcArm('bestiario_definir',{p_monstro:s.dataset.m,p_estrelas:v});
+    if(error){s.disabled=false;toast(/bestiario_definir/.test(error.message)?'Definir a dificuldade precisa do SQL novo no Supabase.':error.message);return}
+    toast(v==null?`${nomeMonstro(s.dataset.m)} voltou para “não identificada”`:`${nomeMonstro(s.dataset.m)}: ${nomeDif(v)} (vale para todo o grupo)`);carregaArmazem()});
 }
 function abreArmazem(){Object.assign(arm,{vista:'lista',mover:null,confirma:0});$('armTela').hidden=false;if(arm.dados)desenhaArmazem();carregaArmazem();$('armFechar').focus()}
 function fechaArmazem(){$('armTela').hidden=true;$('btnArm').focus()}
@@ -4258,8 +4369,11 @@ function checaMinhaPonte(t){
   const f=$('faixaPonte');if(!f)return;
   let txt='';
   if(conta.estado==='aprovado'&&Date.now()>fpFechadoAte){
-    const meus=new Set(meusChars().map(n=>n.toLowerCase())),v=[...jog.values()].filter(p=>meus.has(p.nome.toLowerCase())).filter(p=>p&&t-p.visto_em<PONTE_VIVA).map(p=>[p.nome,zipVelho(p.info)]).filter(x=>x[1]);
-    if(v.length){const q=v.some(x=>x[1]==='zip')||(v.some(x=>x[1]==='ponte')&&v.some(x=>x[1]==='logger'))?'Sua <b>ponte e logger</b> estão desatualizados':v[0][1]==='ponte'?'Sua <b>ponte</b> está desatualizada':'Seu <b>logger</b> está desatualizado';
+    const meus=new Set(meusChars().map(n=>n.toLowerCase())),vivos=[...jog.values()].filter(p=>meus.has(p.nome.toLowerCase())).filter(p=>p&&t-p.visto_em<PONTE_VIVA);
+    const v=vivos.map(p=>[p.nome,zipVelho(p.info,p.nome)]).filter(x=>x[1]),d=vivos.map(p=>[p.nome,dupDe(p.info,p.nome)]).filter(x=>x[1]);
+    if(d.length){const dl=d.filter(x=>x[1]==='logger');
+      txt=dl.length?`<b>Dois loggers</b> ligados em ${dl.map(x=>esc(x[0])).join(', ')}: desligue o antigo no ZeroBot.`:`<b>Duas pontes</b> abertas (${d.map(x=>esc(x[0])).join(', ')}): feche a antiga.`}
+    else if(v.length){const q=v.some(x=>x[1]==='zip')||(v.some(x=>x[1]==='ponte')&&v.some(x=>x[1]==='logger'))?'Sua <b>ponte e logger</b> estão desatualizados':v[0][1]==='ponte'?'Sua <b>ponte</b> está desatualizada':'Seu <b>logger</b> está desatualizado';
       txt=`${q} (${v.map(x=>esc(x[0])).join(', ')}).${exigeAtualizada?' O site não está aceitando os dados dela.':''}`}
   }
   if(txt===fpTxt)return;fpTxt=txt;
@@ -4357,7 +4471,7 @@ async function membrosPersonagens(membros){
   if(pc.error||cf.error){box.innerHTML='<p class="hint">Personagens e pontes precisam do SQL novo no Supabase.</p>';return}
   const aprov=membros.filter(m=>m.status==='aprovado'),nomeM=u=>{const m=membros.find(x=>x.user_id===u);return m?(m.personagem||m.discord_nome):'?'};
   const exigir=(aj.data||[]).some(a=>a.chave==='exigir_pareamento'&&a.valor==='sim'),exigirAtu=(aj.data||[]).some(a=>a.chave==='exigir_atualizada'&&a.valor==='sim');
-  const velhos=[...jog.values()].filter(p=>agoraSrv()-p.visto_em<86400000&&zipVelho(p.info)).map(p=>p.nome);
+  const velhos=[...jog.values()].filter(p=>agoraSrv()-p.visto_em<86400000&&zipVelho(p.info,p.nome)).map(p=>p.nome);
   const sel=(u,id)=>`<select data-sel="${esc(id)}" aria-label="dono">${aprov.map(m=>`<option value="${m.user_id}"${m.user_id===u?' selected':''}>${esc(m.personagem||m.discord_nome||'?')}</option>`).join('')}</select>`;
   box.innerHTML=`<h4 class="arm-h">Personagens</h4>
     <label class="pers-chk"><input type="checkbox" id="exigirPar"${exigir?' checked':''}><span><b>Exigir ponte pareada</b><br><small class="pers-txt">Ligado: a chave do grupo só serve para parear; ponte sem pareamento não manda nada, e bloquear uma conta corta a ponte dela.</small></span></label>
