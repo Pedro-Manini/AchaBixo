@@ -11,12 +11,15 @@
 #  ser seus. A chave pessoal fica guardada no config.txt (TOKEN=).
 #  v1.15: baixada pelo site (menu da conta > Baixar a ponte) ja vem pareada. Manda a
 #  propria versao e a do logger em cada envio e se atualiza sozinha (ATUALIZAR=nao desliga).
+#  v1.18.5: le os arquivos em pedacos (log velho e grande nao trava mais o boneco no site),
+#  pula de uma vez o que passou do prazo, ignora arquivos parados do logger antigo, fecha
+#  outra ponte aberta na mesma pasta e avisa quando ha dois loggers no mesmo personagem.
 # =============================================================================
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Host.UI.RawUI.WindowTitle = 'AchaBixo Ponte'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$PONTE_VERSAO = 173   # o site avisa quem esta com a ponte desatualizada
+$PONTE_VERSAO = 174   # o site avisa quem esta com a ponte desatualizada
 
 function Escrever($cor, $txt) { Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $txt) -ForegroundColor $cor }
 function Parar($txt) { Escrever 'Red' $txt; Read-Host 'Aperte Enter para fechar'; exit 1 }
@@ -159,7 +162,7 @@ function NovoSet($k, $legado) {
             caca = (Join-Path $pasta "AchaBixo-${k}-abates.txt"); cmb = (Join-Path $pasta "AchaBixo-${k}-combate.txt") }
   }
   $S.k = $k; $S.legado = [bool]$legado; $S.nome = ''; $S.ativo = $true; $S.off = 0L; $S.offCaca = 0L
-  $S.lv = 0; $S.jogUlt = $null; $S.jogEnvEm = [datetime]::MinValue; $S.jogEspera = [datetime]::MinValue
+  $S.lv = 0; $S.frescoEm = [datetime]::MinValue; $S.jogUlt = $null; $S.jogEnvEm = [datetime]::MinValue; $S.jogEspera = [datetime]::MinValue
   $S.logEspera = [datetime]::MinValue; $S.cacaEspera = [datetime]::MinValue
   $S.cmbUlt = $null; $S.cmbEnvEm = [datetime]::MinValue; $S.cmbEspera = [datetime]::MinValue; $S.cmbMostrou = $false
   if ($script:estado.ContainsKey($k)) {
@@ -179,7 +182,7 @@ function NomeDe($S) {
   return ($S.k -replace '_', ' ')
 }
 function Tag($S) { if ($script:sets.Count -gt 1) { return "[" + (NomeDe $S) + "] " } return '' }
-$procurouEm = [datetime]::MinValue; $avisouVazio = $false
+$procurouEm = [datetime]::MinValue; $avisouVazio = $false; $avisouLegado = $false
 function AcharPersonagens {
   if (((Get-Date) - $script:procurouEm).TotalSeconds -lt 5) { return }
   $script:procurouEm = Get-Date
@@ -190,9 +193,23 @@ function AcharPersonagens {
       if (-not $script:sets.ContainsKey($k)) { $null = NovoSet $k $false; Escrever 'Cyan' ("personagem encontrado: " + ($k -replace '_', ' ')) }
     }
   }
-  # AchaBixoLogger antigo (antes da v1.11) ainda carregado em algum cliente
-  if (-not $script:sets.ContainsKey('(antigo)') -and ((Test-Path (Join-Path $pasta 'AchaBixoLogger_v2_pos.txt')) -or (Test-Path (Join-Path $pasta 'AchaBixoLogger_v2_log.txt')))) {
-    $null = NovoSet '(antigo)' $true
+  # AchaBixoLogger antigo (antes da v1.11) ainda carregado em algum cliente. So conta se ele
+  # gravou nos ultimos 15 min: arquivo parado dele e lixo (e mandava linhas com nome errado).
+  if (-not $script:sets.ContainsKey('(antigo)')) {
+    $ultLeg = [datetime]::MinValue
+    foreach ($f in @('AchaBixoLogger_v2_pos.txt', 'AchaBixoLogger_v2_log.txt', 'AchaBixoLogger_v2_abates.txt')) {
+      $q = Join-Path $pasta $f
+      if (Test-Path -LiteralPath $q) { $t = (Get-Item -LiteralPath $q).LastWriteTime; if ($t -gt $ultLeg) { $ultLeg = $t } }
+    }
+    if ($ultLeg -ne [datetime]::MinValue) {
+      if (((Get-Date) - $ultLeg).TotalMinutes -lt 15) {
+        $null = NovoSet '(antigo)' $true
+        Escrever 'Yellow' 'Tem um AchaBixoLogger MUITO antigo (antes da v1.11) ligado no ZeroBot. Desligue ele e use o AchaBixoLogger_v2 novo.'
+      } elseif (-not $script:avisouLegado) {
+        Escrever 'DarkGray' ("Arquivos do logger antigo (AchaBixoLogger_v2_*.txt) parados desde " + $ultLeg.ToString('dd/MM') + ": a ponte ignora. Pode apagar.")
+        $script:avisouLegado = $true
+      }
+    }
   }
   # so olha de perto quem mexeu nos arquivos nos ultimos 15 min (ou ainda tem linha para mandar)
   foreach ($S in @($script:sets.Values)) {
@@ -213,25 +230,83 @@ function AcharPersonagens {
 }
 
 # ---------- leitor: so o que entrou de novo num arquivo ----------
-# chama $fn para cada linha completa; para no primeiro 'tentar' (sem internet etc.)
+# Chama $fn para cada linha completa; para no primeiro 'tentar' (sem internet etc.).
+# Le em pedacos (no maximo 256 KB e ~1 s de envios por volta): com muita coisa atrasada
+# (ponte fechada por dias, pasta com log velho) o resto vai nas proximas voltas e o boneco,
+# os exivas novos e o combate continuam indo no meio, em vez de a ponte travar por minutos.
+$LER_MAX = 256KB; $ENVIOS_MAX = 10; $ENVIOS_SEG = 0.7
 function LerNovas($arq, $off, $fn) {
   if (-not (Test-Path -LiteralPath $arq)) { return @($off, 'ok') }
   $len = (Get-Item -LiteralPath $arq).Length
   if ($len -lt $off) { $off = 0L }   # o arquivo foi apagado ou limpo
   if ($len -le $off) { return @($off, 'ok') }
+  $quer = [long][Math]::Min($len - $off, $LER_MAX)
   $fs = [IO.File]::Open($arq, 'Open', 'Read', 'ReadWrite')
-  try { $null = $fs.Seek($off, 'Begin'); $buf = New-Object byte[] ($len - $off); $n = $fs.Read($buf, 0, $buf.Length) } finally { $fs.Close() }
-  $inicio = $off; $pos = 0; $res = 'ok'
+  try { $null = $fs.Seek($off, 'Begin'); $buf = New-Object byte[] $quer; $n = $fs.Read($buf, 0, $buf.Length) } finally { $fs.Close() }
+  $inicio = $off; $pos = 0; $res = 'ok'; $envios = 0; $t0 = Get-Date
   while ($pos -lt $n) {
     $nl = [Array]::IndexOf($buf, [byte]10, $pos)
-    if ($nl -lt 0 -or $nl -ge $n) { break }      # linha ainda incompleta: espera
+    if ($nl -lt 0 -or $nl -ge $n) {
+      # pedaco inteiro sem fim de linha: lixo no arquivo (linha gigante), pula para nao travar ali
+      if ($pos -eq 0 -and $n -ge $LER_MAX) { $off = $inicio + $n }
+      break                                       # senao: linha ainda incompleta, espera
+    }
     $line = [Text.Encoding]::UTF8.GetString($buf, $pos, $nl - $pos).TrimEnd("`r")
     $r = if ($line.Trim()) { & $fn $line } else { 'pular' }
     if ($r -eq 'tentar') { $res = 'tentar'; break }
     $pos = $nl + 1
     $off = $inicio + $pos
+    if ($r -eq 'ok') { $envios++; if ($envios -ge $ENVIOS_MAX -or ((Get-Date) - $t0).TotalSeconds -ge $ENVIOS_SEG) { break } }
   }
   return @($off, $res)
+}
+# Horario (unix) de uma linha: exivas "x,y,z 2026-12-20 18:00:00 ..." (hora do PC) ou
+# cacada "abate 1797144537 ..." (unix no 2o campo). $null se nao der para ler.
+function HoraDaLinha($line) {
+  if ($line -match '^\s*\d+,\d+,\d+\s+(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)') {
+    try { return ([DateTimeOffset][datetime]::ParseExact($matches[1], 'yyyy-MM-dd HH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)).ToUnixTimeSeconds() } catch { return $null }
+  }
+  if ($line -match '^\s*[a-z]+\s+(\d{9,11})\s') { return [long]$matches[1] }
+  return $null
+}
+# Muita coisa para ler (mais de 512 KB)? Procura (busca binaria, ~20 leituras pequenas) a primeira
+# linha que ainda esta no prazo e comeca dali: o que e mais velho a ponte jogaria fora mesmo.
+# Assim um log de meses nao e lido linha por linha. O arquivo e gravado em ordem de horario.
+$procurouVelhas = @{}
+function PularVelhas($arq, $off, $limiteUnix, $rotulo) {
+  if (-not (Test-Path -LiteralPath $arq)) { return $off }
+  $len = (Get-Item -LiteralPath $arq).Length
+  if ($len -lt $off) { $off = 0L }
+  if ($len - $off -le 512KB) { return $off }
+  if ($script:procurouVelhas.ContainsKey($arq) -and ((Get-Date) - $script:procurouVelhas[$arq]).TotalSeconds -lt 60) { return $off }
+  $script:procurouVelhas[$arq] = Get-Date
+  $lo = [long]$off; $hi = [long]$len
+  try {
+    $fs = [IO.File]::Open($arq, 'Open', 'Read', 'ReadWrite')
+    try {
+      $buf = New-Object byte[] 8192
+      while ($hi - $lo -gt 8192) {
+        $mid = [long]($lo + [Math]::Floor(($hi - $lo) / 2))
+        $null = $fs.Seek($mid, 'Begin'); $n = $fs.Read($buf, 0, $buf.Length)
+        $p = [Array]::IndexOf($buf, [byte]10, 0)
+        $hora = $null; $ini = -1L
+        while ($p -ge 0 -and $p + 1 -lt $n) {         # primeira linha inteira depois do meio que tem horario
+          $q = [Array]::IndexOf($buf, [byte]10, $p + 1)
+          if ($q -lt 0 -or $q -ge $n) { break }
+          $hora = HoraDaLinha ([Text.Encoding]::UTF8.GetString($buf, $p + 1, $q - $p - 1))
+          if ($null -ne $hora) { $ini = $mid + $p + 1; break }
+          $p = $q
+        }
+        if ($null -eq $hora) { $hi = $mid; continue }   # sem linha legivel aqui: olha mais para tras
+        if ($hora -lt $limiteUnix) { $lo = $ini } else { $hi = $mid }
+      }
+    } finally { $fs.Close() }
+  } catch { return $off }
+  if ($lo -gt $off + 512KB) {
+    Escrever 'DarkGray' ("{0}: pulei {1:N1} MB de linhas antigas (fora do prazo), sem mandar." -f $rotulo, (($lo - $off) / 1MB))
+    return $lo
+  }
+  return $off
 }
 
 # ---------- exivas ----------
@@ -265,6 +340,8 @@ function Enviar($S, $line) {
 }
 function Exivas($S) {
   if ((Get-Date) -lt $S.logEspera) { return }
+  $novo = PularVelhas $S.log $S.off ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $janela * 60) ((Tag $S) + 'exivas')
+  if ($novo -ne $S.off) { $S.off = $novo; SalvarEstado }
   $r = LerNovas $S.log $S.off { param($line) Enviar $S $line }
   if ($r[0] -ne $S.off) { $S.off = $r[0]; SalvarEstado }
   if ($r[1] -eq 'tentar') { $S.logEspera = (Get-Date).AddSeconds(5) }
@@ -293,16 +370,47 @@ function LerPosicao($S) {
 # com alguem olhando o site: manda a posicao quando voce anda (a cada 1,5 s).
 # sem ninguem olhando: so o sinal de vida a cada 10 s (ja leva a posicao junto).
 # Personagem com o script parado (arquivo velho): nao manda nada, sai da lista de online.
+# Dois loggers no mesmo personagem (o antigo esquecido no ZeroBot + o novo, ou o de antes da
+# v1.11): os dois gravam a posicao e a versao ficava trocando no site (aviso piscando) e, com
+# "Exigir ponte atualizada", o site recusava metade dos envios (o boneco sumia). Agora vale
+# sempre a versao mais nova vista nos ultimos 2 min; a gravacao do antigo e ignorada, o site
+# mostra "dois loggers ligados" e a janela avisa qual desligar.
+$avNome = @{}; $dupNome = @{}; $lvPC = 0; $lvPCEm = [datetime]::MinValue
 function Jogador($S) {
   $p = LerPosicao $S
   # so aceita o nome que bate com o nome do arquivo (na troca de personagem no mesmo cliente o
   # arquivo do anterior podia receber o nome do novo, e os dois personagens se misturavam)
   if ($p -and $p.nome -and -not $S.legado -and (($p.nome -replace '[^A-Za-z0-9]', '_') -ne $S.k)) { $p.nome = '' }
-  if ($p -and $p.info -and $p.info.Contains('av')) { $S.lv = [int]$p.info['av']; $script:lvAtual = $S.lv }
   if ($p -and $p.nome -and $S.nome -ne $p.nome) {
     $S.nome = $p.nome; Escrever 'Cyan' "Personagem: $($p.nome) (e o nome que aparece no site)"
   }
-  if (-not $p -or -not $p.fresco -or (Get-Date) -lt $S.jogEspera) { return }
+  if (-not $p) { return }
+  $kn = (NomeDe $S).ToLower()
+  if ($p.fresco) { $S.frescoEm = Get-Date }
+  if ($p.info -and $p.info.Contains('av')) {
+    $av = [int]$p.info['av']
+    $A = $script:avNome[$kn]
+    if (-not $p.fresco) {
+      if (-not $A) { $S.lv = $av }              # arquivo parado: so lembra a versao
+    } elseif (-not $A -or $av -ge $A.max -or ((Get-Date) - $A.em).TotalSeconds -gt 120) {
+      $script:avNome[$kn] = @{ max = $av; em = Get-Date }; $S.lv = $av
+      if ($av -ge $script:lvPC -or ((Get-Date) - $script:lvPCEm).TotalSeconds -gt 120) { $script:lvPC = $av; $script:lvPCEm = Get-Date }
+    } else {
+      # gravacao de um logger mais velho no mesmo personagem: a posicao e a mesma, mas a versao
+      # que vai e a do novo (o site nao fica piscando nem recusa o envio)
+      $D = $script:dupNome[$kn]
+      if (-not $D -or ((Get-Date) - $D.avisou).TotalMinutes -ge 5) {
+        Escrever 'Red' ("{0}tem DOIS AchaBixoLogger ligados neste personagem (v{1} e v{2}). Desligue o v{1} no ZeroBot (veja a lista de scripts carregados) e deixe so o novo." -f (Tag $S), $av, $A.max)
+        $script:dupNome[$kn] = @{ em = Get-Date; velho = $av; avisou = Get-Date }
+      } else { $D.em = Get-Date; $D.velho = $av }
+      $p.info['av'] = $A.max; $p.infoTxt = $p.infoTxt -replace '(^|;)av=\d+', "`${1}av=$($A.max)"
+      $S.lv = $A.max
+    }
+  }
+  if (-not $p.fresco -or (Get-Date) -lt $S.jogEspera) { return }
+  $script:lvAtual = $S.lv
+  $D = $script:dupNome[$kn]
+  if ($p.info -and $D -and ((Get-Date) - $D.em).TotalSeconds -lt 120) { $p.info['dup'] = $D.velho; $p.infoTxt += ';dup' }
   $txt = "$($p.x),$($p.y),$($p.z) $($p.infoTxt)"
   $desde = ((Get-Date) - $S.jogEnvEm).TotalSeconds
   $mudou = ($txt -ne $S.jogUlt) -and ($script:olhando -gt 0) -and ($desde -ge 1.5)
@@ -317,7 +425,7 @@ function Jogador($S) {
     $S.jogUlt = $txt
   } catch {
     $det = Detalhe $_
-    if (Recusou $det) { $S.jogEspera = (Get-Date).AddSeconds(20); return }
+    if (Recusou $det) { $S.jogEspera = (Get-Date).AddSeconds($(if ($det -match 'logger desatualizad') { 3 } else { 20 })); return }
     $S.jogEspera = (Get-Date).AddSeconds(5)
   }
 }
@@ -441,6 +549,8 @@ function EnviarCaca($S, $line) {
 }
 function Caca($S) {
   if ((Get-Date) -lt $S.cacaEspera) { return }
+  $novo = PularVelhas $S.caca $S.offCaca ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 6 * 86400) ((Tag $S) + 'cacada')
+  if ($novo -ne $S.offCaca) { $S.offCaca = $novo; SalvarEstado }
   $r = LerNovas $S.caca $S.offCaca { param($line) EnviarCaca $S $line }
   if ($r[0] -ne $S.offCaca) { $S.offCaca = $r[0]; SalvarEstado }
   if ($r[1] -eq 'tentar') { $S.cacaEspera = (Get-Date).AddSeconds(20) }
@@ -502,6 +612,14 @@ function Combate($S) {
 # Logger velho: baixa o logger novo para a pasta do ZeroBot; falta so recarregar no ZeroBot.
 $lvAtual = 0
 $minimos = @{ ponte = 0; logger = 0 }; $checouVersaoEm = [datetime]::MinValue; $luaBaixado = 0
+# versao do logger que vai no envio: a do personagem, se o script dele esta ligado; para linhas
+# que sobraram de um personagem parado (logger antigo, ponte fechada), vale o logger que esta
+# rodando neste PC agora (senao o site recusava para sempre as sobras de um logger velho).
+function LvEnvio($S) {
+  if (((Get-Date) - $S.frescoEm).TotalSeconds -lt 60) { return $S.lv }
+  if ($script:lvPC -gt 0 -and ((Get-Date) - $script:lvPCEm).TotalMinutes -lt 10) { return [Math]::Max($S.lv, $script:lvPC) }
+  return $S.lv
+}
 function VersaoDoLua($txt) { if ($txt -match 'LOGGER_VERSAO\s*=\s*(\d+)') { return [int]$matches[1] } return 0 }
 function ChecaVersoes {
   if (((Get-Date) - $script:checouVersaoEm).TotalMinutes -lt 30) { return }
@@ -510,7 +628,7 @@ function ChecaVersoes {
     $r = Invoke-RestMethod -Uri "$url/rest/v1/ajustes?select=chave,valor&chave=in.(ponte_min,logger_min)" -Headers @{ apikey = $key } -TimeoutSec 10
     foreach ($a in @($r)) { if ("$($a.valor)" -match '^\d+$') { $script:minimos[("" + $a.chave) -replace '_min$', ''] = [int]$a.valor } }
   } catch { return }
-  $lvVelho = @($script:sets.Values | Where-Object { $_.ativo -and $_.lv -gt 0 -and $_.lv -lt $script:minimos.logger }).Count -gt 0
+  $lvVelho = @($script:sets.Values | Where-Object { ((Get-Date) - $_.frescoEm).TotalMinutes -lt 2 -and $_.lv -gt 0 -and $_.lv -lt $script:minimos.logger }).Count -gt 0
   if ($script:minimos.ponte -gt $PONTE_VERSAO) { Atualizar 'ponte' }
   elseif ($lvVelho) {
     if ($script:luaBaixado -ge $script:minimos.logger) { Escrever 'Yellow' 'O logger novo ja esta na pasta: recarregue o AchaBixoLogger_v2 no ZeroBot de cada cliente.' }
@@ -556,15 +674,54 @@ function Atualizar($qual) {
   } finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+# ---------- outra ponte aberta lendo a mesma pasta ----------
+# Duas pontes no mesmo PC (a antiga numa pasta, a nova em outra) mandam tudo duas vezes e o
+# site fica trocando a versao (aviso piscando). Uma ponte so atende todos os clientes, entao:
+# ao abrir, esta fecha qualquer outra que leia a mesma pasta; depois, de 5 em 5 min, fecha
+# as mais velhas que aparecerem.
+function PastaDaPonte($ps1) {
+  $d = Split-Path -Parent $ps1; $lg = ''
+  try { foreach ($l in [IO.File]::ReadAllLines((Join-Path $d 'config.txt'))) { if ($l -match '^\s*LOG\s*=\s*(.*?)\s*$') { $lg = $matches[1] } } } catch {}
+  if ($lg -and (Test-Path -LiteralPath $lg -PathType Leaf)) { $lg = Split-Path -Parent $lg }
+  elseif ($lg -and $lg -match '\.txt$') { $lg = Split-Path -Parent $lg }
+  if (-not $lg) { $lg = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'ZeroBot\Scripts' }
+  try { return [IO.Path]::GetFullPath($lg).TrimEnd('\', '/') } catch { return $lg }
+}
+$olhouPontesEm = [datetime]::MinValue
+function OutrasPontes($abrindo) {
+  if (-not $abrindo -and ((Get-Date) - $script:olhouPontesEm).TotalMinutes -lt 5) { return }
+  $script:olhouPontesEm = Get-Date
+  try { $procs = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe'" -ErrorAction Stop) } catch { return }
+  $minha = $pasta; try { $minha = [IO.Path]::GetFullPath($pasta).TrimEnd('\', '/') } catch {}
+  foreach ($pr in $procs) {
+    if ($pr.ProcessId -eq $PID -or -not $pr.CommandLine) { continue }
+    if ($pr.CommandLine -notmatch '(?i)-File\s+"?([^"]*AchaBixoPonte[^"\\/]*\.ps1)') { continue }
+    $ps1 = $matches[1]
+    if (-not (Test-Path -LiteralPath $ps1)) { continue }
+    if ((PastaDaPonte $ps1) -ne $minha) { continue }       # le outra pasta (outro ZeroBot): deixa
+    $v = 0; try { if ([IO.File]::ReadAllText($ps1) -match '\$PONTE_VERSAO = (\d+)') { $v = [int]$matches[1] } } catch {}
+    if (-not $abrindo -and $v -ge $PONTE_VERSAO) { continue }
+    try {
+      Stop-Process -Id $pr.ProcessId -Force -ErrorAction Stop
+      Escrever 'Yellow' ("Fechei outra ponte AchaBixo{0} que estava aberta lendo a mesma pasta ({1}). So precisa de uma por PC." -f $(if ($v) { " v$v" } else { '' }), (Split-Path -Parent $ps1))
+    } catch {
+      Escrever 'Red' ("Tem outra ponte AchaBixo aberta ({0}). Feche aquela janela: duas pontes mandam tudo em dobro." -f (Split-Path -Parent $ps1))
+    }
+  }
+}
+OutrasPontes $true
+
 # ---------- loop: 4x por segundo, cada personagem ativo ----------
 while ($true) {
   AcharPersonagens
   Parear
   ChecaVersoes
+  OutrasPontes $false
   foreach ($S in @($sets.Values)) {
     if (-not $S.ativo) { continue }
     $script:lvAtual = $S.lv
     Jogador $S
+    $script:lvAtual = LvEnvio $S
     Exivas $S
     Caca $S
     Combate $S

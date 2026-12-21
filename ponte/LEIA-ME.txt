@@ -38,6 +38,16 @@ Varios personagens / varios clientes: carregue o AchaBixoLogger_v2 em cada clien
 Cada personagem grava os seus arquivos (AchaBixo-<Personagem>-...txt) e esta UMA ponte
 manda todos, cada um com o seu nome. Nao precisa abrir uma ponte por cliente.
 
+So UMA ponte por PC e UM AchaBixoLogger_v2 por cliente. Ao abrir, a ponte fecha sozinha
+outra ponte que esteja lendo a mesma pasta. Se aparecer "tem DOIS AchaBixoLogger ligados",
+abra a lista de scripts do ZeroBot daquele cliente e desligue o antigo (as vezes ficou uma
+copia com outro nome ou em outra pasta).
+
+Arquivos velhos: a ponte le os arquivos em pedacos e pula de uma vez o que ja passou do
+prazo, entao log antigo nao trava mais. Mesmo assim pode apagar sem medo, com a ponte e o
+ZeroBot fechados, os AchaBixo-*.txt de personagens que nao usa mais e os
+AchaBixoLogger_v2_*.txt (logger de antes da v1.11).
+
 Pareamento: o zip baixado no site ja vem pareado (TOKEN no config.txt). Os personagens
 desta ponte ficam na sua conta (Armazem e Highscores somam os seus personagens, e so
 voce mexe nos soul cores deles). Se a ponte mostrar um codigo de 6 digitos, digite no
