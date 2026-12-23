@@ -573,6 +573,18 @@ span.pers-vis{display:inline-flex;align-items:center}
 .achado.raiox .achado-bola{background:#0a7fa0}
 .achado.raiox .achado-nome{color:#7deaff}
 .achado.raiox .achado-andar{background:#0a7fa0}
+/* v1.19.4: Echo Raid (nao e endemoniado): espectral, verde-agua com violeta */
+.echo-ic{position:absolute;left:24px;top:24px;width:48px;height:48px;filter:drop-shadow(0 0 6px #5ef2d6) drop-shadow(0 0 2px #b48cff)}
+.echo-ic svg,.rec-card.rec-echo .ic svg,.aviso-echo .ic svg{width:100%;height:100%;overflow:visible}
+.achado.echo .achado-anel{border-color:#5ef2d6;box-shadow:0 0 12px #5ef2d6,inset 0 0 8px #b48cff;animation:sonarAnel 2.4s ease-out infinite}
+.achado.echo .achado-nome{color:#8affe6}
+.achado.echo .achado-andar{background:#1f7f72}
+.achado.echo.raiox .achado-anel{border-color:#3fe0ff}
+.achado.echo.outro .echo-ic{opacity:.6}
+.rec-card.rec-echo{background:radial-gradient(120% 160% at 0% 0%,#123d3a,#1b1530 55%,#15181d 80%)}
+.rec-card.rec-echo .ic{width:30px;height:30px}
+.aviso-echo{border-color:#5ef2d6;background:radial-gradient(120% 160% at 0% 0%,#0f3d38,#21173a 55%,#15181d 85%);box-shadow:0 0 0 1px #5ef2d655,0 0 28px #8a6bff55,0 8px 24px #000a}
+.aviso-echo .ic{width:34px;height:34px}
 @keyframes sonarAnel{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){.radar .varre,.radar .ponto{animation:none!important}}
 /* avisos que descem do topo */
@@ -867,7 +879,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.19.3</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.19.4</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1712,7 +1724,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.19.3';
+const VERSAO='v1.19.4';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1768,7 +1780,7 @@ async function startLive(){
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaPessoas();carregaChat();carregaHunts();carregaCacada();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();carregaSpawns();
+  carregaPessoas();carregaChat();carregaHunts();carregaCacada();carregaEchos();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();carregaSpawns();
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -1780,6 +1792,8 @@ let canais=[],connMudouEm=Date.now(),reabrindo=false,canalGer=0;
 function abreCanais(){
   canais=[];const ger=++canalGer;
   canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'previsao_marcas'},armRecarrega).on('postgres_changes',{event:'UPDATE',schema:'public',table:'cacada'},armRecarrega).subscribe());   /* v1.19.2: loot corrigido depois */
+  /* v1.19.4: canal proprio (se o SQL novo ainda nao rodou, a tabela nao existe e nao derruba os outros) */
+  canais.push(sb.channel('echos').on('postgres_changes',{event:'*',schema:'public',table:'echos'},ev=>{if(ev.new&&ev.new.id!=null)novoEcho(ev.new)}).subscribe());
   canais.push(sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},150);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
@@ -1855,7 +1869,7 @@ async function ressincroniza(motivo){
   if(!lp.error&&lp.data.length) corte=Math.max(corte,Date.parse(lp.data[0].feita_em));
   const jg=await sb.from('jogadores').select('*');if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
   /* o resto: cada um so redesenha se veio algo diferente do que ja esta na tela */
-  carregaHunts(true);carregaCacada(true);carregaChat(true);carregaCombates();carregaMortes(true);carregaAparencias(true);carregaVarreduras(true);carregaPerseguicoes(true);
+  carregaHunts(true);carregaCacada(true);carregaEchos(true);carregaChat(true);carregaCombates();carregaMortes(true);carregaAparencias(true);carregaVarreduras(true);carregaPerseguicoes(true);
   const add=novas.map(fromRow).filter(r=>!ids.has(r.id));
   if(add.length||corte!==corteAntes){all.push(...add);rebuild();update()}
   renderPlayers();
@@ -3005,6 +3019,7 @@ function desenhaEventos(){
   for(const q of mortos.values()){
     L.marker(ll(q.x,q.y),{pane:'pts',icon:L.divIcon({className:'',html:`<div class="ev-wrap"><div class="ev-nome morto">${esc(q.monstro)}</div><div class="ev-mk morto">☠</div></div>`,iconSize:[26,26],iconAnchor:[13,13]}),opacity:q.z===Z?1:.5})
       .bindTooltip(`<b>${esc(q.monstro)} endemoniado morreu</b><small>${esc(nomesDe(q))}</small><small>${ago(q.t)} · ${q.x}, ${q.y} · andar ${fl(q.z)}</small>`,{direction:'top',offset:[0,-12],className:'nome'}).addTo(evLayer)}
+  desenhaEchos();
   /* painel: so o aviso de area que sumiu (as mortes ficam no carrossel do header) */
   $('mortes').innerHTML='';
   if(sumidos.length) $('mortes').innerHTML+=`<p class="hint" style="margin-top:6px"><b>💨 ${sumidos.length>1?sumidos.length+' áreas sumiram':'Uma área sumiu'}</b>${sumidos.map(u=>`<br>perto de ${u.x}, ${u.y}: ${esc(u.quem||'alguém')} exivou ${ago(u.t)} e ele não está mais lá`).join('')}</p>`;
@@ -3027,9 +3042,11 @@ function renderRecentes(){
   for(const [k,e] of detect) if(!vistos.has(k)&&!mortos.has(k)) itens.push({tipo:'detectado',e,t:e.t});
   for(const q of mortos.values()) itens.push({tipo:'morto',e:q,t:q.t});
   for(const r of mortesJog) if(agora-r.t<=RECENTES_MS) itens.push({tipo:'rip',e:r,t:r.t});
+  for(const e of echos.values()) if(agora-e.t<=RECENTES_MS) itens.push({tipo:'echo',e,t:e.t});
   itens.sort((a,b)=>b.t-a.t);
   const faltaCore=[];
   const html=itens.map((it,k)=>{const e=it.e;
+    if(it.tipo==='echo') return cardEcho(e,k);
     if(it.tipo==='rip') return `<button class="rec-card rec-rip" data-k="${k}" style="--c:#e0393e" title="${esc(fraseRip(e,true))}"><span class="ic">${CRUZ}</span><span><b class="tt">R.I.P.<em>${ago(e.t)}</em></b><small>${quandoRip(e.t)} <b>${esc(e.jogador)}</b></small><small>${esc(fraseRip(e,false))}</small></span></button>`;
     if(it.tipo==='detectado'){const perto=pertoDe(e.x,e.y);
       return `<button class="rec-card rec-raiox" data-k="${k}" style="--c:#3fe0ff" title="${esc(e.jogador)} detectou um ${esc(e.monstro)} endemoniado no raio-X"><span class="ic">${RADAR}</span><span><b class="tt">Endemoniado detectado<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Por: <b>${esc(e.jogador)}</b>${perto?' · '+esc(perto):''} · andar ${fl(e.z)}</small></span></button>`}
@@ -3039,7 +3056,7 @@ function renderRecentes(){
     if(cs.length&&!ci) faltaCore.push(cs[0].monstro);
     if(cs.length) return `<button class="rec-card rec-core" data-k="${k}" style="--c:#c08bff" title="${esc(e.monstro)} · abatido por ${esc(abatidoPor(e))} · dropou ${esc(nomeMonstro(cs[0].monstro))} Soul Core"><span class="ic">☠${ci&&ci.u?`<img src="${esc(urlCore(ci.u))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span><b class="tt">Soul core! ✨<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Abatido por: <b>${esc(abatidoPor(e))}</b></small><small>Dropou: <b>${esc(nomeMonstro(cs[0].monstro))} Soul Core</b></small></span></button>`;
     return `<button class="rec-card" data-k="${k}" style="--c:#e8b923" title="${esc(e.monstro)} · abatido por ${esc(abatidoPor(e))}${l?' · loot: '+esc(l):''}"><span class="ic">☠</span><span><b class="tt">Endemoniado morto<em>${ago(e.t)}</em></b><small>Monstro: <b>${esc(e.monstro)}</b></small><small>Abatido por: <b>${esc(abatidoPor(e))}</b></small>${l?`<small>Loot: ${esc(l)}</small>`:''}</span></button>`}).join('')
-    ||'<span class="rec-vazio">Nenhum endemoniado achado ou morto nas últimas 24 h</span>';
+    ||'<span class="rec-vazio">Nenhum endemoniado (ou Echo Raid) achado ou morto nas últimas 24 h</span>';
   recItens=itens;
   if(faltaCore.length) buscaImagensCores(faltaCore).then(m=>{if(m){recHtml='';renderRecentes()}}).catch(()=>{});
   if(html!==recHtml){const tr=$('recTrilho');recHtml=html;tr.innerHTML=`<div class="rec-faixa" id="recFaixa">${html}</div>`;
@@ -3047,6 +3064,45 @@ function renderRecentes(){
     recPos(Math.min(rec.pos,recMax()))}
   setasRecentes();
 }
+/* ---- Echo Raid (v1.19.4): tabela "echos" (o logger 176 ve o item no chao). Nao e endemoniado: fica fora
+   da triangulacao, do ranking e do armazem. No mapa por 5 min depois da ultima vez que alguem viu (ou ate
+   alguem ver que ela sumiu); card no carrossel como os outros (24 h). ---- */
+const ECHO_MAPA_MS=5*60e3,ECHO_COR='#5ef2d6';
+const ECHO_SVG='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#8affe6" opacity=".16"/><circle cx="24" cy="24" r="14" fill="#8a6bff" opacity=".22"/><path d="M24 6c6 7 9 12 9 18a9 9 0 0 1-18 0c0-6 3-11 9-18z" fill="#c9fff3" fill-opacity=".85" stroke="#5ef2d6" stroke-width="1.4"/><path d="M24 15c3 4 4.5 6.5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-3 1.5-5.5 4.5-9.5z" fill="#8a6bff" fill-opacity=".8"/><g fill="none" stroke="#8affe6" stroke-width="1.3" stroke-linecap="round" opacity=".85"><path d="M8 30c-2-4-2-9 0-13"/><path d="M40 17c2 4 2 9 0 13"/><path d="M4 33c-3.5-6-3.5-13.5 0-19.5"/><path d="M44 13.5c3.5 6 3.5 13.5 0 19.5"/></g></svg>';
+let echos=new Map();
+const fromEcho=w=>({id:+w.id,x:w.x,y:w.y,z:w.z,jogador:w.jogador,raiox:!!w.raiox,t:Date.parse(w.achado_em),visto:Date.parse(w.visto_em),fim:w.fim_em?Date.parse(w.fim_em):0,monstro:'Echo Raid',echo:true});
+const echoNoMapa=e=>!e.fim&&Date.now()-e.visto<=ECHO_MAPA_MS;
+async function carregaEchos(soSeMudou){
+  if(!sb)return;
+  const {data,error}=await sb.from('echos').select('*').gte('visto_em',new Date(Date.now()-RECENTES_MS).toISOString()).order('visto_em',{ascending:false}).limit(300);
+  if(error)return;   /* sem o SQL novo: nada de echo, o resto igual */
+  const n=new Map(data.map(w=>{const e=fromEcho(w);return [e.id,e]})),sig=m=>[...m.values()].map(e=>e.id+':'+e.visto+':'+e.fim+':'+e.raiox).sort().join();
+  if(soSeMudou&&sig(n)===sig(echos))return;
+  echos=n;desenhaEventos();
+}
+function textoEcho(e,raiox){const perto=pertoDe(e.x,e.y),p=jog.get(e.jogador),dz=raiox&&p&&p.z!=null?e.z-p.z:0;
+  const rel=dz>0?` (${dz} abaixo dele)`:dz<0?` (${-dz} acima dele)`:'';
+  return raiox?[RADAR,`<b>${esc(e.jogador)}</b> detectou uma <b>Echo Raid</b> no raio-X!`,`andar ${fl(e.z)}${rel}${perto?' · perto de '+esc(perto):''} · clique para ver`]
+    :[ECHO_SVG,`<b>${esc(e.jogador)}</b> achou uma <b>Echo Raid</b>!`,`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(e.z)} · clique para ver`]}
+function novoEcho(w){
+  if(!w||w.id==null)return;
+  const e=fromEcho(w),antes=echos.get(e.id);echos.set(e.id,e);
+  if(!e.fim&&Date.now()-e.visto<10*60e3){   /* so avisa de coisa recente */
+    if(!antes){const [ic,ti,su]=textoEcho(e,e.raiox);avisar(ic,ti,su,e.raiox?'#3fe0ff':ECHO_COR,e,e.raiox?{som:'sonar',raiox:true}:{som:'echo',echo:true})}
+    else if(antes.raiox&&!e.raiox){const [ic,ti,su]=textoEcho(e,false);avisar(ic,ti,su,ECHO_COR,e,{som:'echo',echo:true})}   /* era so no raio-X e agora esta na tela */
+  }
+  desenhaEventos();
+}
+function desenhaEchos(){
+  for(const e of echos.values()){if(!echoNoMapa(e))continue;
+    const seta=e.z>Z?'▼ ':e.z<Z?'▲ ':'';
+    const html=`<div class="achado echo ${e.z===Z?'':'outro'}${e.raiox?' raiox':''}"><div class="achado-anel"></div><div class="echo-ic">${ECHO_SVG}</div><div class="achado-nome">Echo Raid</div><div class="achado-andar">${e.raiox?'📡 ':''}${seta}andar ${fl(e.z)}</div></div>`;
+    L.marker(ll(e.x,e.y),{pane:'pts',icon:L.divIcon({className:'',html,iconSize:[64,64],iconAnchor:[48,48]})})
+      .bindTooltip(`<b>Echo Raid ${e.raiox?'detectada no raio-X':'achada'}</b><small>por ${esc(e.jogador)} ${ago(e.t)}${e.visto-e.t>60e3?' · vista de novo '+ago(e.visto):''}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}${e.z!==Z?' · clique para ir ao andar dela':''}</small>`,{direction:'top',offset:[0,-30],className:'nome'})
+      .on('click',()=>{if(e.z!==Z)setFloor(e.z);map.panTo(ll(e.x,e.y))}).addTo(evLayer)}
+}
+function cardEcho(e,k){const perto=pertoDe(e.x,e.y),st=e.fim?'ativada':e.raiox?'detectada':'achada';
+  return `<button class="rec-card rec-echo" data-k="${k}" style="--c:${ECHO_COR}" title="${esc(e.jogador)} ${e.raiox?'detectou':'achou'} uma Echo Raid${e.fim?' (alguém ativou ela)':''}"><span class="ic">${ECHO_SVG}</span><span><b class="tt">Echo Raid ${st}<em>${ago(e.t)}</em></b><small>Por: <b>${esc(e.jogador)}</b>${perto?' · '+esc(perto):''} · andar ${fl(e.z)}</small><small>${e.fim?'Alguém ativou ela '+ago(e.fim):echoNoMapa(e)?'Ainda lá (vista '+ago(e.visto)+')':'Vista por último '+ago(e.visto)}</small></span></button>`}
 /* ---- carrossel: arrastar com o mouse (ou dedo), com embalo e parando sempre no comeco de um card,
    elastico nas pontas; setas e rodinha andam de um card em um card ---- */
 const REC_PASSO=244;   /* largura do card + espaco */
@@ -3104,6 +3160,7 @@ function proximoAviso(){
     if(core) el.classList.add('aviso-core');
     if(a.op.rip) el.classList.add('aviso-rip');
     if(a.op.raiox) el.classList.add('aviso-raiox');
+    if(a.op.echo) el.classList.add('aviso-echo');
     a.el=el;
     /* diagnostico: aviso que apareceu muito depois de chegar (fila cheia ou aba escondida) mostra o atraso */
     const atraso=Math.round((Date.now()-a.chegou)/1000);
@@ -3115,6 +3172,7 @@ function proximoAviso(){
     if(core){festaSoulCore(el);somSoulCore()}
     if(a.op.som==='achado') somAchado();
     if(a.op.som==='sonar') somSonar();
+    if(a.op.som==='echo') somEcho();
     a.fecha=setTimeout(()=>{a.fechou=true;el.classList.remove('on');setTimeout(()=>el.remove(),400);proximoAviso()},dura);
   },espera);
 }
@@ -3433,7 +3491,7 @@ function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
 $('ripTela').addEventListener('click',e=>{if(clicouFora(e,$('ripTela')))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
-if(!ONLINE) window.__teste={pessoas:(c,p)=>montaPessoas(c,p),chat:l=>{msgs=l;renderChat(true)},armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,registraVersao,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
+if(!ONLINE) window.__teste={pessoas:(c,p)=>montaPessoas(c,p),chat:l=>{msgs=l;renderChat(true)},armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,novoEcho,somEcho,echos:()=>echos,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,registraVersao,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
    em duas notas (re subindo para la) e um zumbido grave crescendo por baixo, com eco de salao.
    Uns 2,5 s, mais curto que o aviso. */
@@ -3491,6 +3549,59 @@ function somSonar(){
 }
 /* B: radar - tres bipes curtos subindo e um ping final, com eco curto */
 const SONAR_OP={ganho:.75,toca:({t,dest,rev,eco,ping,blip})=>{const e=eco(.18,.3,4000);[0,.12,.24].forEach((d,i)=>blip(t+d,1500+i*250,.28,[dest,e]));ping(t+.42,2000,.7,.32,[dest,rev,e],.99)}};
+/* v1.19.4: sons da Echo Raid (algo inesperado e meio mistico). tocaEcho(ac, saida, 'a'|'b'|'c'|'d') */
+function tocaEcho(ac,saida,v){
+  const sr=ac.sampleRate,t=ac.currentTime+.03;
+  const dest=ac.createGain();dest.gain.value=({a:.8,b:.65,c:.52,d:1.6})[v]||.6;dest.connect(saida);
+  const ir=ac.createBuffer(2,sr*3.5,sr);for(let c=0;c<2;c++){const d=ir.getChannelData(c),n=d.length;for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.2)}
+  const rev=ac.createConvolver();rev.buffer=ir;const rg=ac.createGain();rg.gain.value=.7;rev.connect(rg).connect(dest);
+  const ruido=ac.createBuffer(1,sr*3,sr);{const d=ruido.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const env=(g,t0,a,pico,dur)=>{g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(pico,t0+a);g.gain.exponentialRampToValueAtTime(.0001,t0+dur)};
+  const vai=(g,seco=1,molhado=1)=>{if(seco){const a=ac.createGain();a.gain.value=seco;g.connect(a).connect(dest)}if(molhado){const b=ac.createGain();b.gain.value=molhado;g.connect(b).connect(rev)}};
+  const eco=(tempo,fb,corte)=>{const d=ac.createDelay(2);d.delayTime.value=tempo;const g=ac.createGain();g.gain.value=fb;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=corte;
+    d.connect(lp).connect(g).connect(d);const out=ac.createGain();out.gain.value=.7;lp.connect(out);vai(out,.8,.6);return d};
+  const sino=(t0,f,dur,vol,saidas,queda=1)=>{for(const [k,a] of [[1,1],[2.76,.45],[5.4,.25],[8.93,.12]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+      o.frequency.setValueAtTime(f*k,t0);if(queda!==1)o.frequency.exponentialRampToValueAtTime(f*k*queda,t0+dur);env(g,t0,.004,vol*a,dur/(1+k*.25));o.connect(g);for(const x of saidas)g.connect(x);o.start(t0);o.stop(t0+dur+.05)}};
+  const sopro=(t0,dur,f1,f2,vol,q=6)=>{const n=ac.createBufferSource();n.buffer=ruido;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;
+    bp.frequency.setValueAtTime(f1,t0);bp.frequency.exponentialRampToValueAtTime(f2,t0+dur);const g=ac.createGain();g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+    n.connect(bp).connect(g);vai(g,.6,1);n.start(t0);n.stop(t0+dur+.05)};
+  if(v==='a'){
+    /* A: "sussurro do alem": um sopro que cresce do nada, um acorde de vozes desafinadas subindo e um sino no fim */
+    sopro(t,1.1,300,2400,.25,4);
+    for(const [f,d] of [[220,-14],[277.18,9],[329.63,-6],[415.3,12]]){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.detune.value=d;
+      o.frequency.setValueAtTime(f*.5,t+.15);o.frequency.exponentialRampToValueAtTime(f,t+1.1);
+      const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=5+Math.random()*2;lg.gain.value=12;lfo.connect(lg).connect(o.detune);lfo.start(t);lfo.stop(t+2.6);
+      g.gain.setValueAtTime(.0001,t+.15);g.gain.exponentialRampToValueAtTime(.05,t+1);g.gain.exponentialRampToValueAtTime(.0001,t+2.5);o.connect(g);vai(g,.7,1);o.start(t+.15);o.stop(t+2.6)}
+    const e=eco(.33,.45,3500);sino(t+1.05,880,2.4,.18,[dest,rev,e]);
+  }else if(v==='b'){
+    /* B: "sino fantasma": sino estranho (parciais tortas) que desce de tom e se repete sozinho, cada vez mais longe */
+    const e=eco(.42,.55,2600);
+    sino(t,659.25,2.8,.26,[dest,rev,e],.94);
+    sino(t+.21,987.77,2.2,.12,[rev,e],.96);
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(82.4,t);o.frequency.exponentialRampToValueAtTime(61.7,t+2.2);env(g,t,.3,.16,2.4);o.connect(g);vai(g,1,.4);o.start(t);o.stop(t+2.5);
+  }else if(v==='c'){
+    /* C: "portal": batida grave de susto, um vento subindo e cristais numa escala de tons inteiros, quicando */
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(38,t+.6);env(g,t,.005,.6,.9);o.connect(g);vai(g,1,.3);o.start(t);o.stop(t+1);
+    sopro(t+.05,1.2,180,3200,.22,3);
+    const e=eco(.19,.5,5000);
+    [1046.5,1174.66,1318.51,1479.98,1661.22,1864.66].forEach((f,i)=>{const tt=t+.35+i*.11,o2=ac.createOscillator(),g2=ac.createGain();o2.type='sine';o2.frequency.value=f;env(g2,tt,.003,.12,.5);o2.connect(g2);g2.connect(dest);g2.connect(rev);g2.connect(e);o2.start(tt);o2.stop(tt+.55)});
+    sino(t+1.05,1864.66,2,.07,[rev,e]);
+  }else{
+    /* D: "coro espectral": vozes (vogal "ah" virando "uu") num acorde misterioso, tremendo, que aparece e some */
+    const vozes=[[146.83,-8],[174.61,6],[220,-4],[311.13,10]];
+    for(const [f,d] of vozes){const o=ac.createOscillator();o.type='sawtooth';o.frequency.value=f;o.detune.value=d;
+      const lfo=ac.createOscillator(),lg=ac.createGain();lfo.frequency.value=4.6+Math.random();lg.gain.value=14;lfo.connect(lg).connect(o.detune);lfo.start(t);lfo.stop(t+3);
+      const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05,t+.9);g.gain.setValueAtTime(.05,t+1.6);g.gain.exponentialRampToValueAtTime(.0001,t+2.8);
+      for(const [f1,f2,q,a] of [[800,350,8,1],[1150,700,10,.6],[2600,2400,12,.25]]){const bp=ac.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;bp.frequency.setValueAtTime(f1,t);bp.frequency.linearRampToValueAtTime(f2,t+2.6);const ga=ac.createGain();ga.gain.value=a;o.connect(bp).connect(ga).connect(g)}
+      vai(g,.6,1);o.start(t);o.stop(t+3)}
+    sopro(t+.2,1.4,6000,9000,.06,1.5);
+    const e=eco(.28,.4,3000);sino(t+1.5,293.66,2,.1,[dest,rev,e],.98);
+  }
+  setTimeout(()=>{try{dest.disconnect()}catch(x){}},7000);
+}
+/* som da Echo Raid na tela: Pedro escolheu a C (portal). So toca quando ela aparece na tela de alguem; no raio-X toca o sonar */
+const ECHO_SOM='c';
+function somEcho(v){try{if(semSom())return;liberaAudio();if(!audioCtx||audioCtx.state!=='running')return;tocaEcho(audioCtx,saidaSom(),v||ECHO_SOM)}catch(x){}}
 /* ---- Highscores ---- */
 let rankPeriodo=load('ff-rank','semana');
 async function carregaRanking(){
