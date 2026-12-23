@@ -27,7 +27,7 @@
 --  v174: so criatura do tipo monstro entra no mapa de spawns (NPC vira "npc:<nome>" e o banco o apaga).
 -- =============================================================================
 -- versao deste script (o site avisa quem esta com o zip desatualizado)
-local LOGGER_VERSAO = 174
+local LOGGER_VERSAO = 175
 
 local CFG = {
     EXIVAS_REAIS_ESPERADAS = 14,
@@ -984,6 +984,43 @@ local function gravarAparencia(c, id, nome)
     if n(o.type) <= 0 then return end
     gravar(arquivoAbates, 'aparencia '..os.time()..' '..tostring(id)..' '..n(o.type)..','..n(o.head)..','..n(o.body)..','..n(o.legs)..','..n(o.feet)..','..n(o.addons)..' '..nome..'\n', 'a')
 end
+-- v175: loot que chega atrasado. As vezes a mensagem "Loot of a ..." do endemoniado chega segundos depois
+-- de ele sumir, e o logger ja tinha gravado o abate com o loot de outro bicho do mesmo nome (ex.: "nothing"
+-- de um green frog comum) ou sem loot. Cada abate fica 15 s "aberto": se chegar um loot desse bicho com
+-- mais prova de ser do endemoniado (soul core/prism > sliver > nada), grava o abate de novo com esse loot
+-- e o site troca o loot (mesmo id de criatura). Leve: no maximo uns poucos itens na lista.
+local abertos = {}   -- {id, nome (sem artigo), pos, t, nivel, dono}
+local function nivelLoot(itens)
+    local low = tostring(itens or ''):lower()
+    if low:find('soul core', 1, true) or low:find('soul prism', 1, true) then return 2 end
+    if contaSlivers(low) > 0 then return 1 end
+    return 0
+end
+local function abreAbate(id, nome, pos, nivel, dono)
+    local t = now(); local nova = {}
+    for _, a in ipairs(abertos) do if t - a.t <= 15000 and a.id ~= id then nova[#nova + 1] = a end end
+    if #nova < 20 then nova[#nova + 1] = {id = id, nome = semArtigo(nome), nomeOrig = nome, pos = copy(pos), t = t, nivel = nivel, dono = dono} end
+    abertos = nova
+end
+-- chamado a cada "Loot of a <nome>": devolve true se usou o loot para corrigir um abate ja gravado
+local function corrigeAbate(nome, l)
+    local n = nivelLoot(l.itens); if n == 0 or #abertos == 0 then return false end
+    -- outro endemoniado com esse nome ainda na tela (ou acabou de sumir): o loot deve ser dele
+    for _, f in pairs(fiends) do if semArtigo(f.nome) == nome then return false end end
+    local t = now()
+    -- varios abates abertos com o mesmo nome (dois endemoniados iguais seguidos ou juntos): vai para o que
+    -- tem o loot mais fraco; empate, para o que morreu por ultimo (o loot atrasado e mais provavel dele)
+    local alvo = nil
+    for _, a in ipairs(abertos) do
+        if a.nome == nome and t - a.t <= 15000 and n > a.nivel and not (n == 1 and a.nivel >= 1) then
+            if not alvo or a.nivel < alvo.nivel or (a.nivel == alvo.nivel and a.t >= alvo.t) then alvo = a end
+        end
+    end
+    if not alvo then return false end
+    alvo.nivel, alvo.dono, l.usado = n, true, true
+    eventoCacada('abate', alvo.id, alvo.pos, 'loot', alvo.nomeOrig..' | '..l.itens)
+    return true
+end
 -- marca participacao em todo endemoniado com esse nome que esteja perto
 local function participou(nome)
     local me = playerPos(); if not me or nome == '' then return end
@@ -1007,8 +1044,10 @@ cacadaTexto = function(data)
         -- joga fora as mensagens velhas (mais de 8 s)
         local nova = {}
         for _, l in ipairs(lista) do if t - l.t <= 8000 then nova[#nova + 1] = l end end
-        nova[#nova + 1] = {t = t, itens = itens, slivers = contaSlivers(itens)}
+        local l = {t = t, itens = itens, slivers = contaSlivers(itens)}
+        nova[#nova + 1] = l
         lootsRecentes[nome] = nova
+        pcall(corrigeAbate, nome, l)
     end
     -- po da forja: qualquer mensagem (que nao seja de loot) com "dust" e um numero
     if not loot and low:find('dust', 1, true) then
@@ -1164,8 +1203,9 @@ local function tickCacada()
                 if morreu and cmb.bichos[id] then cmb.bichos[id].morto = t; cmb.bichos[id].hp = 0 end
                 if morreu then
                     if loot then eventoCacada('abate', id, f.pos, 'loot', f.nome..(lt.itens ~= '' and (' | '..lt.itens) or ''))
-                    elseif t - f.engajou <= CFG.PARTICIPOU_MS then eventoCacada('abate', id, f.pos, 'ajudou', f.nome)
-                    else eventoCacada('morte', id, f.pos, nil, f.nome) end
+                        abreAbate(id, f.nome, f.pos, lt.incerto and 0 or nivelLoot(lt.itens), true)
+                    elseif t - f.engajou <= CFG.PARTICIPOU_MS then eventoCacada('abate', id, f.pos, 'ajudou', f.nome); abreAbate(id, f.nome, f.pos, -1, false)
+                    else eventoCacada('morte', id, f.pos, nil, f.nome); abreAbate(id, f.nome, f.pos, -1, false) end
                 end
                 fiends[id] = nil
             end
