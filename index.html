@@ -457,9 +457,9 @@ body.visitante .arm-core .mov,body.visitante .arm-core .quero,body.visitante .ti
 #areas button span small.pg-card{display:flex;align-items:center;gap:5px;color:light-dark(#0b6b3a,#7dffb0);font-weight:600;margin-top:2px}
 #areas button span small.pg-card img{width:18px;height:18px;border-radius:50%;object-fit:cover}
 /* perseguir bicho: brilho no card e na area ao passar o mouse */
-#areas button.hl{border-color:var(--c,#ff00e6);box-shadow:0 0 0 2px var(--c,#ff00e6),0 0 18px var(--c,#ff00e6);animation:pgBrilho 1.2s ease-in-out infinite}
-@keyframes pgBrilho{50%{box-shadow:0 0 0 2px var(--c,#ff00e6),0 0 28px var(--c,#ff00e6)}}
-path.area-hl{filter:drop-shadow(0 0 1.5px currentColor)}   /* v1.14: so a borda, sutil */
+/* v1.19.3: sem animacao infinita no card e sem filter na area. O drop-shadow numa area grande (depois do
+   zoom do clique no card) fazia o Chrome redesenhar uma camada enorme a cada quadro e a tela inteira piscava. */
+#areas button.hl{border-color:var(--c,#ff00e6);box-shadow:0 0 0 2px var(--c,#ff00e6),0 0 18px var(--c,#ff00e6)}
 .pg-pop{position:fixed;z-index:14000;width:214px;background:var(--panel);color:var(--ink);border:1.5px solid var(--c,#ff00e6);border-radius:12px;padding:9px 10px 10px;
   box-shadow:0 0 18px color-mix(in srgb,var(--c,#ff00e6) 45%,transparent),0 10px 26px #0009;display:grid;gap:7px;
   opacity:0;transform:translateY(6px) scale(.92);transform-origin:var(--o,top left);transition:opacity .16s,transform .22s cubic-bezier(.2,.9,.3,1.35)}
@@ -867,7 +867,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.19.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.19.3</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1712,7 +1712,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.19.1';
+const VERSAO='v1.19.3';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1779,7 +1779,7 @@ async function startLive(){
 let canais=[],connMudouEm=Date.now(),reabrindo=false,canalGer=0;
 function abreCanais(){
   canais=[];const ger=++canalGer;
-  canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'previsao_marcas'},armRecarrega).subscribe());
+  canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'previsao_marcas'},armRecarrega).on('postgres_changes',{event:'UPDATE',schema:'public',table:'cacada'},armRecarrega).subscribe());   /* v1.19.2: loot corrigido depois */
   canais.push(sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},150);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
@@ -4020,7 +4020,7 @@ function armLixeira(D,el){
   const G=grupoDe(D,arm.quem);if(!grupoEhMeu(G)){arm.vista='quem';return armQuem(D,el)}
   const L=lixeiraDe(D,charsDoGrupo(G)),varios=charsDoGrupo(G).length>1;
   $('armSub').textContent=`Lixeira de ${G.nome}`;
-  el.innerHTML=`<div class="sp-prev-top lix-top"><span class="sp-prev-ic">🗑</span><span><b>Lixeira</b><small>${L.length?'Soul cores que você deletou do seu armazém. Restaurar devolve o soul core para o armazém.':'Nada na lixeira. Quando você deletar um soul core, ele aparece aqui.'}</small></span></div>`
+  el.innerHTML=`<div class="sp-prev-top lix-top"><span class="sp-prev-ic">🗑</span><span><b>Lixeira</b><small>${L.length?'Soul cores que saíram do seu armazém (deletados por você ou tirados da previsão do Soul Pit). Restaurar devolve o soul core para o armazém.':'Nada na lixeira. Quando você deletar um soul core, ele aparece aqui.'}</small></span></div>`
     +(L.length?`<div class="arm-cores lix-cores">${L.map(d=>{const nm=nomeMonstro(d.monstro),t=Date.parse(d.criado_em);return `<div class="arm-core lix-card">${orbHtml(d.monstro,D.ap.get(d.monstro))}<span class="t"><b>${esc(nm)} Soul Core</b><small>deletado em ${dataCurta(t)} às ${horaDe(t)}${varios?' · '+esc(d.jogador):''}</small></span>${(d.qtd||1)>1?`<span class="qtd">×${d.qtd}</span>`:''}<button class="lix-rest" data-id="${d.id}" title="Devolver para o armazém">Restaurar</button></div>`}).join('')}</div>`:'')
     +'<p class="arm-rodape">Deletar ou restaurar não muda o Highscores: ele conta o drop.</p>';
   el.querySelectorAll('.lix-rest').forEach(b=>b.onclick=async()=>{b.disabled=true;
@@ -4110,7 +4110,7 @@ function armCompPrev(D,el){
   const chip=(k,txt,c)=>`<button class="prev-chip${arm.prevDif===k?' on':''}${k===DIF_NI?' ni':''}" data-dif="${k}" aria-pressed="${arm.prevDif===k}"${c||k===''?'':' disabled'}>${txt}${k===''?'':` <b>${c}</b>`}</button>`;
   el.innerHTML=`<div class="sp-prev-top"><span class="sp-prev-ic">🔮</span><span><b>Previsão para Soul Pit</b><small>${L.length?`${L.length} ${L.length>1?'bichos':'bicho'} (${n} ${scs(n)}) que ninguém do grupo fez ainda: todo mundo precisa`:'Nenhum soul core aqui que todo mundo precise.'}${todos.length>L.length?` · ${todos.length-L.length} ${todos.length-L.length>1?'ficaram':'ficou'} de fora (alguém já fez)`:''}</small></span></div>`
     +(L.length?`<div class="prev-ctl"><label class="prev-dono">Dono <select id="prevDono"><option value="">todos</option>${donos.map(d=>`<option${arm.prevDono===d?' selected':''}>${esc(d)}</option>`).join('')}</select></label>`
-      +(membro&&marcados.length?`<button class="tirar prev-tira" id="prevTira" title="Tira do armazém compartilhado os bichos marcados (de todos os donos). Eles continuam no armazém de cada um.">Tirar todos Soul Cores marcados <b>${nMarc}</b></button>`:'')
+      +(membro&&marcados.length?`<button class="tirar prev-tira" id="prevTira" title="Tira os bichos marcados do armazém compartilhado e do armazém de cada dono (de todos os donos). No armazém de cada um, vão para a lixeira e o dono pode restaurar.">Tirar todos Soul Cores marcados <b>${nMarc}</b></button>`:'')
       +`<button class="sec prev-inv" id="prevInv" title="Inverter a ordem das dificuldades">⇅ ${arm.prevInv?'Mais fraco primeiro':'Mais forte primeiro'}</button>`
       +(L.length>3?filtroHtml('buscar na previsão'):'')+`</div>`
       +`<div class="prev-chips" role="group" aria-label="Filtrar por dificuldade">${chip('','Todas')}${(arm.prevInv?[...DIFS].reverse():DIFS).map(d=>chip(String(d.s),d.n,cnt(String(d.s)))).join('')}${chip(DIF_NI,'Não identificada',cnt(DIF_NI))}</div>`
@@ -4119,7 +4119,7 @@ function armCompPrev(D,el){
         +`<div class="arm-cores">${g.L.map(card).join('')}</div></section>`).join('')
       +(vis.length?'':'<p class="hint">Nenhum soul core com esses filtros.</p>')+'<p class="hint" id="armFiltroVazio" hidden></p>'
       :`<p class="hint">${todos.length?'Para cada soul core daqui, alguém do grupo já fez o Soul Pit.':'Ninguém colocou soul cores neste armazém ainda.'}</p>`)
-    +`<p class="arm-rodape">Quando alguém marca que já fez o Soul Pit de um bicho (na tabela do armazém), ele sai daqui. O ✓ dos cards aparece para todo o grupo; “Tirar todos Soul Cores marcados” tira esses bichos do armazém compartilhado (eles continuam no armazém de cada dono). Dificuldades do bestiário: Harmless, Trivial, Easy, Medium, Hard e Challenging.</p>`;
+    +`<p class="arm-rodape">Quando alguém marca que já fez o Soul Pit de um bicho (na tabela do armazém), ele sai daqui. O ✓ dos cards aparece para todo o grupo; “Tirar todos Soul Cores marcados” tira esses bichos do armazém compartilhado e do armazém de cada dono (no armazém de cada um, vão para a lixeira e dá para restaurar). Dificuldades do bestiário: Harmless, Trivial, Easy, Medium, Hard e Challenging.</p>`;
   const filtra=()=>{filtraCards(el);el.querySelectorAll('.prev-grupo').forEach(g=>g.hidden=!g.querySelector('.arm-core:not([hidden])'))};
   filtra();const f=$('armFiltro');if(f)f.oninput=()=>{arm.filtro=f.value;filtra()};
   const pd=$('prevDono');if(pd)pd.onchange=()=>{arm.prevDono=pd.value;desenhaArmazem()};
@@ -4130,10 +4130,10 @@ function armCompPrev(D,el){
     const {error}=await rpcArm('previsao_marcar',{p_id:A.id,p_monstro:m,p_marca:on});
     if(error){if(on)D.marcas.delete(k);else D.marcas.set(k,'alguém');desenhaArmazem();toast(/previsao_marcar/.test(error.message)?'Marcar precisa do SQL novo no Supabase.':error.message)}});
   const pt=$('prevTira');if(pt)pt.onclick=async()=>{
-    if(Date.now()>arm.confirma){arm.confirma=Date.now()+4000;pt.innerHTML=`Clique de novo para tirar ${nMarc} ${scs(nMarc)}`;pt.classList.add('confirma');return}
+    if(Date.now()>arm.confirma){arm.confirma=Date.now()+4000;pt.innerHTML=`Clique de novo: tira ${nMarc} ${scs(nMarc)} daqui e do armazém de cada dono`;pt.classList.add('confirma');return}
     pt.disabled=true;const {data,error}=await rpcArm('previsao_tirar_marcados',{p_id:A.id,p_monstros:marcados.map(G=>G.monstro)});
     if(error){pt.disabled=false;toast(/previsao_tirar_marcados/.test(error.message)?'Isso precisa do SQL novo no Supabase.':error.message);return}
-    const q=data==null?nMarc:data;toast(`${q} ${q>1?'soul cores marcados saíram':'soul core marcado saiu'} de ${A.nome}`);arm.confirma=0;carregaArmazem()};
+    const q=data==null?nMarc:data;toast(`${q} ${q>1?'soul cores marcados saíram':'soul core marcado saiu'} de ${A.nome} e do armazém de cada dono (estão na lixeira de cada um)`);arm.confirma=0;carregaArmazem()};
   el.querySelectorAll('.prev-def').forEach(s=>s.onchange=async()=>{if(!exigeConta('definir a dificuldade'))return;s.disabled=true;
     const v=s.value===''?null:+s.value,{error}=await rpcArm('bestiario_definir',{p_monstro:s.dataset.m,p_estrelas:v});
     if(error){s.disabled=false;toast(/bestiario_definir/.test(error.message)?'Definir a dificuldade precisa do SQL novo no Supabase.':error.message);return}
