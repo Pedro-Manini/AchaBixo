@@ -43,6 +43,14 @@ outra ponte que esteja lendo a mesma pasta. Se aparecer "tem DOIS AchaBixoLogger
 abra a lista de scripts do ZeroBot daquele cliente e desligue o antigo (as vezes ficou uma
 copia com outro nome ou em outra pasta).
 
+Echo Raid: o logger (v176) tambem acha Echo Raid na sua tela e, pelo raio-X, em outro
+andar. O site mostra ela no mapa (5 min) e no carrossel. Quando o raio-X acha um endemoniado
+ou uma Echo Raid em outro andar, aparece uma mensagem no jogo com o nome e o andar.
+
+Onde parou: a ponte guarda ate onde ja mandou no ponte_estado.txt (pasta da ponte) e, desde a
+v175, tambem no AchaBixoPonte_estado.txt (pasta Scripts). Assim, uma ponte extraida numa pasta
+nova continua de onde a outra parou. Nao precisa apagar nenhum dos dois.
+
 Arquivos velhos: a ponte le os arquivos em pedacos e pula de uma vez o que ja passou do
 prazo, entao log antigo nao trava mais. Mesmo assim pode apagar sem medo, com a ponte e o
 ZeroBot fechados, os AchaBixo-*.txt de personagens que nao usa mais e os

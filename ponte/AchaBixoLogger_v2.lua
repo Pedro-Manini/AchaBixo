@@ -25,9 +25,12 @@
 --  Spawns (v173): anota onde cada tipo de monstro aparece na tela (em blocos de 4x4 sqm)
 --  e grava uma linha "spawn" por minuto no arquivo de abates. O site monta o mapa de spawns.
 --  v174: so criatura do tipo monstro entra no mapa de spawns (NPC vira "npc:<nome>" e o banco o apaga).
+--  v176: Echo Raid (item 54133 no chao): linha "echo <unix> x,y,z vista|raiox|fim" no arquivo de abates.
+--  O sonar (raio-X, outro andar) mostra uma mensagem no jogo com o bicho e o andar.
+--  O botao da HUD agora se chama "Rodada de Exivas".
 -- =============================================================================
 -- versao deste script (o site avisa quem esta com o zip desatualizado)
-local LOGGER_VERSAO = 175
+local LOGGER_VERSAO = 176
 
 local CFG = {
     EXIVAS_REAIS_ESPERADAS = 14,
@@ -74,6 +77,11 @@ local CFG = {
     MOSTRAR_TREINO   = true,   -- avisa o site quando voce esta treinando (training/exercise weapon no dummy)
     DEBUG_TREINO     = false,  -- calibracao: grava mensagens e efeitos (so em area protegida) em AchaBixoLogger_v2_treino_debug.txt
     DEBUG            = false,
+    MSG_SONAR        = true,   -- v176: mensagem na tela do jogo quando o sonar (raio-X) acha algo em outro andar
+    ECHO             = true,   -- v176: procura Echo Raid (item no chao) na tela e nos andares que o cliente enxerga
+    ECHO_IDS         = {54133},-- ids do item da echo
+    ECHO_MS          = 1500,   -- seu andar a cada 1,5 s; os outros andares, um por vez
+    ECHO_REPETE_MS   = 60000,  -- enquanto a echo continua la, avisa o site de novo a cada 1 min
     HUD_X = 65, HUD_Y = 650,
 }
 
@@ -966,6 +974,16 @@ local function ehFiend(c)
     end
     return false
 end
+-- v176: andar como o site mostra (+1 = 1 acima do chao, -1 = 1 abaixo)
+local function andarTxt(z) local d = 7 - z; if d > 0 then return '+'..d elseif d < 0 then return '-'..(-d) end return '0' end
+local function msgSonar(oque, z, meuZ)
+    if not CFG.MSG_SONAR then return end
+    local dz = (meuZ or z) - z
+    local rel = dz > 0 and (' ('..dz..' acima de voce)') or dz < 0 and (' ('..(-dz)..' abaixo de voce)') or ''
+    local m = 'Sonar: '..oque..' no andar '..andarTxt(z)..rel
+    print('AchaBixoLogger '..m)
+    if Client and Client.showMessage then pcall(Client.showMessage, m) end
+end
 local function eventoCacada(tipo, id, pos, extra, nome)
     if not arquivoAbates or not pos then return end
     local linha = tipo..' '..os.time()..' '..tostring(id)..' '..pos.x..','..pos.y..','..pos.z..' '..(extra and (extra..' ') or '')..tostring(nome)
@@ -1157,6 +1175,7 @@ local function tickCacada()
                     if t - f.avisado >= CFG.AVISTADO_MS then f.avisado = t; eventoCacada('avistado', id, f.pos, nil, nome) end
                 elseif t - f.avisado >= CFG.AVISTADO_MS and t - (f.detectou or -1e9) >= CFG.AVISTADO_MS then
                     f.detectou = t; eventoCacada('detectado', id, f.pos, nil, nome)
+                    if not f.sonarMsg then f.sonarMsg = true; msgSonar(nome..' endemoniado', f.pos.z, me.z) end
                 end
             end
         elseif c then
@@ -1215,6 +1234,73 @@ end
 Timer('AchaBixoLoggerCacada', function()
     if CFG.CACAR and arquivoAbates then pcall(tickCacada) end
 end, 200, true)
+
+-- =====================================================================
+--  Echo Raid (v176): item parado no chao. Olha a sua tela (18 x 14) a cada 1,5 s e, a cada volta,
+--  mais UM dos outros andares que o cliente enxerga (ate 2 acima/abaixo, sem misturar superficie
+--  e subsolo). ~250 tiles por volta no seu andar: leve. Linhas no arquivo de abates:
+--    echo <unix> x,y,z vista   (no seu andar)   |   raiox (em outro andar)   |   fim (sumiu: alguem ativou)
+-- =====================================================================
+local echoIds = {}
+for _, i in ipairs(CFG.ECHO_IDS or {}) do echoIds[tonumber(i)] = true end
+local echos, echoAndarVez = {}, 0
+local function temEcho(x, y, z)
+    local ok, things = pcall(Map.getThings, x, y, z)
+    if not ok or type(things) ~= 'table' then return nil end
+    if #things == 0 then return nil end   -- tile que o cliente nao conhece: nao da para dizer
+    for _, th in ipairs(things) do
+        local i = tonumber(type(th) == 'table' and th.id or th)
+        if i and echoIds[i] then return true end
+    end
+    return false
+end
+local function gravaEcho(p, como)
+    if arquivoAbates then gravar(arquivoAbates, 'echo '..os.time()..' '..p.x..','..p.y..','..p.z..' '..como..'\n', 'a') end
+end
+local function varreEcho(me, z, t)
+    local dz = me.z - z             -- andar de cima aparece deslocado na tela: alarga um pouco
+    local mx = (dz == 0) and 0 or 2
+    for x = me.x - 8 - mx, me.x + 9 + mx do
+        for y = me.y - 6 - mx, me.y + 7 + mx do
+            local k = x..','..y..','..z
+            local tem = temEcho(x, y, z)
+            local E = echos[k]
+            if tem then
+                local como = (z == me.z) and 'vista' or 'raiox'
+                if not E then
+                    E = {pos = {x = x, y = y, z = z}, gravou = -1e9}; echos[k] = E
+                    if como == 'vista' then
+                        print('AchaBixoLogger Echo Raid a vista em '..k)
+                        if Client and Client.showMessage then pcall(Client.showMessage, 'Echo Raid a vista!') end
+                    else msgSonar('Echo Raid', z, me.z) end
+                end
+                E.visto = t
+                if como == 'vista' and E.como == 'raiox' and Client and Client.showMessage then pcall(Client.showMessage, 'Echo Raid a vista!') end
+                if t - E.gravou >= CFG.ECHO_REPETE_MS or (como == 'vista' and E.como ~= 'vista') then
+                    E.gravou, E.como = t, como; gravaEcho(E.pos, como)
+                end
+            elseif tem == false and E and z == me.z and math.abs(x - me.x) <= 7 and math.abs(y - me.y) <= 5 then
+                gravaEcho(E.pos, 'fim'); echos[k] = nil   -- o lugar esta na tela e ela nao esta mais la
+            end
+        end
+    end
+end
+local function tickEcho()
+    local me = playerPos(); if not me or not Map.getThings then return end
+    local t = now()
+    varreEcho(me, me.z, t)
+    if CFG.TODOS_ANDARES then
+        local lo, hi = me.z - 2, me.z + 2
+        if me.z <= 7 then lo, hi = math.max(0, lo), math.min(7, hi) else lo, hi = math.max(8, lo), math.min(15, hi) end
+        local outros = {}
+        for z = lo, hi do if z ~= me.z then outros[#outros + 1] = z end end
+        if #outros > 0 then echoAndarVez = echoAndarVez % #outros + 1; varreEcho(me, outros[echoAndarVez], t) end
+    end
+    for k, E in pairs(echos) do if t - (E.visto or 0) > 120000 then echos[k] = nil end end   -- longe ha 2 min: esquece
+end
+Timer('AchaBixoLoggerEcho', function()
+    if CFG.ECHO and arquivoAbates then pcall(tickEcho) end
+end, CFG.ECHO_MS, true)
 
 -- =====================================================================
 --  Combate ao vivo (para quem esta so assistindo no site)
@@ -1515,7 +1601,7 @@ Timer('AchaBixoLoggerPos', function()
 end, 500, true)
 
 local hx, hy = CFG.HUD_X, CFG.HUD_Y
-local botao = HUD.new(hx, hy, 'AchaBixoLogger: iniciar', true)
+local botao = HUD.new(hx, hy, 'Rodada de Exivas: iniciar', true)
 botao:setFontSize(8); botao:setDraggable(true)
 local status = HUD.new(hx, hy + 13, '', true)
 status:setFontSize(7)
@@ -1530,7 +1616,7 @@ refreshHud = function()
     end
     botao:show()
     if st.fase == 'idle' then
-        botao:setText('AchaBixoLogger: iniciar'); cor(botao, HUD_GREEN)
+        botao:setText('Rodada de Exivas: iniciar'); cor(botao, HUD_GREEN)
         if #resultados > 0 then
             local _, quebras = textoResultado():gsub('\n', '')
             status:setText('log: '..(quebras + 1)..' linhas'..(rodadaCompleta and ' | completo' or ' | parcial'))
@@ -1540,7 +1626,7 @@ refreshHud = function()
             cor(status, HUD_BLUE); status:show()
         end
     else
-        botao:setText('AchaBixoLogger: parar'); cor(botao, HUD_RED)
+        botao:setText('Rodada de Exivas: parar'); cor(botao, HUD_RED)
         local fase = (st.fase == 'waitArrive' or st.fase == 'grace') and ('-> '..(ROTA[st.i+1] and ROTA[st.i+1].cidade or 'fim'))
             or (st.fase == 'caminho') and 'acessando porto' or 'exiva moe res'
         status:setText((ROTA[st.i] and ROTA[st.i].cidade or '?')..' ['..st.i..'/'..#ROTA..'] '..fase)

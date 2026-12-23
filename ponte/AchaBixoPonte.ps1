@@ -14,12 +14,15 @@
 #  v1.18.5: le os arquivos em pedacos (log velho e grande nao trava mais o boneco no site),
 #  pula de uma vez o que passou do prazo, ignora arquivos parados do logger antigo, fecha
 #  outra ponte aberta na mesma pasta e avisa quando ha dois loggers no mesmo personagem.
+#  v1.19.4: guarda ate onde leu tambem na pasta do logger (zip novo em outra pasta nao relê
+#  6 dias de cacada), manda primeiro o que e novo quando tem muita coisa atrasada, nao manda
+#  avistado velho e manda a Echo Raid que o logger 176 ve.
 # =============================================================================
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Host.UI.RawUI.WindowTitle = 'AchaBixo Ponte'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$PONTE_VERSAO = 174   # o site avisa quem esta com a ponte desatualizada
+$PONTE_VERSAO = 175   # o site avisa quem esta com a ponte desatualizada
 
 function Escrever($cor, $txt) { Write-Host ("[{0}] {1}" -f (Get-Date -Format 'HH:mm:ss'), $txt) -ForegroundColor $cor }
 function Parar($txt) { Escrever 'Red' $txt; Read-Host 'Aperte Enter para fechar'; exit 1 }
@@ -50,6 +53,9 @@ if (-not $SITE.EndsWith('/')) { $SITE += '/' }
 $autoAtualiza = ("" + $cfg['ATUALIZAR']).Trim() -notmatch '^(nao|n|no|0|off|false)$'
 
 $estadoFile = Join-Path $dir 'ponte_estado.txt'   # ate onde cada arquivo ja foi mandado
+# v175: copia na pasta do logger. Uma ponte nova numa pasta nova (zip baixado de novo) continua de
+# onde a outra parou, em vez de reler e mandar de novo a cacada de 6 dias.
+$estadoPasta = Join-Path $pasta 'AchaBixoPonte_estado.txt'
 Escrever 'Cyan' "AchaBixo Ponte v$PONTE_VERSAO ligada. Lendo a pasta: $pasta"
 Escrever 'Cyan' "Mandando exivas dos ultimos $janela minutos. Feche esta janela para parar."
 if (("" + $cfg['NOME']).Trim()) { Escrever 'DarkGray' 'O NOME do config.txt nao e mais usado: cada personagem vai com o proprio nome.' }
@@ -146,12 +152,22 @@ function Parear {
 # ---------- personagens: um conjunto de arquivos por personagem ----------
 $sets = @{}
 $estado = @{}
-if (Test-Path $estadoFile) {
-  foreach ($l in Get-Content $estadoFile) { if ($l -match '^(.+)\|(\d+)\|(\d+)$') { $estado[$matches[1]] = @([long]$matches[2], [long]$matches[3]) } }
+foreach ($ef in @($estadoFile, $estadoPasta)) {   # dos dois, o que foi mais longe
+  if (-not (Test-Path -LiteralPath $ef)) { continue }
+  try {
+    foreach ($l in Get-Content -LiteralPath $ef) {
+      if ($l -match '^(.+)\|(\d+)\|(\d+)$') {
+        $a = [long]$matches[2]; $b = [long]$matches[3]; $k0 = $matches[1]
+        if ($estado.ContainsKey($k0)) { $a = [Math]::Max($a, $estado[$k0][0]); $b = [Math]::Max($b, $estado[$k0][1]) }
+        $estado[$k0] = @($a, $b)
+      }
+    }
+  } catch {}
 }
 function SalvarEstado {
   $linhas = @(foreach ($S in $script:sets.Values) { "{0}|{1}|{2}" -f $S.k, $S.off, $S.offCaca })
   try { Set-Content -Path $estadoFile -Value $linhas -Encoding UTF8 } catch {}
+  try { Set-Content -LiteralPath $estadoPasta -Value $linhas -Encoding UTF8 } catch {}
 }
 function NovoSet($k, $legado) {
   if ($legado) {
@@ -161,7 +177,7 @@ function NovoSet($k, $legado) {
     $S = @{ log = (Join-Path $pasta "AchaBixo-${k}-log.txt"); pos = (Join-Path $pasta "AchaBixo-${k}-pos.txt")
             caca = (Join-Path $pasta "AchaBixo-${k}-abates.txt"); cmb = (Join-Path $pasta "AchaBixo-${k}-combate.txt") }
   }
-  $S.k = $k; $S.legado = [bool]$legado; $S.nome = ''; $S.ativo = $true; $S.off = 0L; $S.offCaca = 0L
+  $S.k = $k; $S.legado = [bool]$legado; $S.nome = ''; $S.ativo = $true; $S.off = 0L; $S.offCaca = 0L; $S.vivoIni = $null; $S.vivo = 0L
   $S.lv = 0; $S.frescoEm = [datetime]::MinValue; $S.jogUlt = $null; $S.jogEnvEm = [datetime]::MinValue; $S.jogEspera = [datetime]::MinValue
   $S.logEspera = [datetime]::MinValue; $S.cacaEspera = [datetime]::MinValue
   $S.cmbUlt = $null; $S.cmbEnvEm = [datetime]::MinValue; $S.cmbEspera = [datetime]::MinValue; $S.cmbMostrou = $false
@@ -235,10 +251,11 @@ function AcharPersonagens {
 # (ponte fechada por dias, pasta com log velho) o resto vai nas proximas voltas e o boneco,
 # os exivas novos e o combate continuam indo no meio, em vez de a ponte travar por minutos.
 $LER_MAX = 256KB; $ENVIOS_MAX = 10; $ENVIOS_SEG = 0.7
-function LerNovas($arq, $off, $fn) {
+function LerNovas($arq, $off, $fn, $ate = -1L) {
   if (-not (Test-Path -LiteralPath $arq)) { return @($off, 'ok') }
   $len = (Get-Item -LiteralPath $arq).Length
   if ($len -lt $off) { $off = 0L }   # o arquivo foi apagado ou limpo
+  if ($ate -ge 0 -and $ate -lt $len) { $len = $ate }   # v175: so ate ali (o resto e lido por outro leitor)
   if ($len -le $off) { return @($off, 'ok') }
   $quer = [long][Math]::Min($len - $off, $LER_MAX)
   $fs = [IO.File]::Open($arq, 'Open', 'Read', 'ReadWrite')
@@ -525,11 +542,16 @@ function EnviarCaca($S, $line) {
   if ($line -match '^\s*spawn\s+(\d+)\s+(\d+)\s+(.+?)\s+\|\s*(.+?)\s*$') { return (EnviarSpawn $S $matches) }
   if ($line -match '^\s*rip\s+(\d+)\s+(\d+)\s+(\d+),(\d+),(\d+)\s+(.+?)\s*$') { return (EnviarRip $S $matches) }
   if ($line -match '^\s*aparencia\s+(\d+)\s+(\d+)\s+(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\s+(.+?)\s*$') { return (EnviarAparencia $matches) }
+  if ($line -match '^\s*echo\s+(\d+)\s+(\d+),(\d+),(\d+)\s+(vista|raiox|fim)\s*$') { return (EnviarEcho $S $matches) }
   if ($line -notmatch '^\s*(avistado|detectado|abate|morte)\s+(\d+)\s+(\d+)\s+(\d+),(\d+),(\d+)\s+(?:(loot|ajudou)\s+)?(.+?)(?:\s+\|\s*(.*?))?\s*$') { return 'pular' }
   $tipo = $matches[1]; $papel = $matches[7]
   if ($tipo -eq 'detectado') { $tipo = 'avistado'; $papel = 'raiox' }   # outro andar, no raio-X: vai como avistado marcado
   $quando = [DateTimeOffset]::FromUnixTimeSeconds([long]$matches[2]).ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture)
-  if ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [long]$matches[2] -gt 6 * 86400) { return 'pular' }
+  $idade = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [long]$matches[2]
+  if ($idade -gt 6 * 86400) { return 'pular' }
+  # v175: avistado/detectado velho nao serve para nada no site (o card e o aviso sao do que esta vivo):
+  # pula sem mandar. Abate e morte velhos continuam indo (ranking e armazem).
+  if ($tipo -eq 'avistado' -and $idade -gt 20 * 60) { return 'pular' }
   $m = $matches
   $body = @{ p_chave = (Auth); p_nome = (NomeDe $S); p_tipo = $tipo; p_criatura = [long]$m[3]; p_monstro = $m[8]
              p_x = [int]$m[4]; p_y = [int]$m[5]; p_z = [int]$m[6]; p_papel = $papel; p_quando = $quando; p_loot = $m[9] } | ConvertTo-Json -Compress
@@ -547,12 +569,69 @@ function EnviarCaca($S, $line) {
     return 'tentar'
   }
 }
+# ---------- echo raid (logger 176): "echo <unix> x,y,z vista|raiox|fim" ----------
+$echosAvisados = @{}; $avisouEcho = $false
+function EnviarEcho($S, $m) {
+  $quando = [long]$m[1]
+  if ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - $quando -gt 30 * 60) { return 'pular' }
+  $x = [int]$m[2]; $y = [int]$m[3]; $z = [int]$m[4]; $como = $m[5]
+  $body = @{ p_chave = (Auth); p_nome = (NomeDe $S); p_x = $x; p_y = $y; p_z = $z; p_raiox = ($como -eq 'raiox'); p_fim = ($como -eq 'fim')
+             p_quando = [DateTimeOffset]::FromUnixTimeSeconds($quando).ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture) } | ConvertTo-Json -Compress
+  try {
+    $null = Rpc 'registrar_echo' $body 10
+    $k = "$x,$y,$z"
+    if ($como -eq 'fim') { if ($script:echosAvisados.ContainsKey($k)) { Escrever 'DarkGray' ((Tag $S) + "a Echo Raid em $k sumiu (alguem ativou)"); $script:echosAvisados.Remove($k) } }
+    elseif (-not $script:echosAvisados.ContainsKey($k)) { $script:echosAvisados[$k] = $true; Escrever 'Magenta' ((Tag $S) + "Echo Raid " + $(if ($como -eq 'raiox') { 'detectada no raio-X' } else { 'achada' }) + " em $k") }
+    return 'ok'
+  } catch {
+    $det = Detalhe $_; $code = Codigo $_
+    if (Recusou $det) { return 'tentar' }
+    if ($det -match 'muitos envios') { return 'tentar' }
+    if ($det -match 'registrar_echo|Could not find') { if (-not $script:avisouEcho) { Escrever 'Yellow' 'a Echo Raid precisa do SQL novo no Supabase (o resto continua)'; $script:avisouEcho = $true }; return 'pular' }
+    if ($code -ge 400 -and $code -lt 500) { return 'pular' }
+    return 'tentar'
+  }
+}
+# Muita coisa atrasada no arquivo de cacada (ponte ficou fechada, pasta nova): o que chega de novo
+# vai na hora (leitor "vivo", do fim do arquivo) e o atrasado vai junto, aos poucos, ate encostar.
+function FimDeLinha($arq, $len) {
+  # comeco da linha depois do ultimo fim de linha (assim os dois leitores nao cortam uma linha no meio)
+  $fs = [IO.File]::Open($arq, 'Open', 'Read', 'ReadWrite')
+  try {
+    $q = [long][Math]::Min($len, 8192); $null = $fs.Seek($len - $q, 'Begin')
+    $buf = New-Object byte[] $q; $n = $fs.Read($buf, 0, $buf.Length)
+    $p = [Array]::LastIndexOf($buf, [byte]10, $n - 1)
+    if ($p -lt 0) { return -1L }
+    return ($len - $q + $p + 1)
+  } finally { $fs.Close() }
+}
 function Caca($S) {
   if ((Get-Date) -lt $S.cacaEspera) { return }
   $novo = PularVelhas $S.caca $S.offCaca ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - 6 * 86400) ((Tag $S) + 'cacada')
   if ($novo -ne $S.offCaca) { $S.offCaca = $novo; SalvarEstado }
-  $r = LerNovas $S.caca $S.offCaca { param($line) EnviarCaca $S $line }
+  if ($null -eq $S.vivoIni -and (Test-Path -LiteralPath $S.caca)) {
+    $len = (Get-Item -LiteralPath $S.caca).Length
+    if ($len - $S.offCaca -gt 32KB) {
+      $fim = -1L; try { $fim = FimDeLinha $S.caca $len } catch {}
+      if ($fim -gt $S.offCaca) {
+        $S.vivoIni = $fim; $S.vivo = $fim
+        Escrever 'DarkGray' ("{0}cacada: {1:N0} KB atrasados. O que acontecer agora vai primeiro; o atrasado vai junto, aos poucos." -f (Tag $S), (($fim - $S.offCaca) / 1KB))
+      }
+    }
+  }
+  if ($null -ne $S.vivoIni) {
+    $r = LerNovas $S.caca $S.vivo { param($line) EnviarCaca $S $line }
+    if ($r[0] -lt $S.vivoIni) { $S.vivoIni = $null; $S.offCaca = $r[0]; SalvarEstado }   # arquivo limpo: volta a um leitor so
+    else { $S.vivo = $r[0] }
+    if ($r[1] -eq 'tentar') { $S.cacaEspera = (Get-Date).AddSeconds(20); return }
+  }
+  $ate = if ($null -ne $S.vivoIni) { [long]$S.vivoIni } else { -1L }
+  $r = LerNovas $S.caca $S.offCaca { param($line) EnviarCaca $S $line } $ate
   if ($r[0] -ne $S.offCaca) { $S.offCaca = $r[0]; SalvarEstado }
+  if ($null -ne $S.vivoIni -and $S.offCaca -ge $S.vivoIni) {   # o atrasado encostou no vivo
+    $S.offCaca = $S.vivo; $S.vivoIni = $null; SalvarEstado
+    Escrever 'DarkGray' ((Tag $S) + 'cacada: o atrasado terminou de ir.')
+  }
   if ($r[1] -eq 'tentar') { $S.cacaEspera = (Get-Date).AddSeconds(20) }
 }
 
