@@ -950,7 +950,7 @@ body.so-ver .arm-core .del,body.so-ver .sp-limpa,body.so-ver .sp-sc .menos{displ
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.22.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.22.1</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1811,7 +1811,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.22.0';
+const VERSAO='v1.22.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2026,85 +2026,174 @@ function imgAndar(z){
   if(imgsAndar.size>5){for(const k of imgsAndar.keys()){if(Math.abs(k-Z)>1){imgsAndar.delete(k);break}}}
   return p;
 }
-/* ---- v1.22: mapa com as sprites do jogo (pasta sprites/, uns 77 MB, baixada so por quem liga e so o que olha) ----
-   De perto (zoom 3 e 4) o navegador monta cada pedaco com as sprites; de longe usa o mesmo mapa ja reduzido
-   (4 px por sqm, ou 1 px no zoom mais distante). Onde o Taleon e diferente do mapa conhecido fica um quadrado de cor.
-     sprites/itens.json  item -> [camada, desloca x, y, altura, empilha, pw, ph, pd, gancho, pendura, [pagina, celula, w, h, ...]]
-     sprites/a/N.webp    paginas de sprites, celulas de 32 px, 32 por linha
-     sprites/c/Z.bin     itens de cada sqm do andar, em pedacos de 512x512 sqm
-     sprites/l/Z.bin     andar reduzido: 'geral' (1 px), 'fundo' (cor de cada sqm) e pedacos de 128x128 sqm em 4 px
-   SPR_V so muda quando a pasta sprites/ mudar: assim um site novo nao faz baixar tudo de novo. */
-const SPR_V='1',SPR={on:false,itens:null,cache:new Map(),tok:0};
-/* guarda o que ja baixou, tirando o usado ha mais tempo quando passa do limite do tipo */
-const SPR_MAX={a:40,c:3,l:3,p:14,b:160,g:5,f:5};
-function sprGuarda(tipo,k,f){
-  const m=SPR.cache,ch=tipo+':'+k;let p=m.get(ch);
-  if(p){m.delete(ch);m.set(ch,p);return p}
-  p=f().catch(e=>{m.delete(ch);throw e});m.set(ch,p);
-  let n=0;for(const q of m.keys())if(q.startsWith(tipo+':'))n++;
-  if(n>SPR_MAX[tipo])for(const q of m.keys())if(q.startsWith(tipo+':')){m.delete(q);break}
-  return p;
-}
-const sprBaixa=async u=>{const r=await fetch('sprites/'+u+'?v='+SPR_V);if(!r.ok)throw new Error('sprites/'+u+' '+r.status);return r};
-const sprItens=()=>SPR.itens||(SPR.itens=sprBaixa('itens.json').then(r=>r.json()).catch(e=>{SPR.itens=null;throw e}));
-const sprPacote=(tipo,z)=>sprGuarda(tipo,z,async()=>{const b=await(await sprBaixa(tipo+'/'+z+'.bin')).arrayBuffer(),n=new DataView(b).getUint32(4,true);
-  return{b,ini:8+n,ix:JSON.parse(new TextDecoder().decode(new Uint8Array(b,8,n)))}});
-const sprParte=(p,k)=>{const i=p.ix[k];return i?new Blob([new Uint8Array(p.b,p.ini+i[0],i[1]-i[0])]):null};
-const sprPagina=i=>sprGuarda('a',i,async()=>createImageBitmap(await(await sprBaixa('a/'+i+'.webp')).blob()));
-const sprImagem=(tipo,z,k)=>sprGuarda(tipo,z+'_'+k,async()=>{const q=sprParte(await sprPacote('l',z),k);return q?createImageBitmap(q):null});
-const sprPedaco=(z,x,y)=>sprGuarda('p',z+'_'+x+'_'+y,async()=>{const q=sprParte(await sprPacote('c',z),x+'_'+y);if(!q)return null;
-  const v=new Uint16Array(await new Response(q.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),ix=new Uint32Array(262144);
-  let n=0;for(let i=0;i<v.length;){if(v[i]>=0xF000){n+=v[i++]&4095;continue}ix[n++]=i+1;i+=1+(v[i]&255)}
-  return{v,ix}});
-/* um pedaco por vez, devolvendo a vez ao navegador entre eles: o mapa continua respondendo enquanto desenha */
-let sprFilaP=Promise.resolve();
-const sprVez=()=>sprFilaP=sprFilaP.then(()=>new Promise(r=>setTimeout(r)));
-/* desenha num canvas o pedaco do mapa que comeca em sx,sy e tem lado sqm; vale() diz se o pedido ainda interessa */
-async function sprPinta(t,z,zoom,sx,sy,lado,vale){
-  const k=t.width/lado,g=t.getContext('2d'),ax=Math.max(0,sx),ay=Math.max(0,sy),bx=Math.min(W,sx+lado),by=Math.min(H,sy+lado);
-  const poe=(im,esc,ox,oy,x0,y0,x1,y1)=>g.drawImage(im,(x0-ox)*esc,(y0-oy)*esc,(x1-x0)*esc,(y1-y0)*esc,(x0-sx)*k,(y0-sy)*k,(x1-x0)*k,(y1-y0)*k);
-  if(zoom<3){
-    const geral=await sprImagem('g',z,'geral');if(!vale())return;
-    g.clearRect(0,0,t.width,t.height);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';if(geral)poe(geral,1,0,0,ax,ay,bx,by);
-    if(k<=1)return;
-    const ps=[];for(let y=Math.floor(ay/128);y*128<by;y++)for(let x=Math.floor(ax/128);x*128<bx;x++)ps.push([x*128,y*128,sprImagem('b',z,x+'_'+y)]);
-    const im=await Promise.all(ps.map(p=>p[2]));if(!vale())return;
-    ps.forEach(([x,y],i)=>{if(im[i])poe(im[i],4,x,y,Math.max(ax,x),Math.max(ay,y),Math.min(bx,x+128),Math.min(by,y+128))});
-    return;
+/* ---- v1.22: mapa com as sprites do jogo (pasta sprites/, baixada so por quem liga, e so o que olha) ----
+   O mapa existe em 5 tamanhos, em blocos: 1, 2, 4 e 8 px por sqm vem prontos (imagem de 1024 px) e 32 px por sqm,
+   o tamanho original da sprite, e montado na hora por um Worker (blocos de 16x16 sqm), sem travar o site.
+   Cada pedaco da tela mostra na hora o melhor tamanho que ja esta na memoria e vai trocando pelo mais nitido;
+   por isso nunca fica vazio ao dar zoom.
+     sprites/mapa.json     m: blocos que existem (tamanho_andar_x_y -> 0, ou o nome de um bloco igual); c: pedacos de itens
+     sprites/m/*.webp      os blocos prontos
+     sprites/itens.json    itens: item -> [camada, desloca x, y, altura, empilha, pw, ph, pd, gancho, pendura, [pagina, celula, w, h, ...]]
+                           cores: a cor de cada sqm sem sprite
+     sprites/a/N.webp      paginas de sprites, celulas de 32 px, 16 por linha
+     sprites/c/Z_X_Y.bin   itens de 256x256 sqm: 0xF000|n = n vazios; senao cor<<8|quantos itens, e os itens
+   Tudo fica guardado no navegador (Cache API). SPR_V so muda quando a pasta sprites/ mudar. */
+const SPR_V='2',SPR={on:false,man:null,mem:new Map(),fila:new Map(),voando:0,tok:0,op:null,espera:new Map(),id:0};
+const SPR_BASE=new URL('sprites/',document.baseURI).href,SPR_MAX={img:32,det:110};
+/* roda dentro do Worker: nao pode usar nada de fora */
+function sprOperario(){
+  let BASE,V,guarda=null,itens=null;const pag=new Map(),ped=new Map(),X0=31744,Y0=30976,L=512,B=16;
+  const cv=new OffscreenCanvas(L,L),g=cv.getContext('2d');
+  const baixa=async u=>{const end=BASE+u+'?v='+V;let c=null;try{c=await guarda;const r=c&&await c.match(end);if(r)return r}catch(e){}
+    const r=await fetch(end);if(!r.ok)throw new Error(u+' '+r.status);if(c)c.put(end,r.clone()).catch(()=>{});return r};
+  const lembra=(m,max,k,f)=>{let p=m.get(k);if(p){m.delete(k);m.set(k,p);return p}p=f().catch(e=>{m.delete(k);throw e});m.set(k,p);if(m.size>max)m.delete(m.keys().next().value);return p};
+  const lerItens=()=>itens||(itens=baixa('itens.json').then(r=>r.json()).catch(e=>{itens=null;throw e}));
+  const pagina=i=>lembra(pag,170,i,async()=>createImageBitmap(await(await baixa('a/'+i+'.webp')).blob()));
+  const pedaco=(z,x,y)=>lembra(ped,16,z+'_'+x+'_'+y,async()=>{
+    const r=await baixa('c/'+z+'_'+x+'_'+y+'.bin'),v=new Uint16Array(await new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()),ix=new Uint32Array(65536);
+    let n=0;for(let i=0;i<v.length;){if(v[i]>=0xF000){n+=v[i++]&4095;continue}ix[n++]=i+1;i+=1+(v[i]&255)}
+    return{v,ix}});
+  /* junta os sqm de um retangulo e as paginas de sprites que ele usa */
+  async function junta(z,x0,y0,x1,y1,tem){
+    const M=(await lerItens()).itens,cs={},T=[],usa=new Set();
+    await Promise.all(tem.map(async([x,y])=>{cs[x+'_'+y]=await pedaco(z,x,y)}));
+    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const q=cs[(x>>8)+'_'+(y>>8)];if(!q)continue;const i=q.ix[(y&255)*256+(x&255)];if(!i)continue;
+      const h=q.v[i-1],a=q.v.subarray(i,i+(h&255));T.push([x,y,a,h>>8]);for(const d of a){const m=M[d];if(m)for(let e=0;e<m[10].length;e+=4)usa.add(m[10][e])}}
+    const P={};await Promise.all([...usa].map(async i=>{P[i]=await pagina(i)}));return{M,T,P};
   }
-  const [M,fundo]=await Promise.all([sprItens(),sprImagem('f',z,'fundo')]),xs=Math.floor(ax),ys=Math.floor(ay),xe=Math.min(W-1,Math.ceil(bx)+1),ye=Math.min(H-1,Math.ceil(by)+1);
-  const cs={},pd=[];for(let y=ys>>9;y<=ye>>9;y++)for(let x=xs>>9;x<=xe>>9;x++)pd.push(sprPedaco(z,x,y).then(p=>cs[x+'_'+y]=p));
-  await Promise.all(pd);await sprVez();if(!vale())return;
-  const T=[],usa=new Set();
-  for(let y=ys;y<=ye;y++)for(let x=xs;x<=xe;x++){
-    const q=cs[(x>>9)+'_'+(y>>9)];if(!q)continue;const i=q.ix[(y&511)*512+(x&511)];if(!i)continue;
-    const a=q.v.subarray(i,i+(q.v[i-1]&255));T.push([x,y,a]);for(const d of a){const m=M[d];if(m)for(let e=0;e<m[10].length;e+=4)usa.add(m[10][e])}
-  }
-  const P={};await Promise.all([...usa].map(async i=>{P[i]=await sprPagina(i)}));await sprVez();if(!vale())return;
-  g.clearRect(0,0,t.width,t.height);g.imageSmoothingEnabled=false;if(fundo)poe(fundo,1,0,0,ax,ay,bx,by);
-  g.imageSmoothingEnabled=k<32;g.imageSmoothingQuality='medium';const s=k/32;
-  /* primeiro o chao de todos, depois o resto na ordem do jogo (borda, parede, item, por cima) */
-  for(let ps=0;ps<2;ps++)for(const [x,y,a] of T){
-    let alt=0,gan=0;for(const d of a)if(M[d]&&M[d][8])gan=M[d][8];
-    for(let o=ps?1:0;o<(ps?5:1);o++)for(const d of a){
-      const m=M[d];if(!m||m[0]!==o||!m[10].length)continue;
-      let px=m[4]?0:(x+X0)%m[5],py=m[4]?0:(y+Y0)%m[6];if(m[9]){px=gan===1&&m[5]>1?1:gan===2&&m[5]>2?2:0;py=0}
-      const c=m[10];let i=(((z%m[7])*m[6]+py)*m[5]+px)*4;if(i>=c.length)i=0;
-      const w=c[i+2]*32,h=c[i+3]*32,q=c[i+1];
-      g.drawImage(P[c[i]],q%32*32,(q>>5)*32,w,h,((x-sx+1)*32-w-m[1]-alt)*s,((y-sy+1)*32-h-m[2]-alt)*s,w*s,h*s);
-      alt=Math.min(24,alt+m[3]);
+  async function desenha(z,bx,by,tem){
+    const x0=bx*B,y0=by*B,{M,T,P}=await junta(z,x0,y0,x0+B+2,y0+B+2,tem),cor=(await lerItens()).cores;
+    g.clearRect(0,0,L,L);g.imageSmoothingEnabled=false;
+    for(const [x,y,,c] of T)if(c){g.fillStyle=cor[c];g.fillRect((x-x0)*32,(y-y0)*32,32,32)}
+    /* primeiro o chao de todos, depois o resto na ordem do jogo (borda, parede, item, por cima) */
+    for(let ps=0;ps<2;ps++)for(const [x,y,a] of T){
+      let alt=0,gan=0;for(const d of a)if(M[d]&&M[d][8])gan=M[d][8];
+      for(let o=ps?1:0;o<(ps?5:1);o++)for(const d of a){
+        const m=M[d];if(!m||m[0]!==o||!m[10].length)continue;
+        let px=m[4]?0:(x+X0)%m[5],py=m[4]?0:(y+Y0)%m[6];if(m[9]){px=gan===1&&m[5]>1?1:gan===2&&m[5]>2?2:0;py=0}
+        const c=m[10];let i=(((z%m[7])*m[6]+py)*m[5]+px)*4;if(i>=c.length)i=0;
+        const w=c[i+2]*32,h=c[i+3]*32,q=c[i+1];
+        g.drawImage(P[c[i]],q%16*32,(q>>4)*32,w,h,(x-x0+1)*32-w-m[1]-alt,(y-y0+1)*32-h-m[2]-alt,w,h);
+        alt=Math.min(24,alt+m[3]);
+      }
     }
+    return cv.transferToImageBitmap();
+  }
+  /* com o resto parado, vai guardando no navegador as paginas que faltam: dali em diante o zoom de perto nao espera a internet */
+  let ultimo=0,aquecendo=false;
+  async function aquece(n){if(aquecendo||!guarda)return;aquecendo=true;const c=await guarda;if(!c)return;
+    for(let i=0;i<n;i++){while(Date.now()-ultimo<700)await new Promise(r=>setTimeout(r,300));
+      try{const end=BASE+'a/'+i+'.webp?v='+V;if(!await c.match(end)){const r=await fetch(end,{priority:'low'});if(r.ok)await c.put(end,r)}}catch(e){return}}}
+  onmessage=async ev=>{const d=ev.data;
+    if(d.base){BASE=d.base;V=d.v;if(self.caches)guarda=caches.open('achabixo-sprites-'+V).catch(()=>null);return}
+    if(d.aquece){aquece(d.aquece);return}
+    ultimo=Date.now();
+    if(d.prepara){junta(...d.prepara).catch(()=>{});return}
+    try{const im=await desenha(...d.bloco);ultimo=Date.now();postMessage({id:d.id,im},[im])}catch(e){postMessage({id:d.id,erro:String(e&&e.message||e)})}};
+}
+function sprLigaOperario(){
+  if(SPR.op!==null)return SPR.op;
+  if(!window.Worker||!window.OffscreenCanvas||!window.DecompressionStream)return SPR.op=false;   /* navegador antigo: fica no tamanho de 8 px */
+  try{
+    const w=new Worker(URL.createObjectURL(new Blob(['('+sprOperario+')()'],{type:'text/javascript'})));
+    w.postMessage({base:SPR_BASE,v:SPR_V});
+    w.onmessage=ev=>{const e=SPR.espera.get(ev.data.id);if(!e){if(ev.data.im)ev.data.im.close();return}SPR.espera.delete(ev.data.id);SPR.voando--;
+      if(ev.data.erro)e.nao(new Error(ev.data.erro));else e.sim(ev.data.im);sprAnda();
+      if(!SPR.aqueceu&&!(navigator.connection&&navigator.connection.saveData)){SPR.aqueceu=true;w.postMessage({aquece:SPR.man.paginas})}};
+    w.onerror=e=>{console.warn('sprites',e.message);SPR.op=false;for(const x of SPR.espera.values())x.nao(new Error('worker'));SPR.espera.clear();SPR.voando=0};
+    SPR.op=w;
+  }catch(e){SPR.op=false}
+  return SPR.op;
+}
+let sprCofre;function sprGuarda(){return sprCofre||(sprCofre=(async()=>{try{for(const k of await caches.keys())if(k.startsWith('achabixo-sprites-')&&k!=='achabixo-sprites-'+SPR_V)caches.delete(k);return await caches.open('achabixo-sprites-'+SPR_V)}catch(e){return null}})())}
+async function sprBaixa(u){const end=SPR_BASE+u+'?v='+SPR_V,c=await sprGuarda();try{const r=c&&await c.match(end);if(r)return r}catch(e){}
+  const r=await fetch(end);if(!r.ok)throw new Error('sprites/'+u+' '+r.status);if(c)c.put(end,r.clone()).catch(()=>{});return r}
+const sprMapa=()=>SPR.man?Promise.resolve(SPR.man):sprBaixa('mapa.json').then(r=>r.json()).then(j=>{j.c=new Set(j.c);return SPR.man=j});
+const sprLado=l=>l===32?16:1024/l;                         /* quantos sqm tem um bloco de cada tamanho */
+/* o bloco (l = px por sqm): {v: imagem ou null se nao existe, p: promessa}; na memoria ficam so os mais recentes */
+function sprBloco(l,z,x,y,vale){
+  const k=l+'_'+z+'_'+x+'_'+y,m=SPR.mem;let e=m.get(k);
+  if(e){m.delete(k);m.set(k,e);if(e.q&&vale)e.q.vales.push(vale);return e}
+  e={l,z,v:undefined};
+  if(l===32){
+    const tem=[];for(let cy=y*16>>8;cy<=(y*16+17)>>8;cy++)for(let cx=x*16>>8;cx<=(x*16+17)>>8;cx++)if(SPR.man.c.has(z+'_'+cx+'_'+cy))tem.push([cx,cy]);
+    if(!tem.length){e.v=null;e.p=Promise.resolve(null)}
+    else e.p=new Promise((sim,nao)=>{e.q={z,x,y,tem,sim,nao,vales:vale?[vale]:[]};SPR.fila.set(k,e.q);Promise.resolve().then(sprAnda)});
+  }else{
+    const f=SPR.man.m[k];
+    if(f===undefined){e.v=null;e.p=Promise.resolve(null)}
+    else e.p=sprBaixa('m/'+(f||k)+'.webp').then(r=>r.blob()).then(createImageBitmap);
+  }
+  if(e.v===undefined)e.p=e.p.then(v=>{e.v=v;e.q=null;return v},er=>{if(m.get(k)===e)m.delete(k);throw er});
+  m.set(k,e);
+  const det=l===32;let n=0;for(const q of m.values())if(q.v&&(q.l===32)===det)n++;
+  if(n>(det?SPR_MAX.det:SPR_MAX.img))for(const [kq,q] of m)if(q.v&&(q.l===32)===det&&(q.l!==1||Math.abs(q.z-Z)>1)){m.delete(kq);setTimeout(()=>q.v.close(),4000);break}
+  return e;
+}
+/* manda para o Worker primeiro o que esta mais perto do centro, e joga fora o que ja saiu da tela */
+function sprAnda(){
+  if(!SPR.fila.size||SPR.voando>=4||!sprLigaOperario())return;
+  const c=map.getCenter();let mk=null,md=1e9;
+  for(const [k,q] of SPR.fila){
+    if(!q.vales.some(f=>f())){SPR.fila.delete(k);q.nao(SPR_VELHO);continue}
+    const d=Math.hypot(q.x*16+8-c.lng,q.y*16+8+c.lat);if(d<md){md=d;mk=k}
+  }
+  if(!mk)return;
+  const q=SPR.fila.get(mk),id=++SPR.id;SPR.fila.delete(mk);SPR.voando++;SPR.espera.set(id,q);
+  SPR.op.postMessage({id,bloco:[q.z,q.x,q.y,q.tem]});sprAnda();
+}
+const SPR_VELHO=new Error('saiu da tela'),SPR_TAM=[1,2,4,8,32];
+/* pinta com o que ja esta na memoria, do menor para o maior; diz se o tamanho pedido ficou completo */
+function sprPoe(t,z,quer,sx,sy,lado){
+  const k=t.width/lado,g=t.getContext('2d'),bx=Math.min(W,sx+lado),by=Math.min(H,sy+lado),ax=Math.max(0,sx),ay=Math.max(0,sy);
+  const camadas=[];let cheio=0;
+  for(const l of SPR_TAM){if(l>quer)break;const n=sprLado(l),q=[];let falta=0;
+    for(let y=Math.floor(ay/n);y*n<by;y++)for(let x=Math.floor(ax/n);x*n<bx;x++){const e=SPR.mem.get(l+'_'+z+'_'+x+'_'+y);if(!e||e.v===undefined)falta++;else if(e.v)q.push([x*n,y*n,e.v,n,l])}
+    if(!falta){cheio=l;camadas.length=0}
+    camadas.push(q)}
+  if(!cheio)return 0;
+  g.clearRect(0,0,t.width,t.height);
+  for(const q of camadas)for(const [x,y,im,n,l] of q){
+    const x0=Math.max(ax,x),y0=Math.max(ay,y),x1=Math.min(bx,x+n),y1=Math.min(by,y+n),X=v=>Math.round((v-sx)*k),Y=v=>Math.round((v-sy)*k);
+    g.imageSmoothingEnabled=!(l===32&&k%32===0);g.imageSmoothingQuality='high';
+    g.drawImage(im,(x0-x)*l,(y0-y)*l,(x1-x0)*l,(y1-y0)*l,X(x0),Y(y0),X(x1)-X(x0),Y(y1)-Y(y0))}
+  return cheio;
+}
+/* deixa o pedaco da tela no tamanho certo para o zoom, em etapas; pronto() avisa assim que ha algo para mostrar */
+async function sprPinta(t,z,zoom,sx,sy,lado,vale,pronto){
+  const k=t.width/lado,quer=zoom>=4&&sprLigaOperario()?32:SPR_TAM.find(l=>l<32&&l*1.3>=k)||8;
+  let tem=sprPoe(t,z,quer,sx,sy,lado);if(tem)pronto();
+  const etapas=quer===32?[1,8,32]:quer===1?[1]:[1,quer];
+  for(const l of etapas){
+    if(l<=tem)continue;const n=sprLado(l),ps=[];
+    for(let y=Math.floor(Math.max(0,sy)/n);y*n<Math.min(H,sy+lado);y++)for(let x=Math.floor(Math.max(0,sx)/n);x*n<Math.min(W,sx+lado);x++)ps.push(sprBloco(l,z,x,y,vale).p);
+    if(l===8&&quer===32){Promise.all(ps).then(()=>{if(vale()&&tem<8){tem=Math.max(tem,sprPoe(t,z,32,sx,sy,lado));pronto()}},()=>{});continue}   /* nao espera o de 8 para pedir o original */
+    await Promise.all(ps);if(!vale())return;
+    tem=Math.max(tem,sprPoe(t,z,quer,sx,sy,lado));pronto();
   }
 }
+/* parado, ja busca o que o proximo zoom para dentro vai precisar no meio da tela */
+let sprAntesT=0;
+function sprAdianta(){clearTimeout(sprAntesT);if(!SPR.on||!SPR.man)return;
+  sprAntesT=setTimeout(()=>{if(!SPR.on||zoomSuave.alvo!=null)return;
+    const q=map.getZoom(),s=Math.pow(2,q),sz=map.getSize(),c=map.getCenter(),dx=sz.x/s/4,dy=sz.y/s/4,x0=Math.max(0,c.lng-dx),x1=Math.min(W-1,c.lng+dx),y0=Math.max(0,-c.lat-dy),y1=Math.min(H-1,-c.lat+dy),z=Z;
+    if(x1<=x0||y1<=y0)return;
+    for(const l of q<0?[2]:q<1?[4]:q<4?[8]:[]){const n=sprLado(l);for(let y=Math.floor(y0/n);y*n<=y1;y++)for(let x=Math.floor(x0/n);x*n<=x1;x++)sprBloco(l,z,x,y).p.catch(()=>{})}
+    for(const v of [z-1,z+1])if(v>=0&&v<16)for(let y=0;y<3;y++)for(let x=0;x<3;x++)sprBloco(1,v,x,y).p.catch(()=>{});
+    if(q>=2&&q<4&&sprLigaOperario()){const tem=[],a=Math.floor(x0),b=Math.floor(y0),d=Math.ceil(x1)+2,e=Math.ceil(y1)+2;
+      for(let cy=b>>8;cy<=(e-1)>>8;cy++)for(let cx=a>>8;cx<=(d-1)>>8;cx++)if(SPR.man.c.has(z+'_'+cx+'_'+cy))tem.push([cx,cy]);
+      SPR.op.postMessage({prepara:[z,a,b,d,e,tem]})}
+  },250)}
+map.on('moveend zoomend',sprAdianta);
 const CamadaAndar=L.GridLayer.extend({
-  options:{tileSize:256,minZoom:-3,maxZoom:4,minNativeZoom:-3,maxNativeZoom:4,keepBuffer:3,updateWhenZooming:true,className:'camada-andar'},
+  options:{tileSize:256,minZoom:-3,maxZoom:5,minNativeZoom:-3,maxNativeZoom:5,keepBuffer:3,updateWhenZooming:true,className:'camada-andar'},
   setAndar(z){this._andar=z;if(SPR.on)this._redesenha();imgAndar(z).then(im=>{if(this._andar!==z)return;this._img=im;if(!SPR.on)this._redesenha()});
     for(const v of [z-1,z+1]) if(v>=0&&v<=15) setTimeout(()=>imgAndar(v),1500)},   /* ja deixa os vizinhos prontos */
   _redesenha(){if(!this._tiles)return;for(const k in this._tiles){const t=this._tiles[k];this._pinta(t.el,t.coords)}},
-  createTile(c){const t=document.createElement('canvas');t.className='tile-andar';const d=Math.min(2,window.devicePixelRatio||1);
-    t.width=t.height=Math.round(256*d);this._pinta(t,c);return t},
-  _pinta(t,c){const vez=t._vez=(t._vez||0)+1;
-    if(SPR.on){this._pintaSprites(t,c,vez);return}
+  createTile(c,pronto){const t=document.createElement('canvas');t.className='tile-andar';const d=Math.min(2,window.devicePixelRatio||1);
+    t.width=t.height=Math.round(256*d);if(!SPR.on)requestAnimationFrame(()=>pronto(null,t));this._pinta(t,c,pronto);return t},
+  _pinta(t,c,pronto){const vez=t._vez=(t._vez||0)+1;
+    if(SPR.on){this._pintaSprites(t,c,vez,pronto);return}
     const g=t.getContext('2d');g.clearRect(0,0,t.width,t.height);const im=this._img;if(!im)return;
     const s=Math.pow(2,c.z),lado=256/s,sx=c.x*lado,sy=c.y*lado;
     if(sx>=W||sy>=H||sx+lado<=0||sy+lado<=0) return;
@@ -2112,9 +2201,12 @@ const CamadaAndar=L.GridLayer.extend({
     const ax=Math.max(0,sx),ay=Math.max(0,sy),bx=Math.min(W,sx+lado),by=Math.min(H,sy+lado),k=t.width/lado;
     g.imageSmoothingEnabled=s<1;if(s<1)g.imageSmoothingQuality='high';
     g.drawImage(im,ax,ay,bx-ax,by-ay,(ax-sx)*k,(ay-sy)*k,(bx-ax)*k,(by-ay)*k)},
-  _pintaSprites(t,c,vez){const z=this._andar,s=Math.pow(2,c.z),lado=256/s,sx=c.x*lado,sy=c.y*lado;
-    if(z==null||sx>=W||sy>=H||sx+lado<=0||sy+lado<=0)return;
-    sprOcupa(1);sprPinta(t,z,c.z,sx,sy,lado,()=>t._vez===vez&&SPR.on).catch(sprFalhou).finally(()=>sprOcupa(-1))}
+  _pintaSprites(t,c,vez,pronto){const z=this._andar,s=Math.pow(2,c.z),lado=256/s,sx=c.x*lado,sy=c.y*lado,k=this._tileCoordsToKey(c);
+    let avisou=!pronto;const avisa=()=>{if(!avisou){avisou=true;requestAnimationFrame(()=>pronto(null,t))}};
+    if(z==null||sx>=W||sy>=H||sx+lado<=0||sy+lado<=0){avisa();return}
+    const vale=()=>t._vez===vez&&SPR.on&&!!this._tiles[k]&&this._tiles[k].el===t;
+    sprOcupa(1);sprPinta(t,z,c.z,sx,sy,lado,()=>t._vez===vez&&SPR.on&&(!t._viu||vale()),avisa).catch(e=>{avisa();if(e!==SPR_VELHO)sprFalhou(e)}).finally(()=>sprOcupa(-1));
+    Promise.resolve().then(()=>t._viu=true)}
 });
 let sprN=0;function sprOcupa(d){sprN+=d;$('btnSprites').setAttribute('aria-busy',sprN>0)}
 let sprErroT=0;function sprFalhou(e){console.warn('sprites',e);if(Date.now()-sprErroT>8000){sprErroT=Date.now();toast('Uma parte do mapa real não carregou. Mova o mapa para tentar de novo.')}}
@@ -2146,12 +2238,16 @@ $('map').addEventListener('wheel',ev=>{
   if(!q.raf)q.raf=requestAnimationFrame(zsQuadro);
 },{passive:false});
 map.on('dragstart',zsPara);
+map._fadeOriginal=map._fadeAnimated;
 /* liga/desliga o mapa real; a escolha fica guardada neste navegador */
 async function ligaSprites(on,avisa){
   const b=$('btnSprites'),vez=++SPR.tok;
-  if(on){b.setAttribute('aria-busy','true');try{await sprItens()}catch(e){if(vez===SPR.tok){b.setAttribute('aria-busy',sprN>0);if(avisa)toast('Não achei o mapa real no site. A pasta sprites precisa estar no GitHub.')}return}if(vez!==SPR.tok)return;b.setAttribute('aria-busy',sprN>0)}
+  if(on){b.setAttribute('aria-busy','true');try{await sprMapa();const ps=[];for(let y=0;y<3;y++)for(let x=0;x<3;x++)ps.push(sprBloco(1,Z,x,y).p);await Promise.all(ps)}catch(e){if(vez===SPR.tok){b.setAttribute('aria-busy',sprN>0);if(avisa)toast('Não achei o mapa real no site. A pasta sprites precisa estar no GitHub.')}return}if(vez!==SPR.tok)return;b.setAttribute('aria-busy',sprN>0)}
   SPR.on=on;b.setAttribute('aria-checked',on);document.body.classList.toggle('mapa-sprites',on);if(avisa)save('ff-sprites',on);
-  if(!on)SPR.cache.clear();base._redesenha();
+  /* com sprites: um zoom a mais (tamanho original da sprite) e sem o esmaecer dos pedacos, que parecia piscada */
+  map._fadeAnimated=on?false:map._fadeOriginal;base.options.keepBuffer=on?1:3;map.setMaxZoom(on?5:4);
+  if(!on){SPR.fila.clear();for(const e of SPR.mem.values())if(e.v)e.v.close();SPR.mem.clear()}
+  base._redesenha();if(on)sprAdianta();
 }
 $('btnSprites').onclick=()=>ligaSprites(!SPR.on,true);
 if(load('ff-sprites',false)===true)ligaSprites(true,false);
