@@ -198,6 +198,9 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .av.sem-outfit .av-nome{top:34px}
 .av-invis{display:none;position:absolute;left:32px;top:32px;width:32px;height:32px;image-rendering:pixelated;pointer-events:none}
 .av.invisivel .av-img{display:none!important}.av.invisivel .av-invis{display:block}.av.invisivel .av-nome{top:30px}
+/* dentro da banheira de house (v1.20.1): o desenho ocupa o mesmo quadro de 64 do outfit */
+.av-banho{display:none;position:absolute;left:0;top:0;width:64px;height:64px;image-rendering:pixelated;pointer-events:none}
+.av.banheira .av-img{display:none!important}.av.banheira .av-banho{display:block}.av.banheira .av-nome{top:20px}
 .leaflet-tooltip.nome{font:13px/1.3 Rubik,system-ui,sans-serif;padding:4px 9px;border-radius:8px;background:#15181d;color:#fff;border:0;box-shadow:0 2px 8px #0007}
 .leaflet-tooltip.nome::before{border-top-color:#15181d}
 .leaflet-tooltip.nome b{font-size:14px;font-weight:700}
@@ -616,6 +619,7 @@ span.pers-vis{display:inline-flex;align-items:center}
 .av.em-combate .av-nome{top:3px}
 .av.sem-outfit.em-combate .av-nome{top:29px}.av.sem-outfit .av-vida{top:31px}
 .av.invisivel.em-combate .av-nome{top:25px}.av.invisivel .av-vida{top:27px}
+.av.banheira.em-combate .av-nome{top:15px}.av.banheira .av-vida{top:17px}
 .av.bix{cursor:pointer}
 .av.bix .av-nome{color:#ff6bf0}
 .av.bix .av-bola{background:#ff00e6;font-size:15px;line-height:1;color:#fff}
@@ -877,7 +881,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.20.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.20.1</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -948,6 +952,7 @@ main.sem-direita #painel{transform:translateX(100%);visibility:hidden}
 .on-av img{position:absolute;left:-14px;top:-18px;width:72px;height:72px;image-rendering:pixelated}
 .on-av i{position:absolute;inset:10px;border-radius:50%;background:var(--c)}
 .on-av.tem-img i{display:none}
+.on-av img.banho{left:-20px;top:-17px;width:64px;height:64px}
 .on-av img.invis{left:10px;top:10px;width:36px;height:36px;image-rendering:pixelated}
 .on-t{flex:1;line-height:1.3}
 /* cor de cada jogador (a mesma do nome no mapa), escurecida no tema claro para ler bem */
@@ -1722,7 +1727,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.20.0';
+const VERSAO='v1.20.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1778,7 +1783,7 @@ async function startLive(){
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaPessoas();carregaChat();carregaHunts();carregaCacada();carregaEchos();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();carregaSpawns();
+  carregaPessoas();carregaOutfits();carregaChat();carregaHunts();carregaCacada();carregaEchos();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();carregaSpawns();
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -1867,7 +1872,7 @@ async function ressincroniza(motivo){
   if(!lp.error&&lp.data.length) corte=Math.max(corte,Date.parse(lp.data[0].feita_em));
   const jg=await sb.from('jogadores').select('*');if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
   /* o resto: cada um so redesenha se veio algo diferente do que ja esta na tela */
-  carregaHunts(true);carregaCacada(true);carregaEchos(true);carregaChat(true);carregaCombates();carregaMortes(true);carregaAparencias(true);carregaVarreduras(true);carregaPerseguicoes(true);
+  carregaOutfits();carregaHunts(true);carregaCacada(true);carregaEchos(true);carregaChat(true);carregaCombates();carregaMortes(true);carregaAparencias(true);carregaVarreduras(true);carregaPerseguicoes(true);
   const add=novas.map(fromRow).filter(r=>!ids.has(r.id));
   if(add.length||corte!==corteAntes){all.push(...add);rebuild();update()}
   renderPlayers();
@@ -2444,18 +2449,38 @@ const LOGGER_VIVO=25e3,POS_VIVA=40e3;   /* sem sinal do logger em 25 s = desliga
 const JOG_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#14b8a6','#eab308','#f97316','#ec4899','#84cc16'];
 const corDe=n=>{let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return JOG_COR[Math.abs(h)%JOG_COR.length]};
 const agoraSrv=()=>Date.now()-skew;
-const fromJog=w=>({nome:w.nome,x:w.x,y:w.y,z:w.z,pos_em:w.pos_em?Date.parse(w.pos_em):0,visto_em:Date.parse(w.visto_em),info:w.info&&typeof w.info==='object'?w.info:null});
+const fromJog=w=>{const info=w.info&&typeof w.info==='object'?w.info:null;guardaOutfit(w.nome,info);
+  return {nome:w.nome,x:w.x,y:w.y,z:w.z,pos_em:w.pos_em?Date.parse(w.pos_em):0,visto_em:Date.parse(w.visto_em),info}};
 /* a hora vem do servidor: um relogio errado no PC de quem abre o site nao some com ninguem */
 async function acertaRelogioSrv(){try{const t0=Date.now(),{data,error}=await sb.rpc('agora');if(!error&&data){skew=(t0+Date.now())/2-Date.parse(data);skewOk=true}}catch(e){}}
 function acertaRelogio(tSrv){if(!skewOk&&Number.isFinite(tSrv)){skew=Math.min(skew,Date.now()-tSrv)}}
 const BONECO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.2"/><path d="M3.5 21.5c.6-4.8 4.2-7.6 8.5-7.6s7.9 2.8 8.5 7.6z"/></svg>';
 /* ---- outfit: imagem gerada pelo site do Taleon com os numeros lidos no jogo ---- */
 const OUTFIT_URL='https://outfits.taleon.online/';
+const ESPERA_OUTFIT=[1500,4000,10000];   /* esperas (ms) antes de pedir de novo uma imagem que falhou */
 const VOC={0:'Sem vocação',1:'Knight',2:'Paladin',3:'Sorcerer',4:'Druid',5:'Monk',6:'Master Sorcerer',7:'Elder Druid',8:'Royal Paladin',9:'Elite Knight',15:'Exalted Monk'};
 /* direcao: o ZeroBot usa norte 0, leste 1, sul 2, oeste 3 (diagonais 4-7);
    o gerador do Taleon usa 1 a 4 (3 = de frente, como no perfil do site) */
 const dirTaleon=d=>({0:1,1:2,2:3,3:4,4:4,5:2,6:4,7:2})[d]??3;
-const temOutfit=i=>!!(i&&i.type>0);
+/* v1.20.1: outfit de verdade vai ate uns 2 mil; acima disso o "type" e o id de um ITEM (o jogo troca o boneco
+   por um item: a banheira de house com alguem dentro e o 26087) e o gerador de outfits nao tem essa imagem */
+const MAX_OUTFIT=5000,ITEM_BANHEIRA=26087;
+const temOutfit=i=>!!(i&&i.type>0&&i.type<=MAX_OUTFIT);
+const naBanheira=i=>!!i&&(i.typeEx>0?i.typeEx:i.type)==ITEM_BANHEIRA;
+const BANHEIRA_IMG='data:image/webp;base64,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';
+/* v1.20.1: ultimo outfit de verdade de cada personagem (tabela outfits_jogadores + o ao vivo). A tabela
+   "jogadores" so mostra quem jogou nas ultimas 24 h, e guarda o estado da hora (invisivel, banheira):
+   sem isto o Armazem, o R.I.P. e o Highscores perdiam a imagem e ficava a bolinha. */
+const outfits=new Map();let outfitsEm=0;
+function guardaOutfit(nome,info){if(nome&&temOutfit(info))outfits.set(String(nome).toLowerCase(),info)}
+const ultOutfit=(...nomes)=>{for(const n of nomes){const o=n&&outfits.get(String(n).toLowerCase());if(o)return o}return null};
+const comOutfit=(info,...nomes)=>temOutfit(info)?info:ultOutfit(...nomes)||info||{};
+async function carregaOutfits(){
+  if(!sb||Date.now()-outfitsEm<300e3)return;
+  try{const {data,error}=await sb.from('outfits_jogadores').select('nome,outfit').limit(5000);
+    if(error)return;   /* sem o SQL novo: fica so o ao vivo, como antes */
+    outfitsEm=Date.now();data.forEach(w=>guardaOutfit(w.nome,w.outfit));for(const p of jog.values())guardaOutfit(p.nome,p.info)}catch(e){}
+}
 /* invisivel (utana vid, stealth ring): o jogo manda outfit 0 e o cliente desenha o efeito 13,
    o "Blue Sparkles Effect" (imagem da TibiaWiki, em GIF que repete) */
 const INVIS_URL='https://static.wikia.nocookie.net/tibia/images/b/b1/Blue_Sparkles_Effect.gif/revision/latest?path-prefix=en&format=original';
@@ -2508,8 +2533,10 @@ function criaAvatar(p){
   const el=m.getElement().querySelector('.av');
   const av={el,nome:el.querySelector('.av-nome'),parado:el.querySelector('.av-parado'),andando:el.querySelector('.av-andando'),vida:el.querySelector('.av-vida i')};
   /* se o gerador do Taleon nao responder, fica a bolinha colorida */
-  av.parado.onload=()=>el.classList.remove('sem-outfit');
-  av.parado.onerror=()=>el.classList.add('sem-outfit');
+  av.parado.onload=()=>{av.erros=0;el.classList.remove('sem-outfit')};
+  av.parado.onerror=()=>{el.classList.add('sem-outfit');   /* v1.20.1: tenta de novo sozinho */
+    const u=av.parado.dataset.u,ms=ESPERA_OUTFIT[av.erros||0];if(!u||!ms)return;av.erros=(av.erros||0)+1;
+    setTimeout(()=>{if(el.isConnected&&av.parado.dataset.u===u)av.parado.src=u+'&r='+av.erros},ms)};
   av.andando.onload=()=>el.classList.remove('sem-anim');
   av.andando.onerror=()=>el.classList.add('sem-anim');
   m._av=av;m._x=p.x;m._y=p.y;m._z=p.z;m._dirMov=null;m._nome=p.nome;
@@ -2526,15 +2553,17 @@ function atualizaAvatar(m,p){
   /* vida: so aparece durante o combate com endemoniado */
   const cb=cmbDe(p.nome);a.el.classList.toggle('em-combate',!!cb);
   if(cb){const h=cb.e.rip?0:pct(cb.e.hp);a.vida.style.width=h+'%';a.vida.style.background=corVida(h)}
-  const inv=!temOutfit(i)&&invisivel(i);
+  const banho=naBanheira(i);a.el.classList.toggle('banheira',banho);
+  if(banho&&!a.banho){a.banho=document.createElement('img');a.banho.className='av-banho';a.banho.alt='';a.banho.src=BANHEIRA_IMG;a.el.appendChild(a.banho)}
+  const inv=!banho&&!temOutfit(i)&&invisivel(i),o=comOutfit(i,p.nome);
   a.el.classList.toggle('invisivel',inv);
   if(inv&&!a.invis){a.invis=document.createElement('img');a.invis.className='av-invis';a.invis.alt='';a.invis.referrerPolicy='no-referrer';
     a.invis.onerror=()=>{a.el.classList.remove('invisivel');a.el.classList.add('sem-outfit')};a.invis.src=INVIS_URL;a.el.appendChild(a.invis)}
-  if(inv){a.el.classList.remove('sem-outfit');a.parado.dataset.u='';a.andando.dataset.u=''}
-  else if(temOutfit(i)){
+  if(inv||banho){a.el.classList.remove('sem-outfit');a.parado.dataset.u='';a.andando.dataset.u=''}
+  else if(temOutfit(o)){
     const dir=m._dirMov??(i.dir!=null?dirTaleon(i.dir):3);
-    const u=urlOutfit(i,dir,false),ua=urlOutfit(i,dir,true);
-    if(a.parado.dataset.u!==u){a.parado.dataset.u=u;a.parado.src=u}
+    const u=urlOutfit(o,dir,false),ua=urlOutfit(o,dir,true);
+    if(a.parado.dataset.u!==u){a.erros=0;a.parado.dataset.u=u;a.parado.src=u}
     if(a.andando.dataset.u!==ua){a.andando.dataset.u=ua;a.andando.src=ua}
   }else{a.el.classList.add('sem-outfit');a.parado.dataset.u='';a.andando.dataset.u=''}
   const voc=i.voc!=null?(VOC[i.voc]||'Vocação '+i.voc):'',lvl=i.level>0?'Level '+fmtLvl(i.level):'';
@@ -2588,7 +2617,8 @@ function renderOnline(){
   $('onConta').textContent=lista.length?`(${lista.length})`:'';
   let h=lista.map(p=>{
     const i=p.info||{},temPos=p.x!=null&&t-p.pos_em<=POS_VIVA,perto=temPos?pertoDe(p.x,p.y):'';
-    const img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`
+    const o=comOutfit(i,p.nome),img=naBanheira(i)?`<img class="banho" src="${BANHEIRA_IMG}" alt="na banheira" title="na banheira">`
+      :temOutfit(o)&&!invisivel(i)?`<img src="${urlOutfit(o,3,false)}" alt="" onerror="__outfitErro(this)">`
       :invisivel(i)?`<img class="invis" src="${INVIS_URL}" alt="invisível" title="invisível" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
     const onde=temPos?`${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(p.z)} · ${p.x}, ${p.y}`:'sem posição (script do ZeroBot desligado?)';
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
@@ -3394,7 +3424,7 @@ const cmbCards=new Map();   /* chave do grupo -> {el, estrutura} */
 function htmlBarra(){return '<span class="cmb-barra"><i class="fant"></i><i class="cheia"></i></span>'}
 function estruturaDe(g){return g.jog.map(c=>c.nome).join('|')+'#'+g.bix.map(b=>b.id).join('|')}
 function montaCard(g){
-  const linhaJ=c=>{const p=jog.get(c.nome),i=p&&p.info||{},img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.remove()">`:'<b>🧍</b>';
+  const linhaJ=c=>{const p=jog.get(c.nome),i=comOutfit(p&&p.info,c.nome),img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="__outfitErro(this)">`:'<b>🧍</b>';
     return `<div class="cmb-linha" data-j="${esc(c.nome)}"><span class="cmb-av">${img}</span><span class="cmb-info"><b class="jg">${esc(c.nome)}</b>${htmlBarra()}<small></small></span></div>`};
   const linhaB=b=>{const o=outfitDe(b.o),img=o?`<img src="${urlOutfit(o,3,false)}" alt="" onerror="this.remove()">`:'<b>👁</b>';
     return `<div class="cmb-linha" data-b="${b.id}"><span class="cmb-av fiend">${img}</span><span class="cmb-info"><b class="bx">${esc(b.monstro)}</b>${htmlBarra()}<small></small></span></div>`};
@@ -3467,7 +3497,7 @@ async function carregaHistorico(){
   const el=$('ripLista');
   if(!ONLINE||!sb){el.innerHTML='<p class="hint">O histórico funciona no site online.</p>';$('ripFiltro').innerHTML='';return}
   if(!ripTodos.length) el.innerHTML='<p class="hint">carregando…</p>';
-  const {data,error}=await sb.from('mortes_jogadores').select('*').order('quando',{ascending:false}).limit(1000);
+  const [{data,error}]=await Promise.all([sb.from('mortes_jogadores').select('*').order('quando',{ascending:false}).limit(1000),carregaOutfits()]);
   if(error){el.innerHTML=`<p class="hint">${/mortes_jogadores/.test(error.message)?'O histórico de mortes precisa do SQL novo no Supabase.':esc(error.message)}</p>`;return}
   ripTodos=data.map(fromRip);desenhaHistorico();
 }
@@ -3479,7 +3509,7 @@ function desenhaHistorico(){
   $('ripFiltro').querySelectorAll('button').forEach(b=>b.onclick=()=>{ripFiltro=b.dataset.j||null;desenhaHistorico()});
   const lista=ripTodos.filter(r=>!ripFiltro||r.jogador===ripFiltro);
   if(!lista.length){$('ripLista').innerHTML='<p class="hint">Ninguém do grupo morreu enfrentando endemoniado. Ainda.</p>';return}
-  $('ripLista').innerHTML=lista.map((r,k)=>{const p=jog.get(r.jogador),i=p&&p.info||{},img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
+  $('ripLista').innerHTML=lista.map((r,k)=>{const p=jog.get(r.jogador),i=comOutfit(p&&p.info,r.jogador),img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="__outfitErro(this)">`:'';
     const perto=pertoDe(r.x,r.y);
     return `<li data-k="${k}" style="--c:${corDe(r.jogador)}" title="Ver o lugar no mapa"><span class="rip-cruz">${CRUZ}</span><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="nome"><b class="cor-nome">${esc(r.jogador)}</b> ${esc(fraseRip(r,false))}<small>${perto?'perto de '+esc(perto)+' · ':''}andar ${fl(r.z)} · ${r.x}, ${r.y}</small></span><span class="quando">${esc(quandoRip(r.t).slice(1,-1))}<br>${Date.now()-r.t>=48*3600e3?`há ${Math.floor((Date.now()-r.t)/86400e3)} dias`:ago(r.t)}</span></li>`}).join('');
   $('ripLista').querySelectorAll('li').forEach(li=>li.onclick=()=>{const r=lista[+li.dataset.k];fechaHistorico();irParaEvento(r)});
@@ -3489,7 +3519,7 @@ function fechaHistorico(){$('ripTela').hidden=true;$('btnMortes').focus()}
 $('btnMortes').onclick=abreHistorico;$('ripFechar').onclick=fechaHistorico;
 $('ripTela').addEventListener('click',e=>{if(clicouFora(e,$('ripTela')))fechaHistorico()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ripTela').hidden)fechaHistorico()});
-if(!ONLINE) window.__teste={pessoas:(c,p)=>montaPessoas(c,p),chat:l=>{msgs=l;renderChat(true)},armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,novoEcho,somEcho,echos:()=>echos,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,registraVersao,jog:()=>jog,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
+if(!ONLINE) window.__teste={pessoas:(c,p)=>montaPessoas(c,p),chat:l=>{msgs=l;renderChat(true)},armMonta:R=>{window.__armTeste=()=>R;$('armTela').hidden=false;montaArmazem(R)},arm:()=>arm,persegs:()=>persegs,update,pgMostra,aplicaContaTeste:(est,perfil)=>{conta={estado:est,perfil,user:{id:'u1'}};aplicaConta()},exivaQueDesmente,reads:()=>reads,bichos:()=>bichos,novaVarredura,novoEvento,novoEcho,somEcho,echos:()=>echos,apMon:()=>apMon,setFloor,poeCombate,novaMorte,renderCombate,renderPlayers,registraVersao,jog:()=>jog,guardaOutfit,renderOnline,historico:l=>{ripTodos=l.map(fromRip);$('ripTela').hidden=false;desenhaHistorico()}};
 /* som de endemoniado achado: "marcha sombria". Tambor de guerra grave em compasso, uma trompa
    em duas notas (re subindo para la) e um zumbido grave crescendo por baixo, com eco de salao.
    Uns 2,5 s, mais curto que o aviso. */
@@ -3607,11 +3637,11 @@ async function carregaRanking(){
   document.querySelectorAll('#rankTela .rank-abas button').forEach(b=>b.classList.toggle('on',b.dataset.p===rankPeriodo));
   if((!ONLINE||!sb)&&!window.__rankTeste){el.innerHTML='<p class="hint">O ranking funciona no site online.</p>';return}
   el.innerHTML='<p class="hint">carregando…</p>';
-  const {data,error}=sb?await sb.rpc('ranking',{p_periodo:rankPeriodo}):{data:window.__rankTeste,error:null};
+  const {data,error}=sb?(await Promise.all([sb.rpc('ranking',{p_periodo:rankPeriodo}),carregaOutfits()]))[0]:{data:window.__rankTeste,error:null};
   if(error){el.innerHTML=`<p class="hint">${/ranking/.test(error.message)?'O ranking precisa do SQL novo no Supabase.':esc(error.message)}</p>`;return}
   if(!data.length){el.innerHTML=`<p class="hint">Ninguém matou endemoniado ${({dia:'hoje',semana:'nesta semana',mes:'neste mês'})[rankPeriodo]||'ainda'}. Bora caçar!</p>`;return}
   const med=['🥇','🥈','🥉'];
-  el.innerHTML=data.map((r,k)=>{const i=r.info||{},img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:'';
+  el.innerHTML=data.map((r,k)=>{const i=r.info||{},o=comOutfit(i,r.jogador,...(Array.isArray(r.personagens)?r.personagens:[])),img=temOutfit(o)?`<img src="${urlOutfit(o,3,false)}" alt="" onerror="__outfitErro(this)">`:'';
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
     return `<li class="${k===0?'top1':''}" style="--c:${corDe(r.jogador)}"><span class="pos">${med[k]||k+1}</span><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="nome"><b class="cor-nome">${esc(r.jogador)}</b><small>${[voc,lvl].filter(Boolean).join(' · ')||'&nbsp;'}</small>${Array.isArray(r.personagens)&&r.personagens.length>1?`<small class="rank-chars" title="personagens de ${esc(r.jogador)}">${r.personagens.map(esc).join(' · ')}</small>`:''}</span><span class="frags"><b>${r.abates}</b><small>${r.abates==1?'bicho':'bichos'}${r.soul_cores!=null?(+r.soul_cores?` · <span class="rank-sc">${r.soul_cores} ${+r.soul_cores==1?'soul core':'soul cores'}</span>`:''):r.com_loot?` · ${r.com_loot} com loot`:''}</small></span></li>`}).join('');
 }
@@ -3663,8 +3693,9 @@ function orbHtml(monstro,ap){
   if(c&&c.u) return `<span class="core-img"><img src="${esc(urlCore(c.u))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.outerHTML='<span class=&quot;orb&quot;><b>${ini}</b></span>'"></span>`;
   const img=ap&&temOutfit(ap)?`<img src="${urlOutfit(ap,3,false)}" alt="" loading="lazy" onerror="this.outerHTML='<b>${ini}</b>'">`:`<b>${ini}</b>`;
   return `<span class="orb${c?'':' carregando'}" style="--h:${matizDe(monstro)}">${img}</span>`}
-/* imagem do outfit que falhou: tenta mais uma vez (o servidor de outfits as vezes falha quando pedem muitas de uma vez) */
-window.__outfitErro=img=>{if(!img.dataset.tentou){img.dataset.tentou='1';const u=img.src;setTimeout(()=>{if(img.isConnected)img.src=u+(u.includes('?')?'&':'?')+'r=1'},1500);return}
+/* imagem do outfit que falhou: tenta mais 3 vezes, esperando cada vez mais (o servidor de outfits as vezes falha quando pedem muitas de uma vez) */
+window.__outfitErro=img=>{const n=+img.dataset.tentou||0,ms=ESPERA_OUTFIT[n];
+  if(ms){img.dataset.tentou=n+1;const u=img.dataset.u||(img.dataset.u=img.src);setTimeout(()=>{if(img.isConnected)img.src=u+'&r='+(n+1)},ms);return}
   if(img.parentNode)img.parentNode.classList.remove('tem-img');img.remove()};
 function avatarArm(nome,info){const img=temOutfit(info)?`<img src="${urlOutfit(info,3,false)}" alt="" onerror="__outfitErro(this)">`:'';
   return `<span class="on-av ${img?'tem-img':''}" style="--c:${corDe(nome)}">${img}<i></i></span>`}
@@ -3746,6 +3777,7 @@ const apagaIcone=path=>{if(path&&sb)sb.storage.from('icones').remove([path]).cat
 async function carregaArmazem(){
   if(!ONLINE||!sb){if(window.__armTeste)montaArmazem(window.__armTeste());else if(!arm.dados)$('armCorpo').innerHTML='<p class="hint">O Armazém funciona no site online.</p>';return}
   if(!arm.dados) $('armCorpo').innerHTML='<p class="hint">abrindo o Armazém…</p>';
+  await carregaOutfits();
   const q=await Promise.all([
     sb.from('cacada').select('jogador,monstro,loot,quando').eq('tipo','abate').eq('papel','loot').ilike('loot','%soul core%').order('quando',{ascending:false}).limit(5000),
     sb.from('armazem_removidos').select('nome,removido_em'),
@@ -3853,7 +3885,7 @@ function minhasComps(){const D=arm.dados,id=meuId();if(!D||!id||!podeMexer())ret
 function pedidosPend(){const D=arm.dados,id=meuId();let n=0;if(D&&id)for(const A of D.comps.values())if(A.dono===id)n+=A.pend.length;return n}
 function avConta(nome,foto){const P=[...pessoasMap.values()].find(x=>x.nome===nome),ch=P?P.chars:[nome],
     i=infoArm(arm.dados,ch.find(c=>temOutfit(infoArm(arm.dados,c)))||nome);
-  if(temOutfit(i)) return `<span class="pg-av"><img class="o" src="${urlOutfit(i,3,false)}" alt="" onerror="this.remove()"></span>`;
+  if(temOutfit(i)) return `<span class="pg-av"><img class="o" src="${urlOutfit(i,3,false)}" alt="" onerror="__outfitErro(this)"></span>`;
   if(foto) return `<span class="pg-av"><img class="d" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
   return `<span class="pg-av">${esc((nome||'?').slice(0,1).toUpperCase())}</span>`}
 const avMini=r=>r.foto?`<img src="${esc(r.foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:esc((r.nome||'?').slice(0,1).toUpperCase());
@@ -3885,6 +3917,7 @@ function charsDoGrupo(G){const P=G.pessoa&&pessoasMap.get(G.pessoa),m=new Map();
 function infoArm(D,n){if(!n)return null;const l=String(n).toLowerCase();let i=D&&D.info.get(n);
   if(!temOutfit(i)&&D){for(const [k,v] of D.info)if(k.toLowerCase()===l&&temOutfit(v)){i=v;break}}
   if(!temOutfit(i)){for(const p of jog.values())if(p.nome.toLowerCase()===l&&temOutfit(p.info)){i=p.info;break}}
+  if(!temOutfit(i))i=ultOutfit(n)||i;
   return i||null}
 /* o personagem que representa o grupo: o primeiro (principal antes) que TEM outfit. Antes pegava o primeiro com
    qualquer info, e se ele estava sem outfit (invisivel, info antiga) a sprite sumia mesmo com outro personagem tendo */
@@ -4292,8 +4325,8 @@ function atribuiPerseguicoes(){
     const S=idsB[m.bicho];if(S.size!==m.ids.size||[...S].some(id=>!m.ids.has(id))){pgRefrescoEm=Date.now();const b=bichos[m.bicho];
       sb.rpc('perseguir',{p_leituras:[...S].map(id=>+String(id).slice(1)).filter(Boolean),p_x:b.x,p_y:b.y}).then(()=>{},()=>{});m.ids=new Set(S)}}
 }
-function avatarPg(nome,foto){const i=(jog.get(nome)||{}).info||{};
-  if(temOutfit(i)) return `<span class="pg-av"><img class="o" src="${urlOutfit(i,3,false)}" alt="" onerror="this.remove()"></span>`;
+function avatarPg(nome,foto){const i=comOutfit((jog.get(nome)||{}).info,nome);
+  if(temOutfit(i)) return `<span class="pg-av"><img class="o" src="${urlOutfit(i,3,false)}" alt="" onerror="__outfitErro(this)"></span>`;
   if(foto) return `<span class="pg-av"><img class="d" src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
   return `<span class="pg-av">${esc((nome||'?').slice(0,1).toUpperCase())}</span>`}
 function avatarPgMini(q){return q.foto?`<img src="${esc(q.foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:''}
@@ -4535,8 +4568,8 @@ async function abrePersonagem(){
   desenhaPers(pontes,semSql);
 }
 function desenhaPers(pontes,semSql){
-  const el=$('persCorpo'),meus=meusChars(),atual=conta.perfil&&conta.perfil.personagem,inf=n=>(jog.get(n)||{}).info||{};
-  const av=n=>{const i=inf(n);return `<span class="on-av ${temOutfit(i)?'tem-img':''}" style="--c:${corDe(n)}">${temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:''}<i></i></span>`};
+  const el=$('persCorpo'),meus=meusChars(),atual=conta.perfil&&conta.perfil.personagem,inf=n=>comOutfit((jog.get(n)||{}).info,n);
+  const av=n=>{const i=inf(n);return `<span class="on-av ${temOutfit(i)?'tem-img':''}" style="--c:${corDe(n)}">${temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="__outfitErro(this)">`:''}<i></i></span>`};
   el.innerHTML=(semSql?'<p class="hint">Os personagens precisam do SQL novo no Supabase.</p>':'')
     +`<section class="pers-sec"><h4 class="arm-h">Seus personagens</h4>`
     +(meus.length?`<ul class="pers-lista">${meus.map(n=>{const prin=String(n).toLowerCase()===String(atual||'').toLowerCase(),oc=!prin&&charOculto(n);

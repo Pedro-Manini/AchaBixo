@@ -1,4 +1,4 @@
-local LOGGER_VERSAO = 179   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
+local LOGGER_VERSAO = 180   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
 -- =============================================================================
 --  AchaBixoLogger_v2  (script by Cadela do Sio)
 --  Baseado no FiendFinder: faz a rota de barco a partir de Ankrahmun e lanca
@@ -72,11 +72,12 @@ local CFG = {
     MSG_SONAR        = true,   -- v176: mensagem na tela do jogo quando o sonar (raio-X) acha algo em outro andar
     ECHO             = true,   -- v176: procura Echo Raid (item no chao) na tela e nos andares que o cliente enxerga
     ECHO_IDS         = {54133},-- ids do item da echo
-    ECHO_MS          = 1500,   -- seu andar a cada 1,5 s; os outros andares, um por vez
+    ECHO_MS          = 500,    -- seu andar a cada 0,5 s; os outros andares, um por vez (medido no jogo: ~1 ms por volta)
     ECHO_REPETE_MS   = 60000,  -- enquanto a echo continua la, avisa o site de novo a cada 1 min
     HUD_X = 65, HUD_Y = 650,
     AVISO_Y = 40,              -- avisos: distancia do topo da tela do jogo
     AVISO_MS = 6000,           -- quanto tempo cada aviso fica na tela
+    ECHO_AVISO_MS = 9000,      -- os avisos de Echo Raid ficam mais tempo
     AVISO_FUNDO = 0.35,        -- fundo preto dos avisos: 0 = invisivel, 1 = preto cheio
 }
 
@@ -234,8 +235,8 @@ do
             end
         end
     end
-    avisoTela = function(msg)
-        local ate, linha = now() + CFG.AVISO_MS, ''
+    avisoTela = function(msg, dur)
+        local ate, linha = now() + (dur or CFG.AVISO_MS), ''
         local function por(l)
             for i, a in ipairs(ativos) do if a.txt == l then table.remove(ativos, i); break end end
             ativos[#ativos + 1] = {txt = l, ate = ate}
@@ -385,11 +386,18 @@ local function montarRota(inicio, somenteAteAnk)
     return rota
 end
 
+local CAPITAO = {}
+for _, porto in ipairs(PORT_LIST) do CAPITAO[porto.npc:lower()] = true end
 local function detectarPorto()
     local p = playerPos()
     if not p then return nil end
+    local perto = {}
+    for _, id in ipairs(Map.getCreatureIds(true, false) or {}) do
+        local c = Creature.new(id); local n = (c:getName() or ''):lower()
+        if CAPITAO[n] and dist(p, c:getPosition()) <= CFG.NPC_RANGE then perto[n] = true end
+    end
     for _, porto in ipairs(PORT_LIST) do
-        if npcPerto(porto.npc, CFG.NPC_RANGE) then
+        if perto[porto.npc:lower()] then
 
             if porto.cidade ~= 'Liberty Bay' or dist(p,{x=32286,y=32892,z=6}) <= 12 then
                 return porto
@@ -552,9 +560,49 @@ do
         end
         return false
     end
+    -- ---------- endereco do site sem esperar (v180) ----------
+    -- O socket.dns.toip para o script inteiro (ate 10 s por endereco) quando a internet esta ruim. Aqui a pergunta
+    -- vai por UDP e a resposta e olhada nas voltas seguintes. Ninguem respondeu: usa o ultimo endereco que
+    -- funcionou (AchaBixoLibs\\ip.txt). O certificado e conferido depois, entao endereco falso nao passa.
+    local DNS_SERV, DNS_MS = {'1.1.1.1', '8.8.8.8', '9.9.9.9'}, 1500
+    local ARQ_IP = LIBS..'ip.txt'
+    local function ipGuardado(host)
+        for h, ip in (lerArquivo(ARQ_IP) or ''):gmatch('([%w%.%-]+)=([%d%.]+)') do if h == host then return ip end end
+    end
+    local function guardaIp(host, ip)
+        if ipGuardado(host) == ip then return end
+        local linhas = {}
+        for h, v in (lerArquivo(ARQ_IP) or ''):gmatch('([%w%.%-]+)=([%d%.]+)') do if h ~= host then linhas[#linhas + 1] = h..'='..v end end
+        linhas[#linhas + 1] = host..'='..ip
+        escrever(ARQ_IP, table.concat(linhas, '\r\n')..'\r\n')
+    end
+    local function dnsPergunta(host, id)
+        return string.char(math.floor(id / 256), id % 256, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+            ..host:gsub('([^.]+)%.?', function(p) return string.char(#p)..p end)..'\0\0\1\0\1'
+    end
+    -- nil = resposta que nao serve; senao a lista de enderecos
+    local function dnsResposta(d, id)
+        local function n16(p) local a, b = d:byte(p, p + 1); return b and a * 256 + b or nil end
+        if #d < 12 or n16(1) ~= id or d:byte(3) < 128 or d:byte(4) % 16 ~= 0 then return nil end
+        local function pulaNome(p)
+            while true do
+                local n = d:byte(p); if not n then return nil end
+                if n == 0 then return p + 1 elseif n >= 192 then return p + 2 end
+                p = p + n + 1
+            end
+        end
+        local p, ips = 13, {}
+        for _ = 1, n16(5) do p = pulaNome(p); if not p then return nil end p = p + 4 end
+        for _ = 1, n16(7) do
+            p = pulaNome(p); local tam = p and n16(p + 8); if not tam then break end
+            if n16(p) == 1 and tam == 4 and #d >= p + 13 then ips[#ips + 1] = table.concat({d:byte(p + 10, p + 13)}, '.') end
+            p = p + 10 + tam
+        end
+        return #ips > 0 and ips or nil
+    end
     local function Conexao(host, porta)
         local C = {fase = 'fechado', livreDesde = 0, proximo = 0, falhas = 0, ips = nil, vez = 0}
-        local s, desde, env, buf, pedido, usada
+        local s, desde, env, buf, pedido, usada, dnsId, dnsVez, dnsEm
         local function fechar() if s then pcall(function() s:close() end) end s, C.fase = nil, 'fechado' end
         -- caiu: a conexao velha pode ter sido fechada pelo site entre dois pedidos (normal). Nesse caso
         -- tenta de novo na hora; se nao, espera cada vez mais (ate 30 s).
@@ -578,10 +626,8 @@ do
             if C.fase == 'fechado' then
                 if not pedido or t < C.proximo then return end
                 if not C.ips then
-                    local _, info = socket.dns.toip(host)    -- unica parte que espera (milissegundos); fica guardado
-                    local lista = type(info) == 'table' and info.ip or nil
-                    if type(lista) ~= 'table' or #lista == 0 then return caiu('sem internet') end
-                    C.ips = lista
+                    desde, buf, usada, dnsVez, C.fase = t, '', false, 0, 'dns'
+                    return
                 end
                 C.vez = C.vez % #C.ips + 1
                 local e; s, e = socket.tcp(); if not s then return caiu(e) end
@@ -590,6 +636,33 @@ do
                 local ok, er = s:connect(C.ips[C.vez], porta or 443)
                 if not ok and er ~= 'timeout' and er ~= 'Operation already in progress' then return caiu(er) end
                 C.fase = 'conectando'
+            elseif C.fase == 'dns' then
+                if s then
+                    local d = s:receive()
+                    local lista = d and dnsResposta(d, dnsId)
+                    if lista then
+                        s:close(); s, C.ips, C.vez, C.fase = nil, lista, 0, 'fechado'
+                        return
+                    end
+                    if t - dnsEm < DNS_MS then return end
+                    s:close(); s = nil
+                end
+                dnsVez = dnsVez + 1
+                if dnsVez > #DNS_SERV then
+                    local ip = ipGuardado(host)
+                    if ip then C.ips, C.vez, C.fase = {ip}, 0, 'fechado'; return end
+                    -- rede que barra a pergunta e PC sem endereco guardado: so aqui usa o jeito do Windows,
+                    -- que pode esperar, e so em area protegida
+                    if not (Rede.naPZ and Rede.naPZ()) then return caiu('sem internet') end
+                    local _, info = socket.dns.toip(host)
+                    local lista = type(info) == 'table' and info.ip or nil
+                    if type(lista) ~= 'table' or #lista == 0 then return caiu('sem internet') end
+                    C.ips, C.vez, C.fase = lista, 0, 'fechado'; return
+                end
+                dnsId, dnsEm = math.random(0, 65535), t
+                s = (socket.udp4 or socket.udp)(); if not s then return end
+                s:settimeout(0)
+                if s:setpeername(DNS_SERV[dnsVez], 53) then s:send((dnsPergunta(host, dnsId))) else dnsEm = -1e9 end
             elseif C.fase == 'conectando' then
                 local _, w = socket.select(nil, {s}, 0)
                 if not w or not w[1] then if t - desde > 8000 then caiu('o site nao respondeu') end return end
@@ -600,7 +673,7 @@ do
                 local ok, e = s:dohandshake()
                 if ok then
                     if not certificadoDe(s, host) then return caiu('certificado de outro site') end
-                    C.fase = 'livre'
+                    C.fase = 'livre'; pcall(guardaIp, host, C.ips[C.vez])
                 elseif not esperando(e) then return caiu(e) end
             elseif C.fase == 'livre' then
                 if not pedido then return end
@@ -1526,13 +1599,13 @@ local function ehFiend(c)
 end
 -- v176: andar como o site mostra (+1 = 1 acima do chao, -1 = 1 abaixo)
 local function andarTxt(z) local d = 7 - z; if d > 0 then return '+'..d elseif d < 0 then return '-'..(-d) end return '0' end
-local function msgSonar(oque, z, meuZ)
+local function msgSonar(oque, z, meuZ, dur)
     if not CFG.MSG_SONAR then return end
     local dz = (meuZ or z) - z
     local rel = dz > 0 and (' ('..dz..' acima de voce)') or dz < 0 and (' ('..(-dz)..' abaixo de voce)') or ''
     local m = 'Sonar: '..oque..' no andar '..andarTxt(z)..rel
     print('AchaBixoLogger '..m)
-    avisoTela(m)
+    avisoTela(m, dur)
 end
 local function eventoCacada(tipo, id, pos, extra, nome)
     if not arquivoAbates or not pos then return end
@@ -1591,6 +1664,7 @@ local function corrigeAbate(nome, l)
 end
 -- marca participacao em todo endemoniado com esse nome que esteja perto
 local function participou(nome)
+    if next(fiends) == nil then return end
     local me = playerPos(); if not me or nome == '' then return end
     local t = now()
     for _, f in pairs(fiends) do
@@ -1786,7 +1860,7 @@ Timer('AchaBixoLoggerCacada', function()
 end, 200, true)
 
 -- =====================================================================
---  Echo Raid (v176): item parado no chao. Olha a sua tela (18 x 14) a cada 1,5 s e, a cada volta,
+--  Echo Raid (v176): item parado no chao. Olha a sua tela (18 x 14) a cada 0,5 s e, a cada volta,
 --  mais UM dos outros andares que o cliente enxerga (ate 2 acima/abaixo, sem misturar superficie
 --  e subsolo). ~250 tiles por volta no seu andar: leve. Linhas no arquivo de abates:
 --    echo <unix> x,y,z vista   (no seu andar)   |   raiox (em outro andar)   |   fim (sumiu: alguem ativou)
@@ -1808,10 +1882,12 @@ local function gravaEcho(p, como)
     if arquivoAbates then gravar(arquivoAbates, 'echo '..os.time()..' '..p.x..','..p.y..','..p.z..' '..como..'\n', 'a') end
 end
 local function varreEcho(me, z, t)
-    local dz = me.z - z             -- andar de cima aparece deslocado na tela: alarga um pouco
-    local mx = (dz == 0) and 0 or 2
-    for x = me.x - 8 - mx, me.x + 9 + mx do
-        for y = me.y - 6 - mx, me.y + 7 + mx do
+    -- O cliente guarda 18 x 14 quadrados por andar, e os outros andares ficam deslocados (1 sqm na diagonal por andar).
+    -- Olhar fora dessa janela da a volta na memoria do cliente: o quadrado (x+18, y-1) devolve o que esta em (x, y).
+    -- Era isso que criava as Echo Raids fantasmas ao lado das reais, no raio-X (ate o 179 a janela tinha 22 x 18).
+    local dz = me.z - z
+    for x = me.x - 8 + dz, me.x + 9 + dz do
+        for y = me.y - 6 + dz, me.y + 7 + dz do
             local k = x..','..y..','..z
             local tem = temEcho(x, y, z)
             local E = echos[k]
@@ -1821,11 +1897,11 @@ local function varreEcho(me, z, t)
                     E = {pos = {x = x, y = y, z = z}, gravou = -1e9}; echos[k] = E
                     if como == 'vista' then
                         print('AchaBixoLogger Echo Raid a vista em '..k)
-                        avisoTela('Echo Raid a vista!')
-                    else msgSonar('Echo Raid', z, me.z) end
+                        avisoTela('Echo Raid a vista!', CFG.ECHO_AVISO_MS)
+                    else msgSonar('Echo Raid', z, me.z, CFG.ECHO_AVISO_MS) end
                 end
                 E.visto = t
-                if como == 'vista' and E.como == 'raiox' then avisoTela('Echo Raid a vista!') end
+                if como == 'vista' and E.como == 'raiox' then avisoTela('Echo Raid a vista!', CFG.ECHO_AVISO_MS) end
                 if t - E.gravou >= CFG.ECHO_REPETE_MS or (como == 'vista' and E.como ~= 'vista') then
                     E.gravou, E.como = t, como; gravaEcho(E.pos, como)
                 end
@@ -2057,7 +2133,14 @@ local function batida(chave)
         treino.nAlvos = 0
     end
 end
+local pzEm, pzV = -1e9, false
+local function semTreino()
+    if treino.estado ~= nil and not CFG.DEBUG_TREINO then return true end
+    local t = now(); if t - pzEm > 500 then pzEm, pzV = t, naPZ() end
+    return not pzV
+end
 local function onTiro(tipo, fx, fy, fz, tx, ty, tz)
+    if semTreino() then return end
     local me = playerPos(); if not me or fz ~= me.z then return end
     -- so o tiro que sai do SEU quadrado (o vizinho do lado tambem atira no dummy dele)
     if fx ~= me.x or fy ~= me.y then return end
@@ -2065,6 +2148,7 @@ local function onTiro(tipo, fx, fy, fz, tx, ty, tz)
     if naPZ() then batida('t'..tostring(tx)..','..tostring(ty)..','..tostring(tz)) end
 end
 local function onEfeito(tipo, x, y, z)
+    if semTreino() then return end
     local me = playerPos(); if not me or z ~= me.z then return end
     local d = math.max(math.abs(x - me.x), math.abs(y - me.y))
     if d > 1 then return end
