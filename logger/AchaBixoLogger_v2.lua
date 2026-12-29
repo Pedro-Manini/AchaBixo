@@ -1,4 +1,4 @@
-local LOGGER_VERSAO = 177   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
+local LOGGER_VERSAO = 178   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
 -- =============================================================================
 --  AchaBixoLogger_v2  (script by Cadela do Sio)
 --  Baseado no FiendFinder: faz a rota de barco a partir de Ankrahmun e lanca
@@ -75,6 +75,9 @@ local CFG = {
     ECHO_MS          = 1500,   -- seu andar a cada 1,5 s; os outros andares, um por vez
     ECHO_REPETE_MS   = 60000,  -- enquanto a echo continua la, avisa o site de novo a cada 1 min
     HUD_X = 65, HUD_Y = 650,
+    AVISO_Y = 40,              -- avisos: distancia do topo da tela do jogo
+    AVISO_MS = 6000,           -- quanto tempo cada aviso fica na tela
+    AVISO_FUNDO = 0.35,        -- fundo preto dos avisos: 0 = invisivel, 1 = preto cheio
 }
 
 local NPCS = {
@@ -182,9 +185,80 @@ local function mesmaPos(a, b)
     return a and b and a.x == b.x and a.y == b.y and a.z == b.z
 end
 
+-- =====================================================================
+--  Avisos na tela (v178): verde, no topo e no meio da tela do jogo, com um fundo preto transparente.
+--  O ZeroBot so deixa item ficar transparente (texto nao): o fundo e uma fileira do item 10802, que e um
+--  quadrado preto liso. Tudo aqui deixa o clique passar para o jogo (setPhantom).
+-- =====================================================================
+local avisoTela
+do
+    local FUNDO_ID, LADO, ALTURA, MAX, COLUNAS = 10802, 24, 24, 3, 72
+    local faixas, ativos = {}, {}
+    local function alinha(h, x, y, z)
+        h:setPhantom(true); h:setZIndex(z)
+        h:setHorizontalAlignment(Enums.HorizontalAlign.Center); h:setVerticalAlignment(Enums.VerticalAlign.Top)
+        h:setPos(x, y)
+    end
+    local function faixa(i)
+        local F = faixas[i]; if F then return F end
+        local h = HUD.new(0, 0, '', true); h:hide()
+        h:setFontSize(10); h:setColor(110, 235, 130)
+        alinha(h, 0, CFG.AVISO_Y + (i - 1) * ALTURA + 4, 11)
+        F = {h = h, q = {}, y = CFG.AVISO_Y + (i - 1) * ALTURA}; faixas[i] = F
+        return F
+    end
+    local function fundo(F, n)
+        for k = 1, math.max(n, #F.q) do
+            local q = F.q[k]
+            if k > n then q:hide() else
+                if not q then
+                    q = HUD.new(0, 0, FUNDO_ID, true); F.q[k] = q
+                    q:setScale(LADO / 32); q:setOpacity(CFG.AVISO_FUNDO)
+                end
+                alinha(q, (k - (n + 1) / 2) * LADO, F.y, 10); q:show()
+            end
+        end
+    end
+    local function desenha()
+        for i = 1, math.max(#ativos, #faixas) do
+            local a = ativos[i]
+            if a then
+                local F = faixa(i)
+                if F.txt ~= a.txt then
+                    F.txt = a.txt; F.h:setText(a.txt)
+                    pcall(fundo, F, math.ceil((#a.txt * 7 + 16) / LADO))     -- sem o fundo o aviso aparece do mesmo jeito
+                    F.h:show()
+                end
+            elseif faixas[i].txt then
+                faixas[i].txt = nil; faixas[i].h:hide(); fundo(faixas[i], 0)
+            end
+        end
+    end
+    avisoTela = function(msg)
+        local ate, linha = now() + CFG.AVISO_MS, ''
+        local function por(l)
+            for i, a in ipairs(ativos) do if a.txt == l then table.remove(ativos, i); break end end
+            ativos[#ativos + 1] = {txt = l, ate = ate}
+        end
+        for p in tostring(msg):gmatch('%S+') do                              -- aviso comprido: quebra em linhas
+            if linha ~= '' and #linha + #p + 1 > COLUNAS then por(linha); linha = p
+            else linha = linha == '' and p or linha..' '..p end
+        end
+        if linha ~= '' then por(linha) end
+        while #ativos > MAX do table.remove(ativos, 1) end
+        if not pcall(desenha) and Client and Client.showMessage then pcall(Client.showMessage, msg) end
+    end
+    Timer('AchaBixoLoggerAvisos', function()
+        local t, n = now(), #ativos
+        if n == 0 then return end
+        for i = n, 1, -1 do if t >= ativos[i].ate then table.remove(ativos, i) end end
+        if #ativos ~= n then pcall(desenha) end
+    end, 250, true)
+end
+
 local function notify(msg)
     print(msg)
-    if Client and Client.showMessage then pcall(Client.showMessage, msg) end
+    avisoTela((msg:gsub('^AchaBixoLogger: ', 'AchaBixo: ')))
 end
 
 local function falasPara(origem, destino)
@@ -361,7 +435,6 @@ local TIPOS_ARQ = { log = true, pos = true, abates = true, combate = true }   --
 
 local rodada = 0
 local resultados = {}
-local rodadaCompleta = false
 
 -- formato do site: "x,y,z AAAA-MM-DD HH:MM:SS mensagem"
 local function formatarLinha(r)
@@ -369,16 +442,6 @@ local function formatarLinha(r)
     local linha = string.format('%d,%d,%d %s %s', p.x, p.y, p.z, r.hora, r.texto)
     if CFG.MOSTRAR_CIDADE then linha = linha..' | '..r.cidade end
     return linha
-end
-
-local function textoResultado()
-    local linhas = {}
-    for _, r in ipairs(resultados) do
-        if r.rodada == rodada and not r.semResposta then
-            linhas[#linhas+1] = formatarLinha(r)
-        end
-    end
-    return table.concat(linhas, '\n')
 end
 
 local function totalLinhas()
@@ -423,7 +486,7 @@ do
         if avisou[txt] and t - avisou[txt] < 300000 then return end
         avisou[txt] = t
         print('AchaBixoLogger [site] '..txt)
-        if naTela and Client and Client.showMessage then pcall(Client.showMessage, 'AchaBixo: '..txt) end
+        if naTela then avisoTela('AchaBixo: '..txt) end
     end
     local function problema(txt) Rede.avisoHud = txt; if txt then avisar(txt, true) end end
 
@@ -684,15 +747,19 @@ do
                 return cb('rede')
             end
             if cod >= 200 and cod < 300 then
-                if not conectou then conectou = true; avisar('conectado, mandando direto (logger v'..LOGGER_VERSAO..', sem ponte).', true) end
-                Rede.avisoHud = nil
+                if not conectou then conectou = true; avisar('conectado, mandando direto (logger v'..LOGGER_VERSAO..').', not atu.anunciou) end
+                Rede.avisoHud, atu.pedidoEm = nil, nil
                 return cb('ok', corpo)
             end
             corpo = tostring(corpo)
             local low = corpo:lower()
             if low:find('ponte bloqueada', 1, true) or low:find('chave invalida', 1, true) or low:find('ponte nao pareada', 1, true) then
                 bloqueadoAte = now() + 30000
-                if low:find('desatualizad', 1, true) then problema('o site pede o logger novo. Procurando a atualizacao...'); if atu.em - now() > 60000 then atu.em = now() end
+                if low:find('desatualizad', 1, true) then
+                    -- procura a versao nova calado; so avisa se em 10 min ela nao entrou
+                    atu.pedidoEm = atu.pedidoEm or now(); avisar('o site pede o logger novo, procurando.')
+                    if now() - atu.pedidoEm > 600000 then problema('o site pede o logger novo. Entre em area protegida para ele se atualizar, ou baixe o zip no site.') end
+                    if atu.em - now() > 60000 then atu.em = now() end
                 elseif low:find('ponte bloqueada', 1, true) then problema('sua conta no site esta bloqueada ou ainda nao foi aprovada.')
                 else problema('o site nao reconheceu este PC. Baixe o zip de novo no site (menu da conta).') end
                 return cb('rede')
@@ -803,11 +870,26 @@ do
         end
         linhas[#linhas + 1] = eu..'='..atu.nova
         if not escrever(marca, table.concat(linhas, '\r\n')..'\r\n') then return problema(pedir) end
-        avisar('logger v'..atu.nova..' instalado, recarregando...', true)
+        avisar('logger v'..atu.nova..' instalado, recarregando.')
         atu.pedirEm, atu.pedir = now() + 15000, pedir          -- continua vivo depois disso: nao recarregou, pede na tela
         for _, n in ipairs({'AchaBixoLogger_v2', NOME_LUA}) do
             local ok, carregado = pcall(Engine.isScriptLoaded, n)
             if ok and carregado then pcall(Engine.reloadScript, n); return end
+        end
+    end
+
+    -- ja com a versao nova rodando: avisa uma vez por personagem (e o unico aviso de atualizacao na tela)
+    local function anuncia()
+        local arq, eu, linhas, antes = LIBS..'versao.txt', atual.k, {}, nil
+        for k, v in (lerArquivo(arq) or ''):gmatch('([%w_%-]+)=(%d+)') do
+            if k == eu then antes = tonumber(v) else linhas[#linhas + 1] = k..'='..v end
+        end
+        atu.viu = true
+        if antes == LOGGER_VERSAO then return end
+        linhas[#linhas + 1] = eu..'='..LOGGER_VERSAO
+        if not escrever(arq, table.concat(linhas, '\r\n')..'\r\n') then return end
+        if (antes and antes < LOGGER_VERSAO) or (not antes and lerArquivo(LIBS..'logger_anterior.lua')) then
+            atu.anunciou = true; avisar('logger atualizado para a v'..LOGGER_VERSAO..'!', true)
         end
     end
 
@@ -858,6 +940,7 @@ do
         for _, S in pairs(sets) do salvar(S) end
         if not api then return end
         pcall(escolhe)
+        if atual and not atu.viu then pcall(anuncia) end
         api.passo()
         if cfg.ATUALIZAR ~= 'nao' then
             if not atu.con or not atu.con.ocupada() then
@@ -884,19 +967,6 @@ end
 
 local function limparRoundAnterior()
     resultados = {}
-    rodadaCompleta = false
-end
-
-local function entregarResultado()
-    local txt = textoResultado()
-    if txt == '' then notify('AchaBixoLogger: nenhuma mensagem capturada.'); return end
-    local _, quebras = txt:gsub('\n', '')
-    local n = quebras + 1
-    print('===== AchaBixoLogger: rodada =====')
-    print(txt)
-    print('==================================')
-    -- as linhas ja foram gravadas uma a uma em registrar(); aqui so avisa
-    notify('AchaBixoLogger: '..n..' exivas desta rodada mandados para o site'..(rodadaCompleta and '' or ' (rodada incompleta)'))
 end
 
 local st = {fase='idle', i=0}
@@ -910,8 +980,8 @@ local function terminar(msg)
 end
 
 local function abortar(motivo)
-    terminar('AchaBixoLogger: parado - '..motivo)
-    if #resultados > 0 then entregarResultado() end
+    local n = totalLinhas()
+    terminar('AchaBixo: rota parada, '..motivo..(n > 0 and ' ('..n..' exivas no site)' or ''))
 end
 
 local function processarFila()
@@ -988,15 +1058,8 @@ local function posMagia()
     if st.i >= #ROTA then
         local seg = (now() - st.inicio) / 1000
 
-        if totalLinhas() ~= exivasEsperados() then
-            terminar(string.format('AchaBixo: rota concluida em %.1fs', seg))
-            notify('AchaBixoLogger: rodada incompleta ('..totalLinhas()..' de '..exivasEsperados()..' exivas). As que sairam ja estao no log.')
-            entregarResultado()
-            return
-        end
-        rodadaCompleta = true
-        terminar(string.format('AchaBixo: rota concluida em %.1fs', seg))
-        entregarResultado()
+        local n, total = totalLinhas(), exivasEsperados()
+        terminar(string.format('AchaBixo: rota concluida em %.1fs, ', seg)..(n == total and n..' exivas no site' or 'so '..n..' de '..total..' exivas sairam'))
         return
     end
     viajar()
@@ -1142,7 +1205,7 @@ local function tick()
 
             st.semResposta = st.semResposta + 1
             if st.semResposta > CFG.MAX_SEM_RESPOSTA then
-                abortar('Find Fiend sem resposta em '..ROTA[st.i].cidade..' - round cancelado para nao dessincronizar o log')
+                abortar('Find Fiend sem resposta em '..ROTA[st.i].cidade..', rodada cancelada')
                 return
             end
             print('AchaBixoLogger: sem resposta em '..ROTA[st.i].cidade..', repetindo o exiva na mesma cidade')
@@ -1449,7 +1512,7 @@ local function msgSonar(oque, z, meuZ)
     local rel = dz > 0 and (' ('..dz..' acima de voce)') or dz < 0 and (' ('..(-dz)..' abaixo de voce)') or ''
     local m = 'Sonar: '..oque..' no andar '..andarTxt(z)..rel
     print('AchaBixoLogger '..m)
-    if Client and Client.showMessage then pcall(Client.showMessage, m) end
+    avisoTela(m)
 end
 local function eventoCacada(tipo, id, pos, extra, nome)
     if not arquivoAbates or not pos then return end
@@ -1738,11 +1801,11 @@ local function varreEcho(me, z, t)
                     E = {pos = {x = x, y = y, z = z}, gravou = -1e9}; echos[k] = E
                     if como == 'vista' then
                         print('AchaBixoLogger Echo Raid a vista em '..k)
-                        if Client and Client.showMessage then pcall(Client.showMessage, 'Echo Raid a vista!') end
+                        avisoTela('Echo Raid a vista!')
                     else msgSonar('Echo Raid', z, me.z) end
                 end
                 E.visto = t
-                if como == 'vista' and E.como == 'raiox' and Client and Client.showMessage then pcall(Client.showMessage, 'Echo Raid a vista!') end
+                if como == 'vista' and E.como == 'raiox' then avisoTela('Echo Raid a vista!') end
                 if t - E.gravou >= CFG.ECHO_REPETE_MS or (como == 'vista' and E.como ~= 'vista') then
                     E.gravou, E.como = t, como; gravaEcho(E.pos, como)
                 end
@@ -2069,11 +2132,11 @@ end, 500, true)
 
 local hx, hy = CFG.HUD_X, CFG.HUD_Y
 local botao = HUD.new(hx, hy, 'Rodada de Exivas: iniciar', true)
-botao:setFontSize(8); botao:setDraggable(true)
-local status = HUD.new(hx, hy + 13, '', true)
-status:setFontSize(7)
+botao:setFontSize(10); botao:setDraggable(true)
+local status = HUD.new(hx, hy + 17, '', true)
+status:setFontSize(9)
 local function cor(h, c) h:setColor(c[1], c[2], c[3]) end
-local HUD_GREEN, HUD_RED, HUD_BLUE, HUD_YELLOW = {105,185,125},{205,105,105},{125,165,195},{185,165,105}
+local HUD_GREEN, HUD_RED, HUD_BLUE = {110,235,130},{255,120,120},{160,210,245}
 
 refreshHud = function()
     local porto = detectarPorto()
@@ -2084,14 +2147,7 @@ refreshHud = function()
     botao:show()
     if st.fase == 'idle' then
         botao:setText('Rodada de Exivas: iniciar'); cor(botao, HUD_GREEN)
-        if #resultados > 0 then
-            local _, quebras = textoResultado():gsub('\n', '')
-            status:setText('log: '..(quebras + 1)..' linhas'..(rodadaCompleta and ' | completo' or ' | parcial'))
-            cor(status, HUD_YELLOW); status:show()
-        else
-            status:setText('porto: '..porto.cidade..' | pronto')
-            cor(status, HUD_BLUE); status:show()
-        end
+        status:setText('AchaBixo v'..LOGGER_VERSAO); cor(status, HUD_BLUE); status:show()
     else
         botao:setText('Rodada de Exivas: parar'); cor(botao, HUD_RED)
         local fase = (st.fase == 'waitArrive' or st.fase == 'grace') and ('-> '..(ROTA[st.i+1] and ROTA[st.i+1].cidade or 'fim'))
@@ -2099,7 +2155,7 @@ refreshHud = function()
         status:setText((ROTA[st.i] and ROTA[st.i].cidade or '?')..' ['..st.i..'/'..#ROTA..'] '..fase)
         cor(status, HUD_BLUE); status:show()
     end
-    status:setPos(hx, hy + 13)
+    status:setPos(hx, hy + 17)
 end
 
 botao:setCallback(function()
@@ -2111,7 +2167,7 @@ register('HUD_DRAG', function(id)
     local p = botao:getPos()
     if type(p) == 'table' and p.x and p.y then
         hx, hy = p.x, p.y
-        status:setPos(hx, hy + 13)
+        status:setPos(hx, hy + 17)
     end
 end)
 
@@ -2123,13 +2179,13 @@ Timer('AchaBixoLoggerHudPoll', function()
 end, 500, true)
 
 -- aviso de problema com o site (ou de logger novo): texto vermelho acima do botao, so quando precisa
-local hudAviso = HUD.new(hx, hy - 13, '', true)
-hudAviso:setFontSize(7); cor(hudAviso, HUD_RED); hudAviso:hide()
+local hudAviso = HUD.new(hx, hy - 17, '', true)
+hudAviso:setFontSize(9); cor(hudAviso, HUD_RED); hudAviso:hide()
 local avisoAnt = nil
 Timer('AchaBixoLoggerHudAviso', function()
     if Rede.avisoHud == avisoAnt then return end
     avisoAnt = Rede.avisoHud
-    if avisoAnt then hudAviso:setText('AchaBixo: '..avisoAnt); cor(hudAviso, HUD_RED); hudAviso:setPos(hx, hy - 13); hudAviso:show() else hudAviso:hide() end
+    if avisoAnt then hudAviso:setText('AchaBixo: '..avisoAnt); cor(hudAviso, HUD_RED); hudAviso:setPos(hx, hy - 17); hudAviso:show() else hudAviso:hide() end
 end, 1000, true)
 -- recarregar sozinho (logger novo): so com a rota parada, sem endemoniado e sem abate esperando loot
 Rede.naPZ = naPZ
