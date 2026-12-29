@@ -42,6 +42,7 @@ input,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8
 .entrada-botoes{display:grid;gap:10px;width:min(340px,100%)}
 .entrada button.discord{background:#5865F2;color:#fff;display:flex;align-items:center;justify-content:center;gap:10px}
 .entrada button.discord img{width:28px;height:28px;border-radius:50%;object-fit:cover}
+.entrada button.discord.esperando{opacity:.65;cursor:progress}
 .entrada-nota{margin:2px 0 0;opacity:.75;font-size:13.5px;line-height:1.4;max-width:340px}
 .entrada-sair{background:none!important;border:0;color:#fffc!important;text-decoration:underline;font-size:14px!important;min-height:auto!important;padding:0!important;font-weight:500!important}
 .entrada-erro{min-height:1.4em;margin:0;color:#ffd0d0;font-weight:500;text-align:center}
@@ -950,7 +951,7 @@ body.so-ver .arm-core .del,body.so-ver .sp-limpa,body.so-ver .sp-sc .menos{displ
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.22.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.22.2</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1811,7 +1812,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.22.1';
+const VERSAO='v1.22.2';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -4650,6 +4651,15 @@ function montaPop(n){
    v1.21, site fechado. Estados: fora (sem login) e pendente/bloqueado = so a tela de entrada ou de espera, sem dado nenhum;
    visualiza = ve tudo, nao mexe; aprovado = participa. As travas de verdade ficam no banco; aqui e so a tela. */
 let conta={estado:ONLINE?'fora':'local',perfil:null,user:null},contaPoll=0,membrosPend=0,dentro=false,canalConta=null;
+/* v1.22.2: o login fica guardado no navegador. Se ele existe mas o Supabase nao respondeu ainda, a pessoa NAO saiu:
+   a tela de entrada mostra "Conectando"/"Reconectando" e tenta de novo sozinha, em vez de pedir o login do Discord. */
+const LOGIN_KEY='sb-'+new URL(SUPA_URL).hostname.split('.')[0]+'-auth-token';
+const temLogin=()=>{try{return !!localStorage.getItem(LOGIN_KEY)}catch(e){return false}};
+let semResp=0,semRespT=0;   /* quantas tentativas seguidas ficaram sem resposta */
+function semResposta(){
+  semResp++;contaTelaEntrada();clearTimeout(semRespT);
+  semRespT=setTimeout(confereConta,Math.min(20000,4000*semResp)+Math.random()*2000)}   /* espera cada vez mais, para nao pesar no banco */
+const comPrazo=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r({data:null,error:{message:'sem resposta'},status:0}),ms))]);
 const podeVer=()=>conta.estado==='local'||conta.estado==='aprovado'||conta.estado==='visualiza';
 const podeMexer=()=>conta.estado==='local'||conta.estado==='aprovado';
 const nomeConta=()=>conta.perfil?(conta.perfil.personagem||conta.perfil.discord_nome):'';
@@ -4659,26 +4669,31 @@ function exigeConta(acao){
   return false;
 }
 function iniciaConta(){
+  if(temLogin())contaTelaEntrada();   /* ja mostra "Conectando" em vez do botao do Discord */
   cli.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>contaMudou(session),0)});   /* fora do callback: evita travar o cliente */
   window.addEventListener('ab-entrar',async e=>{
     const modo=e.detail;
     if(modo==='discord'){
       const {error}=await cli.auth.signInWithOAuth({provider:'discord',options:{redirectTo:location.origin+location.pathname}});
       if(error) $('senhaErro').textContent='Não consegui abrir o login do Discord: '+error.message;
-    }else if(modo==='sair') await cli.auth.signOut();
+    }else if(modo==='sair'){if(semResp){try{localStorage.removeItem(LOGIN_KEY)}catch(e){}location.reload();return}await cli.auth.signOut()}
     else if(dentro) window.__entraNoMapa();
   });
 }
 async function contaMudou(session){
   if(!session){
+    if(temLogin()){if(!dentro&&!conta.perfil)semResposta();return}   /* nao deu para renovar o login agora: continua logado */
+    clearTimeout(semRespT);semResp=0;
     if(dentro){location.reload();return}   /* saiu: recarrega, para nao sobrar nada na tela nem na memoria */
     conta={estado:'fora',perfil:null,user:null};soltaCanalConta();aplicaConta();contaTelaEntrada();return}
   /* o ao vivo confere o login de cada um no banco: ele precisa do token antes de abrir os canais */
   try{await cli.realtime.setAuth(session.access_token)}catch(e){}
-  const {data,error}=await cli.rpc('meu_perfil');
+  const {data,error,status}=await comPrazo(cli.rpc('meu_perfil'),15000);
   if(error||!data){
-    if(dentro) return;   /* piscada de internet na renovacao do login: continua como estava */
-    conta={estado:'fora',perfil:null,user:session.user};aplicaConta();contaTelaEntrada();
+    if(dentro||conta.perfil) return;   /* piscada de internet na renovacao do login: continua como estava */
+    conta={estado:'fora',perfil:null,user:session.user};aplicaConta();
+    if(!(status>=400&&status<500&&status!==408&&status!==429)){semResposta();return}   /* sem resposta ou banco fora do ar */
+    clearTimeout(semRespT);semResp=0;contaTelaEntrada();
     $('senhaErro').textContent=error&&/meu_perfil/.test(error.message)?'O login precisa do SQL novo no Supabase.':'Não consegui conferir a sua conta: '+(error?error.message:'tente de novo');
     clearInterval(contaPoll);contaPoll=setInterval(confereConta,20000);return}
   await poePerfil(data,session.user);
@@ -4686,6 +4701,7 @@ async function contaMudou(session){
 /* aplica o que o banco disse da conta: entra, espera ou volta para a tela de espera */
 async function poePerfil(data,user){
   const antes=conta.estado;
+  clearTimeout(semRespT);semResp=0;
   conta={estado:data.status,perfil:data,user:user||conta.user};
   if(!podeVer()&&dentro){location.reload();return}   /* perdeu a liberacao com o site aberto */
   escutaConta();
@@ -4706,7 +4722,8 @@ async function poePerfil(data,user){
 }
 async function confereConta(){
   if(!cli)return;
-  const {data:s}=await cli.auth.getSession();if(!s||!s.session)return;
+  const {data:s}=await comPrazo(cli.auth.getSession(),15000);
+  if(!s||!s.session){if(!dentro&&!conta.perfil&&semResp)contaMudou(null);return}
   if(!conta.perfil){contaMudou(s.session);return}
   const {data,error}=await cli.rpc('meu_perfil');if(error||!data)return;
   if(data.status!==conta.estado||!!data.admin!==!!conta.perfil.admin) await poePerfil(data);
@@ -4714,7 +4731,11 @@ async function confereConta(){
 /* avisa na hora quando o admin muda a minha liberacao (cada um so recebe a propria linha) */
 function escutaConta(){
   if(canalConta||!conta.user)return;
-  canalConta=cli.channel('minha-conta').on('postgres_changes',{event:'UPDATE',schema:'public',table:'membros',filter:'user_id=eq.'+conta.user.id},()=>confereConta()).subscribe();
+  canalConta=cli.channel('minha-conta').on('postgres_changes',{event:'UPDATE',schema:'public',table:'membros',filter:'user_id=eq.'+conta.user.id},ev=>{
+    /* v1.22.2: so pergunta ao banco se a liberacao mudou MESMO. Perguntar (meu_perfil) mexia na propria linha, que avisava
+       de novo, que perguntava de novo: um laco sem fim que sobrecarregou o Supabase em 29/12. */
+    const n=ev&&ev.new;if(!n||!n.status||(conta.perfil&&n.status===conta.estado&&!!n.admin===!!conta.perfil.admin))return;
+    confereConta()}).subscribe();
 }
 function soltaCanalConta(){if(canalConta){try{cli.removeChannel(canalConta)}catch(e){}canalConta=null}}
 function contaTelaEntrada(){
@@ -4731,6 +4752,12 @@ function contaTelaEntrada(){
   if(conta.perfil){const f=conta.perfil.discord_avatar;b.dataset.logado='1';
     b.innerHTML=`${f?`<img src="${esc(f)}" alt="" referrerpolicy="no-referrer">`:''}<span>Continuar como ${esc(nomeConta())}</span>`;sai.hidden=false}
   else{delete b.dataset.logado;b.textContent='Entrar com Discord';sai.hidden=!conta.user}
+  const esperando=!conta.perfil&&temLogin()&&(semResp>0||!conta.user);
+  b.disabled=esperando;b.classList.toggle('esperando',esperando);
+  if(esperando){
+    b.textContent=semResp?'Reconectando…':'Conectando…';sai.hidden=!semResp;$('entNota').hidden=true;
+    $('senhaErro').textContent=semResp?'O banco de dados do site não está respondendo. Você continua logado: estou tentando de novo sozinho.':''}
+  else if(/não está respondendo/.test($('senhaErro').textContent))$('senhaErro').textContent='';
 }
 function aplicaConta(){
   document.body.classList.toggle('so-ver',!podeMexer());
