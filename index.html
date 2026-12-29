@@ -951,7 +951,7 @@ body.so-ver .arm-core .del,body.so-ver .sp-limpa,body.so-ver .sp-sc .menos{displ
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.23.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.23.1</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1812,7 +1812,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.23.0';
+const VERSAO='v1.23.1';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -3041,7 +3041,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){avisaAber
 
 /* ===== hunts: quadrados com nome no mapa (como no TibiaRoute), editaveis por todos ===== */
 const HUNTS_PADRAO=[["Ice Portal Thais",32199,30976,32327,31050,7],["Wardragons",33146,30977,33348,31200,7],["Soulwar",33813,30985,34012,31234,7],["Sea Serpents",31838,31006,31942,31290,7],["Warzones 7/8/9",32444,31084,32516,31209,7],["WOTE 8",33046,31085,33106,31135,7],["Otherworld",31981,31248,32347,31403,7],["Ferumbras Final",33280,31349,33424,31541,7],["Warzone 8/9",32033,31425,32141,31478,7],["Yielothax",32882,31559,32976,31668,7],["Warzone 7",32611,31748,32685,31790,7],["Warzone 1/2/3",32955,31887,33094,31986,7],["Dream Courts",31981,31909,32149,32067,7],["Warzone 5",33192,32107,33302,32193,7],["Warzone 4",33414,32161,33557,32254,7],["Werelions",33110,32203,33183,32276,7],["Elite Skeletons",32852,32261,33016,32312,7],["WZ6",33188,32268,33311,32375,7],["Feaster of Souls Quest",31870,32298,32043,32388,7],["Carnisylvans",32458,32397,32645,32502,7],["Ferumbras Jugg Seal",33373,32414,33442,32480,7],["Spike Kazordoon",32134,32459,32369,32685,7],["Buried Cathedral",33533,32474,33685,32582,7],["Libraries",32415,32525,32688,32851,7],["Nightmare Isles",33383,32545,33487,32624,7],["Ice Library",32450,32555,32533,32609,7],["Fire Library",32592,32705,32669,32755,7],["Calassa",31903,32737,32051,32788,7],["Ghastly Dragons",33108,30981,33192,31030,8],["25 Years of Tibia",33438,30982,33582,31065,8],["Orcsoberfest Island",33690,30988,33825,31105,8],["Yalahar Grims",32708,30996,32817,31107,8],["Ebb and Flow",33871,31004,33966,31137,8],["WOTE 8",33042,31067,33119,31131,8],["Stampors Cave",33092,31142,33178,31222,8],["Zao Orc Fortress",32988,31235,33125,31353,8],["Netherworld",33456,31371,33620,31502,8],["Krailos Ruins",33531,31546,33633,31617,8],["Yielothax",32868,31556,32999,31676,8],["Issavi Puzzle Chambers",33749,31587,33873,31685,8],["Bashmu",33951,31629,34084,31715,8],["Death Portal Thais",32792,31644,32865,31715,8],["Oramond Catacombs",33373,31705,33565,31857,8],["Wailing Widows",33647,31711,33752,31780,8],["Orc Fortress",32872,31724,33001,31816,8],["Iks City of Gold",33944,31755,34080,31910,8],["Goblins",33036,31824,33123,31882,8],["Tainted Caves",32689,31856,32771,31943,8],["Amazon Camp Cave",32832,31866,32923,31937,8],["Podzilla",33793,31966,33919,32095,8],["Dwarves",33289,32007,33374,32076,8],["Winter Elves",33661,32090,33734,32156,8],["Candia Mines",33339,32096,33448,32197,8],["The Tainted Quest",33524,32153,33642,32236,8],["A Cup of Tea",33649,32246,33727,32308,8],["Elite Skeletons",32897,32275,33026,32331,8],["Brainhead Boss",31903,32288,32018,32365,8],["Roshamuul Mines",33650,32335,33730,32409,8],["Banuta",32736,32476,32868,32599,8],["Ingol",33661,32538,33779,32648,8],["Nightmare Isles",33397,32552,33508,32661,8],["Carnivoras",32726,32603,32825,32659,8],["Carniphilas",32871,32704,32939,32785,8],["Nagas",33594,32722,33687,32798,8],["Turtles Marapur",33691,32728,33778,32801,8],["Ferumbras Pumin Seal",33415,32758,33512,32822,8],["Library Tomb",33126,32821,33176,32879,8]];   /* so para o modo local; no site online vem do banco */
-map.createPane('hunts').style.zIndex=420;
+map.createPane('hunts').style.zIndex=420;map.getPane('hunts').style.transition='opacity .2s linear';
 const SVGNS='http://www.w3.org/2000/svg';
 const huntsSvg=document.createElementNS(SVGNS,'svg');
 huntsSvg.setAttribute('viewBox',`0 0 ${W} ${H}`);huntsSvg.setAttribute('preserveAspectRatio','none');huntsSvg.setAttribute('class','hunts-svg');
@@ -3076,6 +3076,9 @@ function renderHunts(){
   }
   huntsSvg.innerHTML=h;
 }
+/* aproximando, as hunts vao ficando transparentes e somem dois zooms antes do maximo; editando, ficam sempre inteiras */
+function apagaHunts(zoom){const p=map.getPane('hunts').style,v=editando?1:Math.max(0,Math.min(1,(map.getMaxZoom()-2-zoom)/3));p.opacity=v.toFixed(3);p.pointerEvents=v?'':'none'}
+map.on('zoom zoomend zoomlevelschange',()=>apagaHunts(map.getZoom()));map.on('zoomanim',e=>apagaHunts(e.zoom));map.whenReady(()=>apagaHunts(map.getZoom()));
 function setHuntsOn(v){huntsOn=v;save('ff-hunts',v);$('btnOlho').classList.toggle('fechado',!v);$('btnOlho').classList.toggle('ativo',!v);$('btnOlho').setAttribute('aria-pressed',String(!v));
   if(v){if(!map.hasLayer(huntsLayer))huntsLayer.addTo(map)}else{if(map.hasLayer(huntsLayer))map.removeLayer(huntsLayer);if(editando)setEditando(false)}
   renderHunts()}
@@ -3090,7 +3093,7 @@ function huntsDoBicho(b){
 }
 /* ---- edicao: marcador liga, arrastar cria, clicar numa hunt renomeia/apaga ---- */
 function setEditando(v){
-  editando=v;$('btnMarcador').classList.toggle('ativo',v);$('btnMarcador').setAttribute('aria-pressed',String(v));
+  editando=v;apagaHunts(map.getZoom());$('btnMarcador').classList.toggle('ativo',v);$('btnMarcador').setAttribute('aria-pressed',String(v));
   $('editBanner').hidden=!v;huntsSvg.classList.toggle('editavel',v);$('map').classList.toggle('desenhando',v);
   if(v){if(desenhoOn)setDesenho(false);if(!huntsOn)setHuntsOn(true);map.dragging.disable();map.boxZoom.disable();map.doubleClickZoom.disable()}
   else{map.dragging.enable();map.boxZoom.enable();map.doubleClickZoom.enable();cancelaDesenho();fechaForm()}
