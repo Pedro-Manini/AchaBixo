@@ -1,0 +1,36 @@
+AchaBixoLogger
+==============
+
+Manda os seus exivas, abates e a sua posicao para o site AchaBixo em tempo real.
+Nao precisa mais da ponte: so este script, dentro do ZeroBot.
+
+INSTALAR (uma vez)
+1. No site, entre com o Discord > menu da sua conta > "Baixar o logger".
+   O zip ja vem ligado a sua conta. Nao repasse: cada um baixa o proprio.
+2. Se voce usava a ponte: feche a janela dela e apague a pasta
+   Documentos\ZeroBot\Scripts\AchaBixoPonte.
+3. Extraia tudo em Documentos\ZeroBot\Scripts (pode substituir o que ja tiver).
+   Devem ficar la o AchaBixoLogger_v2.lua e a pasta AchaBixoLibs.
+4. Carregue (ou recarregue) o AchaBixoLogger_v2 no ZeroBot. Aparece no jogo:
+   "AchaBixo: conectado, mandando direto".
+
+ATUALIZAR
+- Nao precisa fazer nada. A cada 30 min o logger olha se saiu versao nova, baixa e se
+  recarrega sozinho, so em area protegida (PZ) e com a rota parada. Se ele avisar
+  que instalou e nao recarregar, recarregue o script no ZeroBot.
+- Para desligar: no AchaBixoLibs\config.txt troque para ATUALIZAR=nao.
+
+VARIOS PERSONAGENS / CLIENTES
+Carregue o AchaBixoLogger_v2 em cada cliente. Cada um manda com o proprio nome.
+
+SEM INTERNET?
+Nada se perde: os envios ficam guardados em AchaBixoLibs\fila-<Personagem>.txt e vao
+quando a conexao voltar, mesmo se voce fechar o jogo.
+
+ARQUIVOS VELHOS
+Os AchaBixo-<Personagem>-log.txt, -pos.txt, -abates.txt, -combate.txt e o
+AchaBixoPonte_estado.txt eram da ponte. Pode apagar.
+
+DEU ERRO?
+Texto vermelho "AchaBixo: ..." na tela do jogo diz o que foi. A janela de Debug do
+ZeroBot mostra os detalhes.

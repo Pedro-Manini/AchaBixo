@@ -521,14 +521,12 @@ body.visitante #chatTxt{opacity:.7}
 #persLista button{display:flex;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border:1px solid var(--line);min-height:52px;text-align:left;padding:4px 10px 4px 4px}
 #persLista button.on{border-color:#0d7a3e;box-shadow:0 0 0 2px #0d7a3e66}
 .pers-outro{display:flex;gap:8px;margin-top:8px}
-.pers-outro input,.pers-par input{flex:1;min-width:0;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}
+.pers-outro input{flex:1;min-width:0;min-height:38px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit}
 .pers-corpo,.membros-corpo{overflow-y:auto;flex:1;min-height:0;padding:6px 18px 18px}
 .membros-corpo #membrosLista{padding:6px 0 0;overflow:visible}
 .pers-sec+.pers-sec{border-top:1px solid var(--line);margin-top:14px}
 .pers-txt{margin:0 0 8px;color:var(--mute);font-size:13px;line-height:1.4}
-.pers-par{display:flex;gap:8px;max-width:340px}
-.pers-par input{font-size:22px;font-weight:800;letter-spacing:.3em;text-align:center;font-variant-numeric:tabular-nums}
-.pers-par button,.pers-outro button{background:linear-gradient(135deg,#7a4cff,#4b2fb3);color:#fff;border:0;min-height:38px}
+.pers-outro button{background:linear-gradient(135deg,#7a4cff,#4b2fb3);color:#fff;border:0;min-height:38px}
 .pers-lista{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
 .pers-lista li{display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px 6px 6px}
 .pers-lista li>b,.pers-lista li>.pc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -747,15 +745,15 @@ body.visitante .lix-btn{display:none!important}
 /* v1.15: faixa de versao nova */
 .faixa-versao{position:fixed;z-index:20000;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#15181d;color:#fff;border:2px solid #7dffb0;border-radius:99px;padding:6px 8px 6px 16px;font-size:14px;box-shadow:0 6px 24px #000a;max-width:calc(100% - 20px)}
 .faixa-versao[hidden]{display:none}
-.faixa-versao.faixa-ponte{border-color:#ffb347;top:auto;bottom:16px}
-.faixa-versao.faixa-ponte b{color:#ffb347}
-.faixa-versao.faixa-ponte button{background:#ffb347;color:#2a1800}
+.faixa-versao.faixa-logger{border-color:#ffb347;top:auto;bottom:16px}
+.faixa-versao.faixa-logger b{color:#ffb347}
+.faixa-versao.faixa-logger button{background:#ffb347;color:#2a1800}
 .faixa-versao.faixa-char{border-color:#7db8ff;top:auto;bottom:70px}
 .faixa-versao.faixa-char b{color:#7db8ff}
 .faixa-versao.faixa-char button{background:#7db8ff;color:#06203d}
 .faixa-versao.faixa-char .fc-nao{background:transparent;color:#fff;border:1px solid #fff6}
 .faixa-versao.faixa-char .fp-x{background:transparent;color:#fff;font-size:20px;padding:0 8px;min-height:30px}
-.faixa-versao.faixa-ponte .fp-x{background:transparent;color:#fff;font-size:20px;padding:0 8px;min-height:30px}
+.faixa-versao.faixa-logger .fp-x{background:transparent;color:#fff;font-size:20px;padding:0 8px;min-height:30px}
 .faixa-versao b{color:#7dffb0}
 .faixa-versao button{min-height:30px;padding:0 14px;border-radius:99px;background:#7dffb0;color:#0b2a1a;font-weight:700;font-size:13px;border:0;white-space:nowrap}
 /* ---- Soul Pit no armazem compartilhado (v1.14) ---- */
@@ -860,7 +858,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
     <div class="rank-top rip-top"><div><h2 id="ripTitulo"><svg class="cruz" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 2h3.2v5.2h5.2v3.2h-5.2V22h-3.2V10.4H5.2V7.2h5.2z"/></svg> R.I.P.</h2><p>Histórico de mortes do grupo enfrentando endemoniados</p></div><button class="fechar" id="ripFechar" aria-label="Fechar">×</button></div>
     <div id="ripFiltro" class="rank-abas" role="tablist"></div>
     <ul id="ripLista"></ul>
-    <p class="rank-rodape">Entra aqui quem morre com um endemoniado na tela (até 1 minuto antes), com o AchaBixoLogger e a ponte ligados. O culpado é quem deu o último dano. Clique numa morte para ver o lugar no mapa.</p>
+    <p class="rank-rodape">Entra aqui quem morre com um endemoniado na tela (até 1 minuto antes), com o AchaBixoLogger ligado. O culpado é quem deu o último dano. Clique numa morte para ver o lugar no mapa.</p>
   </div>
 </div>
 <div id="membrosTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="membrosTitulo">
@@ -871,7 +869,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 </div>
 <div id="persTela" class="rank" hidden role="dialog" aria-modal="true" aria-labelledby="persTitulo">
   <div class="rank-box">
-    <div class="rank-top"><div><h2 id="persTitulo">Personagens e pontes</h2><p>Pareie a sua ponte e os seus personagens ficam na sua conta: no Armazém e no Highscores eles somam juntos, e só você mexe nos soul cores deles.</p></div><button class="fechar" id="persFechar" aria-label="Fechar">×</button></div>
+    <div class="rank-top"><div><h2 id="persTitulo">Meus personagens</h2><p>Os personagens que jogam com o seu logger ficam na sua conta: no Armazém e no Highscores eles somam juntos, e só você mexe nos soul cores deles.</p></div><button class="fechar" id="persFechar" aria-label="Fechar">×</button></div>
     <div id="persCorpo" class="pers-corpo"></div>
   </div>
 </div>
@@ -879,7 +877,7 @@ body.visitante .arm-core .del,body.visitante .sp-limpa,body.visitante .sp-sc .me
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.19.4</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.20.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1088,7 +1086,7 @@ details summary{cursor:pointer;font-weight:700}
     <div id="combate" aria-live="off"></div>
     <div id="toast" hidden></div>
     <div id="faixaChar" class="faixa-versao faixa-char" role="status" hidden><span class="fc-txt"></span><button type="button" id="fcSim">👁 Mostrar</button><button type="button" id="fcNao" class="fc-nao">Manter oculto</button><button type="button" id="fcDepois" class="fp-x" aria-label="Decidir depois" title="Decidir depois">×</button></div>
-    <div id="faixaPonte" class="faixa-versao faixa-ponte" role="status" hidden><span class="fp-txt"></span><button type="button" id="fpBaixar">⬇ Baixar a ponte nova</button><button type="button" id="fpFechar" class="fp-x" aria-label="Fechar aviso" title="Fechar (volta em 30 min)">×</button></div>
+    <div id="faixaLogger" class="faixa-versao faixa-logger" role="status" hidden><span class="fp-txt"></span><button type="button" id="fpBaixar">⬇ Baixar o logger novo</button><button type="button" id="fpFechar" class="fp-x" aria-label="Fechar aviso" title="Fechar (volta em 30 min)">×</button></div>
     <div id="faixaVersao" class="faixa-versao" role="status" hidden><span class="fv-txt"></span><button type="button" id="fvAgora">Atualizar agora</button></div>
     <button id="socialBtn" title="Mostrar/esconder o painel social" aria-label="Mostrar ou esconder o painel social">‹</button><div id="coord">passe o mouse no mapa</div><div id="busy">calculando…</div><div id="floor"><button id="fHome" title="Voltar ao térreo (andar 0)" aria-label="Voltar ao térreo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/></svg></button><button id="fUp" aria-label="subir andar" title="Subir andar (PageUp)">+</button><b id="fZ">0</b><small>andar</small><button id="fDn" aria-label="descer andar" title="Descer andar (PageDown)">−</button></div><div id="volume"><input id="volBarra" type="range" min="0" max="100" step="1" value="100" aria-label="Volume dos efeitos sonoros" title="Volume dos efeitos sonoros"><button id="volMudo" aria-label="Silenciar os efeitos sonoros" title="Silenciar"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="cx" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="o1" d="M15.5 9.2a4 4 0 0 1 0 5.6"/><path class="o2" d="M18 6.8a7.5 7.5 0 0 1 0 10.4"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button></div></div>
   <aside id="painel">
@@ -1126,7 +1124,7 @@ details summary{cursor:pointer;font-weight:700}
       </details>
     </section>
 
-    <p class="note">Mapa montado a partir do minimapa do cliente Taleon, andares 0 a 15. A conta ignora mar e áreas vazias em todos os andares. Os exivas chegam sozinhos pela ponte de cada amigo.</p>
+    <p class="note">Mapa montado a partir do minimapa do cliente Taleon, andares 0 a 15. A conta ignora mar e áreas vazias em todos os andares. Os exivas chegam sozinhos pelo logger de cada amigo.</p>
   </aside>
 </main>
 
@@ -1724,7 +1722,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.19.4';
+const VERSAO='v1.20.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2431,17 +2429,17 @@ function exitDemo(){demoOn=false;demoReads=[];jogDemo=[];secrets=[];secretL.clea
 $('demoExit').onclick=exitDemo;
 $('reveal').onclick=()=>{secretL.clearLayers();secrets.forEach(s=>L.circleMarker(ll(s.x,s.y),{pane:'pts',radius:10,color:'#fff',weight:3,fillColor:'#e11d48',fillOpacity:.9}).bindTooltip(`Endemoniado (${s.d}): ${s.x}, ${s.y}`).addTo(secretL))};
 
-/* ===== jogadores: boneco de cada um no mapa (posicao mandada pela ponte) ===== */
+/* ===== jogadores: boneco de cada um no mapa (posicao mandada pelo logger) ===== */
 map.createPane('jog').style.zIndex=470;
 const jogL=L.layerGroup().addTo(map),jogMk=new Map();
 let jog=new Map(),jogDemo=[],skew=0,skewOk=false,conn='';
-/* combate ao vivo: uma linha por jogador (a ponte manda ~2x por segundo enquanto tem endemoniado na tela dele) */
-const CMB_VIVO=12e3;   /* sem atualizacao em 12 s (ponte fechada, PC caiu): o encontro acabou */
+/* combate ao vivo: uma linha por jogador (o logger manda ~2x por segundo enquanto tem endemoniado na tela dele) */
+const CMB_VIVO=12e3;   /* sem atualizacao em 12 s (jogo fechado, PC caiu): o encontro acabou */
 let combates=new Map();
 const cmbDe=nome=>{const c=combates.get(nome);return c&&c.e&&agoraSrv()-c.t<CMB_VIVO&&((c.e.b&&c.e.b.length)||c.e.rip)?c:null};
 const corVida=p=>p>=95?'#00c000':p>=60?'#60c060':p>=30?'#c0c000':p>=10?'#c03030':p>=4?'#c00000':'#600000';
 const pct=v=>Math.max(0,Math.min(100,Math.round(+v||0)));
-const PONTE_VIVA=25e3,POS_VIVA=40e3;   /* sem sinal da ponte em 25 s = fechada; posicao velha de 40 s some */
+const LOGGER_VIVO=25e3,POS_VIVA=40e3;   /* sem sinal do logger em 25 s = desligado; posicao velha de 40 s some */
 /* cores do chat e das bolinhas (sem roxo: roxo e so de quem esta treinando) */
 const JOG_COR=['#f59e0b','#22c55e','#3b82f6','#ef4444','#14b8a6','#eab308','#f97316','#ec4899','#84cc16'];
 const corDe=n=>{let h=7;for(const c of String(n))h=(h*31+c.charCodeAt(0))|0;return JOG_COR[Math.abs(h)%JOG_COR.length]};
@@ -2463,44 +2461,44 @@ const temOutfit=i=>!!(i&&i.type>0);
 const INVIS_URL='https://static.wikia.nocookie.net/tibia/images/b/b1/Blue_Sparkles_Effect.gif/revision/latest?path-prefix=en&format=original';
 const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
 const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
-/* versao minima de cada parte do zip. O logger manda "av" e a ponte manda "pv" junto do outfit.
-   REGRA: a cada patch, subir SO o minimo da parte que mudou (LOGGER_VERSAO no .lua, PONTE_VERSAO no .ps1). */
-let LOGGER_MIN=173,PONTE_MIN=173;   /* o site le os minimos de verdade da tabela "ajustes" (ponte_min/logger_min) */
+/* versao minima do logger (ele manda "av" junto do outfit). Desde a v1.20 o logger (177+) manda direto e nao
+   existe mais ponte; quem ainda manda "pv" esta com a ponte antiga e o site pede para trocar.
+   REGRA: a cada patch do logger, subir LOGGER_VERSAO no .lua e logger_min no SQL. */
+let LOGGER_MIN=177;   /* o site le o minimo de verdade da tabela "ajustes" (logger_min) */
 async function carregaMinimos(){
-  if(!sb)return;const {data,error}=await sb.from('ajustes').select('chave,valor').in('chave',['ponte_min','logger_min','exigir_atualizada']);if(error||!data)return;
-  for(const a of data){const n=parseInt(a.valor,10);if(a.chave==='ponte_min'&&n>0)PONTE_MIN=n;else if(a.chave==='logger_min'&&n>0)LOGGER_MIN=n;else if(a.chave==='exigir_atualizada')exigeAtualizada=a.valor==='sim'}
+  if(!sb)return;const {data,error}=await sb.from('ajustes').select('chave,valor').in('chave',['logger_min','exigir_atualizada','aceitar_ponte']);if(error||!data)return;
+  for(const a of data){const n=parseInt(a.valor,10);if(a.chave==='logger_min'&&n>0)LOGGER_MIN=n;else if(a.chave==='exigir_atualizada')exigeAtualizada=a.valor==='sim';else if(a.chave==='aceitar_ponte')aceitaPonte=a.valor!=='nao'}
   onlineHtml='';renderOnline();
 }
-let exigeAtualizada=false;
-/* o que esta velho: '' (tudo certo), 'logger', 'ponte' ou 'zip' (os dois). So para quem manda info (o logger
-   sempre manda o level); invisivel tambem conta. */
-/* v1.18.5: dois loggers (ou duas pontes) no mesmo personagem mandavam versoes diferentes, uma de cada vez, e o
+let exigeAtualizada=false,aceitaPonte=true;
+/* o que esta velho: '' (tudo certo), 'logger' ou 'ponte' (ainda usa a ponte antiga). So para quem manda info
+   (o logger sempre manda o level); invisivel tambem conta. */
+/* v1.18.5: dois loggers no mesmo personagem mandavam versoes diferentes, uma de cada vez, e o
    aviso de desatualizado piscava. Guarda as versoes vistas nos ultimos 2 min: ida e volta = "dois ligados"
-   (a ponte 174 tambem avisa com info.dup); o aviso de desatualizado usa a versao mais nova vista. */
+   (a ponte antiga tambem avisava com info.dup); o aviso de desatualizado usa a versao mais nova vista. */
 const verHist=new Map(),VER_JAN=120e3;
 function registraVersao(p){
   const i=p&&p.info;if(!i)return;const t=Date.now();let h=verHist.get(p.nome);
-  if(!h)verHist.set(p.nome,h={av:{},pv:{},ua:0,up:0,ta:[],tp:[]});
-  const a=i.av|0,v=i.pv|0;
-  if(h.ua&&a&&a!==h.ua)h.ta.push(t);if(h.up&&v&&v!==h.up)h.tp.push(t);
-  if(a){h.ua=a;h.av[a]=t}if(v){h.up=v;h.pv[v]=t}
-  h.ta=h.ta.filter(x=>t-x<VER_JAN);h.tp=h.tp.filter(x=>t-x<VER_JAN);
+  if(!h)verHist.set(p.nome,h={av:{},ua:0,ta:[]});
+  const a=i.av|0;
+  if(h.ua&&a&&a!==h.ua)h.ta.push(t);
+  if(a){h.ua=a;h.av[a]=t}
+  h.ta=h.ta.filter(x=>t-x<VER_JAN);
 }
 function verMax(nome,k,atual){const h=verHist.get(nome),t=Date.now();let m=atual|0;if(h)for(const v in h[k])if(t-h[k][v]<VER_JAN)m=Math.max(m,+v);return m}
-/* 'logger' (dois loggers no mesmo personagem), 'ponte' (duas pontes abertas) ou '' */
+/* 'logger' (dois loggers no mesmo personagem) ou '' */
 function dupDe(i,nome){
   if(!i||!(i.level>0))return '';const h=verHist.get(nome),t=Date.now(),n=a=>a.filter(x=>t-x<VER_JAN).length>=2;
   if(i.dup||(h&&n(h.ta)))return 'logger';
-  if(h&&n(h.tp))return 'ponte';
   return '';
 }
-const textoDup={logger:'dois loggers ligados neste personagem (desligue o antigo no ZeroBot)',ponte:'duas pontes abertas (feche a janela da antiga)'};
+const textoDup={logger:'dois loggers ligados neste personagem (desligue o antigo no ZeroBot)'};
 function zipVelho(i,nome){
   if(!i||!(i.level>0)) return '';
-  const lv=verMax(nome,'av',i.av)<LOGGER_MIN,pv=verMax(nome,'pv',i.pv)<PONTE_MIN;
-  return lv&&pv?'zip':lv?'logger':pv?'ponte':'';
+  if((i.pv|0)>0) return 'ponte';
+  return verMax(nome,'av',i.av)<LOGGER_MIN?'logger':'';
 }
-const textoZipVelho={zip:'ponte e logger desatualizados (baixe no menu da conta)',logger:'logger desatualizado (baixe no menu da conta)',ponte:'ponte desatualizada (baixe no menu da conta)'};
+const textoZipVelho={logger:'logger desatualizado (ele se atualiza sozinho; ou baixe no menu da conta)',ponte:'ainda usa a ponte antiga (baixe o logger novo no menu da conta)'};
 const fmtLvl=n=>Number(n).toLocaleString('pt-BR');
 function criaAvatar(p){
   const html=`<div class="av sem-outfit" style="--c:${corDe(p.nome)}"><div class="av-bola">${BONECO}</div><img class="av-img av-parado" alt="" draggable="false"><img class="av-img av-andando" alt="" draggable="false"><div class="av-nome"></div><div class="av-vida"><i></i></div></div>`;
@@ -2543,7 +2541,7 @@ function atualizaAvatar(m,p){
   const tip=`<b>${esc(p.nome)}</b>${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>andar ${fl(p.z)}${dim?' (outro andar)':''} · ${p.x}, ${p.y}</small>`;
   if(m._tip!==tip){m._tip=tip;m.setTooltipContent(tip)}
 }
-/* o avatar desliza ate a posicao nova no mesmo tempo que a ponte leva para mandar a
+/* o avatar desliza ate a posicao nova no mesmo tempo que o logger leva para mandar a
    proxima (1,5 s), andando (outfit animado) e virado para o lado do movimento.
    Barco, teleporte ou troca de andar: pula direto. Roda so no navegador de quem olha. */
 const DESLIZE_MS=1500;
@@ -2586,7 +2584,7 @@ const pertoDe=(x,y)=>{let n='',d=1e9;for(const [c,cx,cy] of CITIES){const k=Math
 let onlineHtml='';
 function renderOnline(){
   const t=agoraSrv();
-  const lista=(demoOn?jogDemo:[...jog.values()].filter(p=>t-p.visto_em<PONTE_VIVA)).slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const lista=(demoOn?jogDemo:[...jog.values()].filter(p=>t-p.visto_em<LOGGER_VIVO)).slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   $('onConta').textContent=lista.length?`(${lista.length})`:'';
   let h=lista.map(p=>{
     const i=p.info||{},temPos=p.x!=null&&t-p.pos_em<=POS_VIVA,perto=temPos?pertoDe(p.x,p.y):'';
@@ -2596,9 +2594,9 @@ function renderOnline(){
     const voc=i.voc!=null?(VOC[i.voc]||''):'',lvl=i.level>0?'Lv '+fmtLvl(i.level):'';
     return `<li><button data-nome="${esc(p.nome)}" class="${seguindo===p.nome?'seguindo':''}" ${temPos?'':'disabled'} title="${temPos?(seguindo===p.nome?'Parar de seguir':'Seguir no mapa (a câmera anda junto)'):''}" style="--c:${corDe(p.nome)}"><span class="on-av ${img?'tem-img':''}">${img}<i></i></span><span class="on-t"><b class="cor-nome${i.treino?' treinando':''}">${esc(p.nome)}${i.treino?' <span class="tr">(treinando)</span>':''}</b>${(()=>{const P=pessoaDe(p.nome);return P&&P.nome.toLowerCase()!==p.nome.toLowerCase()?`<small class="dono-de" title="${esc(p.nome)} é personagem de ${esc(P.nome)}">personagem de ${esc(P.nome)}</small>`:''})()}${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>${onde}</small>${(()=>{const d=dupDe(i,p.nome);if(d)return `<small class="zip-velho" title="${d==='logger'?'Dois loggers':'Duas pontes'} ao mesmo tempo mandam tudo em dobro. Deixe só o novo.">⚠ ${textoDup[d]}</small>`;const v=zipVelho(i,p.nome);return v?`<small class="zip-velho" title="Com o logger ou a ponte antigos, parte das novidades (combate ao vivo, raio-X, área varrida) não aparece para ele">⚠ ${textoZipVelho[v]}</small>`:''})()}</span></button></li>`;
   }).join('');
-  if(!lista.length) h=`<p class="hint" style="margin:0">${ONLINE||demoOn?'Ninguém com a ponte aberta agora.':'Os jogadores aparecem aqui no site online.'}</p>`;
+  if(!lista.length) h=`<p class="hint" style="margin:0">${ONLINE||demoOn?'Ninguém com o logger ligado agora.':'Os jogadores aparecem aqui no site online.'}</p>`;
   if(h!==onlineHtml){onlineHtml=h;$('online').innerHTML=h}
-  try{checaMinhaPonte(t)}catch(e){}   /* pode rodar antes da conta existir */
+  try{checaMeuLogger(t)}catch(e){}   /* pode rodar antes da conta existir */
   /* sugestoes de nick no chat */
   const dl=lista.map(p=>`<option value="${esc(p.nome)}">`).join('');if($('nicks').innerHTML!==dl)$('nicks').innerHTML=dl;
 }
@@ -2707,13 +2705,13 @@ let downEm=null;document.addEventListener('pointerdown',e=>{downEm=e.target},tru
 const clicouFora=(e,t)=>e.target===t&&downEm===t;
 function toast(txt){const t=$('toast');t.textContent=txt;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3000)}
 renderChat();
-/* pilula do topo: conexao do site + quantas pontes estao abertas agora */
+/* pilula do topo: conexao do site + quantos loggers estao ligados agora */
 function pill(){
   if(!ONLINE||conn!=='on') return;
-  const t=agoraSrv(),pontes=[...jog.values()].filter(p=>t-p.visto_em<PONTE_VIVA);
+  const t=agoraSrv(),pontes=[...jog.values()].filter(p=>t-p.visto_em<LOGGER_VIVO);
   if(pontes.length) setLive(`Ao vivo · ${pontes.length} ${pontes.length>1?'conectados':'conectado'}`,'on');
   else setLive('Ao vivo · 0 conectados','idle');
-  $('live').title=pontes.length?'Conectados: '+pontes.map(p=>p.nome).join(', '):'O site está conectado, mas ninguém está com a ponte aberta agora.';
+  $('live').title=pontes.length?'Conectados: '+pontes.map(p=>p.nome).join(', '):'O site está conectado, mas ninguém está com o logger ligado agora.';
 }
 setInterval(renderPlayers,3000);window.__jogOk=true;
 /* exemplo: os jogadores de mentira andam um pouco, para ver o outfit animado e virando */
@@ -2726,7 +2724,7 @@ setInterval(()=>{if(!demoOn||!jogDemo.length||document.hidden)return;
   }
   renderPlayers()},DESLIZE_MS);
 if(ONLINE) setInterval(acertaRelogioSrv,10*60000);
-/* avisa o banco que este site esta aberto: a ponte so manda posicao rapido quando tem alguem olhando */
+/* avisa o banco que este site esta aberto: o logger so manda posicao rapido quando tem alguem olhando */
 const ABA_ID=(window.crypto&&crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)).slice(0,40);
 function avisaAberto(){if(ONLINE&&sb&&!document.hidden)sb.rpc('site_aberto',{p_id:ABA_ID}).then(()=>{},()=>{})}
 setInterval(avisaAberto,30000);
@@ -2863,7 +2861,7 @@ $('btnOlho').onclick=()=>setHuntsOn(!huntsOn);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editando&&$('huntForm').hidden){if(desenho)cancelaDesenho();else setEditando(false)}});
 setHuntsOn(huntsOn);window.__huntsOk=true;
 
-/* ===== cacada: endemoniados avistados e mortos (do AchaBixoLogger, pela ponte) ===== */
+/* ===== cacada: endemoniados avistados e mortos (do AchaBixoLogger) ===== */
 let eventos=[],mortosRecentes=[],sumidos=[],mortesJog=[];
 const CRUZ='<svg class="cruz" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 2h3.2v5.2h5.2v3.2h-5.2V22h-3.2V10.4H5.2V7.2h5.2z"/></svg>';
 const EVENTO_JANELA_MS=24*3600e3,MESMO_BICHO_MS=3*3600e3,AVISTADO_MOSTRA_MS=15*60e3,MORTO_MOSTRA_MS=30*60e3;
@@ -3296,12 +3294,12 @@ function desenhaVarredura(){
 setInterval(()=>{if(varreduras.length)desenhaVarredura()},60000);window.__varreOk=true;
 if(ONLINE) setInterval(()=>{if(!document.hidden)carregaSpawns()},10*60000);   /* o mapa de spawns muda devagar */
 /* ===== combate ao vivo: o encontro com o endemoniado, para quem esta so assistindo =====
-   A ponte de cada amigo manda o estado (a vida dele, os endemoniados na tela dele: posicao,
+   O logger de cada amigo manda o estado (a vida dele, os endemoniados na tela dele: posicao,
    direcao, outfit e vida). Varios amigos vendo o mesmo bicho viram um encontro so.
    * bicho saiu da tela: fica apagado na ultima posicao ("fora da tela"), por ate 30 s
    * outro amigo ainda ve o bicho: vale a versao de quem esta vendo
    * bicho morreu (pelo logger ou por um abate de qualquer um do grupo): "derrotado"
-   * ponte parou de mandar: em 12 s o encontro some */
+   * logger parou de mandar: em 12 s o encontro some */
 map.createPane('bix').style.zIndex=468;
 const bixL=L.layerGroup().addTo(map),bixMk=new Map();
 const fromCombate=w=>({nome:w.nome,e:w.estado&&typeof w.estado==='object'?w.estado:null,t:Date.parse(w.atualizado_em)});
@@ -3671,7 +3669,7 @@ window.__outfitErro=img=>{if(!img.dataset.tentou){img.dataset.tentou='1';const u
 function avatarArm(nome,info){const img=temOutfit(info)?`<img src="${urlOutfit(info,3,false)}" alt="" onerror="__outfitErro(this)">`:'';
   return `<span class="on-av ${img?'tem-img':''}" style="--c:${corDe(nome)}">${img}<i></i></span>`}
 const dataCurta=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
-/* ===== personagens de cada pessoa (v1.11): a ponte pareada vincula os personagens a conta.
+/* ===== personagens de cada pessoa (v1.11): o logger ligado a conta (zip do site) vincula os personagens.
    donos: nome do personagem (minusculo) -> conta; pessoasMap: conta -> {nome principal, foto, personagens} ===== */
 let donos=new Map(),pessoasMap=new Map();
 async function carregaPessoas(){
@@ -3901,7 +3899,7 @@ function armLista(D,el){
   $('armSub').textContent='Os soul cores que o grupo já dropou';
   el.innerHTML=`<form class="arm-busca" id="armBusca" role="search" autocomplete="off"><input id="armBuscaTxt" type="search" list="armBichos" maxlength="40" placeholder="Buscar soul core (ex.: Dragon Lord)" aria-label="buscar soul core em todos os armazéns" value="${esc(arm.busca||'')}"><button>Buscar</button><datalist id="armBichos">${sugestoesBichos().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form><div id="armRes"></div>`
     +`<form class="arm-add arm-pessoa" id="armPessoa" autocomplete="off"><input id="armPessoaNome" list="armNicks" maxlength="30" placeholder="colocar soul cores de outra pessoa: nick" aria-label="nick da pessoa"><button>Abrir</button><datalist id="armNicks">${[...new Set([...D.info.keys(),...jog.keys()])].filter(n=>!D.jogs.has(n)||!D.jogs.get(n).total).map(n=>`<option value="${esc(n)}">`).join('')}</datalist></form>`
-    +`<p class="arm-rodape">Os soul cores vêm do loot de quem levou o loot do endemoniado (precisa do AchaBixoLogger e da ponte ligados), mais os colocados à mão. Imagens da TibiaWiki.${D.removidos.size?` · <a href="#" id="armVerRem">${D.removidos.size} ${D.removidos.size>1?'pessoas tiradas':'pessoa tirada'}</a>`:''}</p><div id="armRem"></div>`;
+    +`<p class="arm-rodape">Os soul cores vêm do loot de quem levou o loot do endemoniado (precisa do AchaBixoLogger ligado), mais os colocados à mão. Imagens da TibiaWiki.${D.removidos.size?` · <a href="#" id="armVerRem">${D.removidos.size} ${D.removidos.size>1?'pessoas tiradas':'pessoa tirada'}</a>`:''}</p><div id="armRem"></div>`;
   armResultado(D);
   $('armBusca').onsubmit=ev=>{ev.preventDefault();arm.busca=$('armBuscaTxt').value.trim();armResultado(D)};
   $('armBuscaTxt').oninput=ev=>{arm.busca=ev.target.value.trim();armResultado(D)};
@@ -4149,7 +4147,7 @@ function difDe(D,m){const k=String(m||'').toLowerCase(),M=D&&D.bestMan&&D.bestMa
   if(M)return {s:M.estrelas,manual:M.nome||'alguém'};return {s:BESTIARIO.has(k)?BESTIARIO.get(k):null,manual:''}}
 /* ---- Soul Pit (v1.14): tabela do armazem compartilhado (um personagem por coluna) ---- */
 const PT_SOULPIT=5;
-/* colunas: os personagens de cada membro (os vinculados pela ponte; sem ponte, o nome do membro) */
+/* colunas: os personagens de cada membro (os vinculados pelo logger; sem nenhum, o nome do membro) */
 function colunasComp(A){
   const ms=[...A.membros].sort((a,b)=>(b.user_id===A.dono)-(a.user_id===A.dono)||String(a.nome).localeCompare(String(b.nome))),cols=[],vistos=new Set();
   for(const m of ms){const P=pessoasMap.get(m.user_id),ch=P&&P.chars.length?P.chars:[m.nome||'?'];
@@ -4415,16 +4413,16 @@ function abreMenuConta(e){
   const m=$('contaMenu');if(!m.hidden){m.hidden=true;return}
   const r=$('perfil').getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6+scrollY)+'px';
   const p=conta.perfil||{};
-  if(conta.estado==='visitante') m.innerHTML='<div class="info">Você está como <b>visitante</b>: dá para ver tudo, mas não mexer.</div><button data-a="entrar">Entrar com Discord</button><button data-a="baixar">⬇ Baixar a ponte</button>';
+  if(conta.estado==='visitante') m.innerHTML='<div class="info">Você está como <b>visitante</b>: dá para ver tudo, mas não mexer.</div><button data-a="entrar">Entrar com Discord</button><button data-a="baixar">⬇ Baixar o logger</button>';
   else m.innerHTML=`<div class="info">Discord: <b>${esc(p.discord_nome||'')}</b>${p.personagem?`<br>Personagem: <b>${esc(p.personagem)}</b>`:''}<br>${conta.estado==='aprovado'?(p.admin?'admin':'membro aprovado'):conta.estado}</div>`+
-    (conta.estado==='aprovado'?'<button data-a="pers">Personagens e pontes</button>':'')+
-    '<button data-a="baixar">⬇ Baixar a ponte</button>'+
+    (conta.estado==='aprovado'?'<button data-a="pers">Meus personagens</button>':'')+
+    '<button data-a="baixar">⬇ Baixar o logger</button>'+
     (p.admin?`<button data-a="membros">Membros${membrosPend?` <span class="bdg" style="background:#ff3b5c;color:#fff;border-radius:99px;padding:0 6px;font-size:11px">${membrosPend}</span>`:''}</button>`:'')+
     '<button data-a="sair">Sair</button>';
   m.hidden=false;
   m.querySelectorAll('button').forEach(b=>b.onclick=async()=>{m.hidden=true;const a=b.dataset.a;
     if(a==='entrar')window.dispatchEvent(new CustomEvent('ab-entrar',{detail:'discord'}));
-    else if(a==='baixar')baixarPonte();else if(a==='pers')abrePersonagem();else if(a==='membros')abreMembros();else if(a==='sair'){await sb.auth.signOut();toast('Você saiu. Agora está como visitante.')}});
+    else if(a==='baixar')baixarLogger();else if(a==='pers')abrePersonagem();else if(a==='membros')abreMembros();else if(a==='sair'){await sb.auth.signOut();toast('Você saiu. Agora está como visitante.')}});
 }
 $('conta').onclick=abreMenuConta;$('contaMenuBtn').onclick=abreMenuConta;
 $('contaEstado').onclick=e=>{e.stopPropagation();if(conta.estado==='visitante')window.dispatchEvent(new CustomEvent('ab-entrar',{detail:'discord'}))};
@@ -4432,10 +4430,10 @@ $('contaEstado').onclick=e=>{e.stopPropagation();if(conta.estado==='visitante')w
    o mapa e os paineis param a propagacao do clique, entao um ouvinte comum nunca recebia esses cliques */
 document.addEventListener('pointerdown',e=>{const m=$('contaMenu');if(!m.hidden&&!m.contains(e.target)&&!$('perfil').contains(e.target))m.hidden=true},true);
 addEventListener('blur',()=>{$('contaMenu').hidden=true});addEventListener('resize',()=>{$('contaMenu').hidden=true});
-/* ===== baixar a ponte pelo site =====
-   Os arquivos publicos (ponte, logger, LEIA-ME) ficam na pasta ponte/ do GitHub. O config.txt NAO fica la:
-   o banco (baixar_ponte) so entrega a chave do grupo para conta aprovada, junto com uma chave pessoal nova,
-   e o zip ja sai pareado com a conta de quem baixou. O zip e montado aqui mesmo no navegador. */
+/* ===== baixar o logger pelo site =====
+   Os arquivos publicos (logger, bibliotecas, LEIA-ME) ficam na pasta logger/ do GitHub. O config.txt NAO fica la:
+   o banco (baixar_ponte) so entrega uma chave pessoal nova para conta aprovada, e o zip ja sai ligado a conta
+   de quem baixou. O zip e montado aqui mesmo no navegador. */
 const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 function crc32(u){let c=~0;for(let i=0;i<u.length;i++)c=CRC_T[(c^u[i])&255]^(c>>>8);return (~c)>>>0}
 /* zip "store" (sem compressao): o Windows abre normal e os arquivos sao pequenos */
@@ -4458,55 +4456,52 @@ function zipStore(arqs){
   e.setUint32(0,0x06054b50,true);e.setUint16(8,arqs.length,true);e.setUint16(10,arqs.length,true);e.setUint32(12,tam,true);e.setUint32(16,off,true);
   return new Blob([...partes,...central,e.buffer],{type:'application/zip'});
 }
-const ARQS_PONTE=['AchaBixoPonte.bat','AchaBixoPonte.ps1','AchaBixoLogger_v2.lua','LEIA-ME.txt'];
-let baixandoPonte=false;
-async function baixarPonte(){
-  if(conta.estado==='visitante'){toast('Para baixar a ponte, entre com o Discord (menu da conta) e espere a aprovação.');return}
+const ARQS_LOGGER=['AchaBixoLogger_v2.lua','LEIA-ME.txt','AchaBixoLibs/LEIA-ME.txt','AchaBixoLibs/cacert.pem','AchaBixoLibs/ssl.dll','AchaBixoLibs/socket/core.dll','AchaBixoLibs/lua/socket.lua','AchaBixoLibs/lua/ssl.lua'];
+let baixandoLogger=false;
+async function baixarLogger(){
+  if(conta.estado==='visitante'){toast('Para baixar o logger, entre com o Discord (menu da conta) e espere a aprovação.');return}
   if(conta.estado!=='aprovado'){toast('Sua conta ainda não foi aprovada. Assim que o admin aprovar, o download funciona.');return}
-  if(baixandoPonte)return;baixandoPonte=true;toast('Montando o seu zip…');
+  if(baixandoLogger)return;baixandoLogger=true;toast('Montando o seu zip…');
   try{
-    const base=new URL('ponte/',location.href.split(/[?#]/)[0]).href,v='?v='+Date.now();
-    const arqs=await Promise.all(ARQS_PONTE.map(async n=>{
-      const r=await fetch(base+n+v,{cache:'no-store'});if(!r.ok)throw new Error(`não achei ponte/${n} no site (${r.status})`);
+    const base=new URL('logger/',location.href.split(/[?#]/)[0]).href,v='?v='+Date.now();
+    const arqs=await Promise.all(ARQS_LOGGER.map(async n=>{
+      const r=await fetch(base+n+v,{cache:'no-store'});if(!r.ok)throw new Error(`não achei logger/${n} no site (${r.status})`);
       return {nome:n,dados:new Uint8Array(await r.arrayBuffer())}}));
     const rpc=sb?sb.rpc('baixar_ponte'):(window.__rpcTeste?window.__rpcTeste('baixar_ponte',{}):Promise.resolve({error:{message:'funciona no site online'}}));
     const {data,error}=await rpc;if(error)throw new Error(error.message);
-    if(!data||!data.chave||!data.token)throw new Error('o banco não mandou a configuração');
+    if(!data||!data.token)throw new Error('o banco não mandou a configuração');
     const quem=String((conta.perfil&&(conta.perfil.personagem||conta.perfil.discord_nome))||'').replace(/[^\x20-\x7e]/g,'');
-    const cfg=['# Configuracao da AchaBixo Ponte',
+    const cfg=['# Configuracao do AchaBixoLogger',
       `# Baixada no site por ${quem||'voce'} em ${new Date().toLocaleString('pt-BR')}.`,
-      '# Ja vem pareada com a sua conta (TOKEN): os personagens desta ponte ficam na sua conta.',
-      '# Nao repasse este arquivo: quem for novo baixa o proprio zip no site (menu da conta > Baixar a ponte).','',
-      'SUPABASE_URL='+SUPA_URL,'SUPABASE_KEY='+SUPA_KEY,'CHAVE='+data.chave,'TOKEN='+data.token,'',
-      '# Opcional: pasta dos arquivos do logger, se nao for Documentos\\ZeroBot\\Scripts','LOG=',
-      '# Opcional: so manda exivas mais novos que isso (minutos)','JANELA_MIN=90',
-      '# A ponte se atualiza sozinha quando sai versao nova. Para desligar: ATUALIZAR=nao','ATUALIZAR=sim',''].join('\r\n').replace(/[^\t\r\n\x20-\x7e]/g,'');   /* so ASCII: o PowerShell 5.1 le sem surpresa */
-    arqs.push({nome:'config.txt',dados:new TextEncoder().encode(cfg)});
-    const a=document.createElement('a');a.href=URL.createObjectURL(zipStore(arqs));a.download='AchaBixoPonte.zip';
+      '# O TOKEN liga os seus personagens a sua conta. Nao repasse este arquivo: cada um baixa o proprio zip no site.','',
+      'SUPABASE_URL='+SUPA_URL,'SUPABASE_KEY='+SUPA_KEY,'TOKEN='+data.token,'',
+      '# O logger se atualiza e se recarrega sozinho quando sai versao nova. Para desligar: nao','ATUALIZAR=sim','RECARREGAR=sim',''].join('\r\n').replace(/[^\t\r\n\x20-\x7e]/g,'');
+    arqs.push({nome:'AchaBixoLibs/config.txt',dados:new TextEncoder().encode(cfg)});
+    const a=document.createElement('a');a.href=URL.createObjectURL(zipStore(arqs));a.download='AchaBixo.zip';
     document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},5000);
-    toast('Baixado! Extraia em Documentos\\ZeroBot\\Scripts\\AchaBixoPonte (veja o LEIA-ME). Já vem pareada.');
-    $('faixaPonte').hidden=true;
-  }catch(e){toast('Não deu para baixar a ponte: '+e.message)}
-  finally{baixandoPonte=false}
+    toast('Baixado! Extraia tudo em Documentos\\ZeroBot\\Scripts e carregue o AchaBixoLogger_v2 (veja o LEIA-ME).');
+    $('faixaLogger').hidden=true;
+  }catch(e){toast('Não deu para baixar o logger: '+e.message)}
+  finally{baixandoLogger=false}
 }
-/* aviso para quem esta com a propria ponte/logger velho (so os personagens da minha conta, com a ponte aberta) */
+/* aviso para quem esta com o proprio logger velho, ou ainda na ponte antiga (so os personagens da minha conta) */
 let fpFechadoAte=+load('ab-fp-fechado',0)||0,fpTxt='';
-function checaMinhaPonte(t){
-  const f=$('faixaPonte');if(!f)return;
+function checaMeuLogger(t){
+  const f=$('faixaLogger');if(!f)return;
   let txt='';
   if(conta.estado==='aprovado'&&Date.now()>fpFechadoAte){
-    const meus=new Set(meusChars().map(n=>n.toLowerCase())),vivos=[...jog.values()].filter(p=>meus.has(p.nome.toLowerCase())).filter(p=>p&&t-p.visto_em<PONTE_VIVA);
+    const meus=new Set(meusChars().map(n=>n.toLowerCase())),vivos=[...jog.values()].filter(p=>meus.has(p.nome.toLowerCase())).filter(p=>p&&t-p.visto_em<LOGGER_VIVO);
     const v=vivos.map(p=>[p.nome,zipVelho(p.info,p.nome)]).filter(x=>x[1]),d=vivos.map(p=>[p.nome,dupDe(p.info,p.nome)]).filter(x=>x[1]);
-    if(d.length){const dl=d.filter(x=>x[1]==='logger');
-      txt=dl.length?`<b>Dois loggers</b> ligados em ${dl.map(x=>esc(x[0])).join(', ')}: desligue o antigo no ZeroBot.`:`<b>Duas pontes</b> abertas (${d.map(x=>esc(x[0])).join(', ')}): feche a antiga.`}
-    else if(v.length){const q=v.some(x=>x[1]==='zip')||(v.some(x=>x[1]==='ponte')&&v.some(x=>x[1]==='logger'))?'Sua <b>ponte e logger</b> estão desatualizados':v[0][1]==='ponte'?'Sua <b>ponte</b> está desatualizada':'Seu <b>logger</b> está desatualizado';
-      txt=`${q} (${v.map(x=>esc(x[0])).join(', ')}).${exigeAtualizada?' O site não está aceitando os dados dela.':''}`}
+    if(d.length)txt=`<b>Dois loggers</b> ligados em ${d.map(x=>esc(x[0])).join(', ')}: desligue o antigo no ZeroBot.`;
+    else if(v.length){const nomes=v.map(x=>esc(x[0])).join(', ');
+      txt=v.some(x=>x[1]==='ponte')?`O AchaBixo <b>não usa mais a ponte</b>. Baixe o logger novo (${nomes}).${aceitaPonte?'':' O site não está mais aceitando a ponte.'}`
+        :`Seu <b>logger</b> está desatualizado (${nomes}). Ele se atualiza sozinho; se não atualizar, baixe aqui.${exigeAtualizada?' O site não está aceitando os dados dele.':''}`}
   }
   if(txt===fpTxt)return;fpTxt=txt;
   f.querySelector('.fp-txt').innerHTML=txt;f.hidden=!txt;
 }
-$('fpBaixar').onclick=baixarPonte;
-$('fpFechar').onclick=()=>{fpFechadoAte=Date.now()+1800000;save('ab-fp-fechado',fpFechadoAte);fpTxt='';$('faixaPonte').hidden=true};
+$('fpBaixar').onclick=baixarLogger;
+$('fpFechar').onclick=()=>{fpFechadoAte=Date.now()+1800000;save('ab-fp-fechado',fpFechadoAte);fpTxt='';$('faixaLogger').hidden=true};
 /* v1.16: mostrar/ocultar um personagem meu no Highscores e no Armazem */
 async function mostraChar(nome,mostrar){
   const r=sb?await sb.rpc('mostrar_personagem',{p_nome:nome,p_mostrar:mostrar}):(window.__rpcTeste?await window.__rpcTeste('mostrar_personagem',{p_nome:nome,p_mostrar:mostrar}):{error:{message:'funciona no site online'}});
@@ -4530,7 +4525,7 @@ function perguntaChar(){
 $('fcSim').onclick=()=>mostraChar($('faixaChar').dataset.nome,true);
 $('fcNao').onclick=()=>mostraChar($('faixaChar').dataset.nome,false);
 $('fcDepois').onclick=()=>{pcPulados.add($('faixaChar').dataset.nome);perguntaChar()};
-/* personagens e pontes da minha conta */
+/* personagens da minha conta e os PCs (zips) ligados a ela */
 async function abrePersonagem(){
   $('persTela').hidden=false;
   if(!$('persCorpo').innerHTML)$('persCorpo').innerHTML='<p class="hint">carregando…</p>';
@@ -4542,33 +4537,21 @@ async function abrePersonagem(){
 function desenhaPers(pontes,semSql){
   const el=$('persCorpo'),meus=meusChars(),atual=conta.perfil&&conta.perfil.personagem,inf=n=>(jog.get(n)||{}).info||{};
   const av=n=>{const i=inf(n);return `<span class="on-av ${temOutfit(i)?'tem-img':''}" style="--c:${corDe(n)}">${temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="this.parentNode.classList.remove('tem-img');this.remove()">`:''}<i></i></span>`};
-  el.innerHTML=(semSql?'<p class="hint">Personagens e pontes precisam do SQL novo no Supabase.</p>':'')
-    +`<section class="pers-sec"><h4 class="arm-h">Parear uma ponte</h4>
-      <p class="pers-txt">Abra a AchaBixoPonte (versão nova) no PC: ela mostra um código de 6 dígitos. Digite aqui e os personagens que essa ponte mandar passam a ser seus. Com vários clientes no mesmo PC, uma ponte só atende todos.</p>
-      <form class="pers-par" id="persPar" autocomplete="off"><input id="persCod" inputmode="numeric" maxlength="7" placeholder="000000" aria-label="código de 6 dígitos da ponte"><button>Parear</button></form>
-      <p class="arm-erro" id="persParErro" role="alert"></p></section>`
+  el.innerHTML=(semSql?'<p class="hint">Os personagens precisam do SQL novo no Supabase.</p>':'')
     +`<section class="pers-sec"><h4 class="arm-h">Seus personagens</h4>`
     +(meus.length?`<ul class="pers-lista">${meus.map(n=>{const prin=String(n).toLowerCase()===String(atual||'').toLowerCase(),oc=!prin&&charOculto(n);
       return `<li class="${oc?'pers-oculto':''}">${av(n)}<b>${esc(n)}</b>${prin?'<span class="tag membro">principal</span><span class="pers-vis on" title="O principal sempre aparece">👁 Visível</span>'
         :`<button class="sec" data-prin="${esc(n)}">Tornar principal</button><button class="pers-vis${oc?'':' on'}" data-vis="${esc(n)}" data-mostrar="${oc?1:0}" aria-pressed="${!oc}" title="${oc?'Oculto: não aparece no Highscores nem no Armazém. Clique para mostrar':'Aparece no Highscores e no Armazém. Clique para ocultar'}">${oc?'🙈 Oculto':'👁 Visível'}</button>`}<button class="x" data-solta="${esc(n)}" title="Não é mais seu? Soltar ${esc(n)}" aria-label="Soltar ${esc(n)}">×</button></li>`}).join('')}</ul>
-        <p class="pers-txt">O principal é o seu nome no chat, no Armazém e no Highscores. Só os personagens <b>visíveis</b> entram no Highscores e no Armazém (o principal sempre entra). Personagem novo aparece aqui sozinho quando a sua ponte mandar ele, e chega oculto.</p>`
-      :`<p class="pers-txt">Nenhum ainda. Pareie a sua ponte: os seus personagens aparecem aqui sozinhos, assim que ela mandar a posição deles.</p>
+        <p class="pers-txt">O principal é o seu nome no chat, no Armazém e no Highscores. Só os personagens <b>visíveis</b> entram no Highscores e no Armazém (o principal sempre entra). Personagem novo aparece aqui sozinho quando você entrar nele com o logger ligado, e chega oculto.</p>`
+      :`<p class="pers-txt">Nenhum ainda. Baixe o logger (menu da conta) e entre no jogo com ele ligado: os seus personagens aparecem aqui sozinhos.</p>
         <form class="pers-outro" id="persForm" autocomplete="off"><input id="persNome" maxlength="30" placeholder="enquanto isso: o nome que aparece no chat" aria-label="nome que aparece no chat" value="${esc(atual||'')}"><button>Salvar</button></form>`)
-    +`</section><section class="pers-sec"><h4 class="arm-h">Suas pontes</h4>`
+    +`</section><section class="pers-sec"><h4 class="arm-h">Seus PCs ligados</h4>`
     +(pontes.length?`<ul class="pers-lista">${pontes.map(p=>p.usada_em===null
         ?`<li class="pers-nova"><span class="pc">📦 Zip baixado ${haTempo(p.criado_em)}</span><small>ainda não usado</small><button class="sec" data-desc="${p.id}" title="Se você não vai usar esse zip, descarte">Descartar</button></li>`
-        :`<li><span class="pc">🖥️ ${esc(String(p.pc||'PC').replace(/^baixada no site .*/,'PC (baixada no site)'))}</span><small>${Date.now()-Date.parse(p.visto_em)<150000?'<b class="pers-on">● ligada</b>':'visto '+haTempo(p.visto_em)}</small><button class="sec" data-desc="${p.id}">Desconectar</button></li>`).join('')}</ul>
-        <p class="pers-txt">Instalou um zip novo por cima? A ponte antiga sai desta lista sozinha em alguns minutos. Desconectar faz aquela ponte parar de mandar com a sua conta.</p>`
-      :'<p class="pers-txt">Nenhuma ponte pareada.</p>')+'</section>';
+        :`<li><span class="pc">🖥️ ${esc(String(p.pc||'PC').replace(/^baixada no site /,'PC · zip de '))}</span><small>${Date.now()-Date.parse(p.visto_em)<150000?'<b class="pers-on">● ligada</b>':'visto '+haTempo(p.visto_em)}</small><button class="sec" data-desc="${p.id}">Desconectar</button></li>`).join('')}</ul>
+        <p class="pers-txt">Cada zip baixado tem a sua própria chave. Instalou um zip novo por cima? O antigo sai desta lista sozinho em alguns minutos. Desconectar faz aquele PC parar de mandar com a sua conta.</p>`
+      :'<p class="pers-txt">Nenhum PC ligado. Baixe o logger no menu da conta.</p>')+'</section>';
   const rpcP=(f,a)=>sb?sb.rpc(f,a):(window.__rpcTeste?window.__rpcTeste(f,a):Promise.resolve({error:{message:'funciona no site online'}}));
-  $('persPar').onsubmit=async e=>{e.preventDefault();if(!exigeConta('parear a ponte'))return;
-    const c=$('persCod').value.replace(/\D/g,'');if(c.length!==6){$('persParErro').textContent='O código tem 6 dígitos.';return}
-    $('persPar').querySelector('button').disabled=true;
-    const {data,error}=await rpcP('ponte_parear_confirmar',{p_codigo:c});
-    $('persPar').querySelector('button').disabled=false;
-    if(error){$('persParErro').textContent=/ponte_parear_confirmar/.test(error.message)?'O pareamento precisa do SQL novo no Supabase.':error.message;return}
-    toast(`Ponte${data&&data.pc?' do '+data.pc:''} pareada! Os personagens dela aparecem em alguns segundos.`);
-    $('persCod').value='';setTimeout(()=>{if(!$('persTela').hidden)abrePersonagem()},6000);setTimeout(()=>{if(!$('persTela').hidden)abrePersonagem()},20000)};
   const pf=$('persForm');if(pf)pf.onsubmit=e=>{e.preventDefault();const n=$('persNome').value.trim();if(n)salvaPersonagem(n)};
   el.querySelectorAll('[data-prin]').forEach(b=>b.onclick=()=>salvaPersonagem(b.dataset.prin));
   el.querySelectorAll('[data-vis]').forEach(b=>b.onclick=async()=>{b.disabled=true;
@@ -4579,7 +4562,7 @@ function desenhaPers(pontes,semSql){
     toast(`${b.dataset.solta} não é mais seu no AchaBixo`);atualizaPerfil();abrePersonagem()});
   el.querySelectorAll('[data-desc]').forEach(b=>b.onclick=async()=>{
     const {error}=await rpcP('desconectar_ponte',{p_id:+b.dataset.desc});if(error){toast(error.message);return}
-    toast('Ponte desconectada');abrePersonagem()});
+    toast('PC desconectado');abrePersonagem()});
 }
 async function atualizaPerfil(){if(!sb)return;const {data}=await sb.rpc('meu_perfil');if(data){conta.perfil=data;aplicaConta();contaTelaEntrada()}}
 async function salvaPersonagem(nome){
@@ -4590,24 +4573,24 @@ async function salvaPersonagem(nome){
 }
 $('persFechar').onclick=()=>$('persTela').hidden=true;
 $('persTela').addEventListener('click',e=>{if(clicouFora(e,$('persTela')))$('persTela').hidden=true});
-/* admin: personagens de cada um, conflitos e "exigir ponte pareada" */
+/* admin: personagens de cada um, conflitos, versao minima e a ponte antiga */
 async function membrosPersonagens(membros){
   const box=$('membrosPers');if(!sb){box.innerHTML='';return}
   const [pc,cf,aj]=await Promise.all([sb.from('personagens').select('nome,user_id,via,vinculado_em').order('nome').limit(3000),sb.rpc('listar_conflitos'),sb.from('ajustes').select('chave,valor')]);
-  if(pc.error||cf.error){box.innerHTML='<p class="hint">Personagens e pontes precisam do SQL novo no Supabase.</p>';return}
+  if(pc.error||cf.error){box.innerHTML='<p class="hint">Os personagens precisam do SQL novo no Supabase.</p>';return}
   const aprov=membros.filter(m=>m.status==='aprovado'),nomeM=u=>{const m=membros.find(x=>x.user_id===u);return m?(m.personagem||m.discord_nome):'?'};
-  const exigir=(aj.data||[]).some(a=>a.chave==='exigir_pareamento'&&a.valor==='sim'),exigirAtu=(aj.data||[]).some(a=>a.chave==='exigir_atualizada'&&a.valor==='sim');
-  const velhos=[...jog.values()].filter(p=>agoraSrv()-p.visto_em<86400000&&zipVelho(p.info,p.nome)).map(p=>p.nome);
+  const aceita=!(aj.data||[]).some(a=>a.chave==='aceitar_ponte'&&a.valor==='nao'),exigirAtu=(aj.data||[]).some(a=>a.chave==='exigir_atualizada'&&a.valor==='sim');
+  const hoje=[...jog.values()].filter(p=>agoraSrv()-p.visto_em<86400000),velhos=hoje.filter(p=>zipVelho(p.info,p.nome)==='logger').map(p=>p.nome),naPonte=hoje.filter(p=>p.info&&(p.info.pv|0)>0).map(p=>p.nome);
   const sel=(u,id)=>`<select data-sel="${esc(id)}" aria-label="dono">${aprov.map(m=>`<option value="${m.user_id}"${m.user_id===u?' selected':''}>${esc(m.personagem||m.discord_nome||'?')}</option>`).join('')}</select>`;
   box.innerHTML=`<h4 class="arm-h">Personagens</h4>
-    <label class="pers-chk"><input type="checkbox" id="exigirPar"${exigir?' checked':''}><span><b>Exigir ponte pareada</b><br><small class="pers-txt">Ligado: a chave do grupo só serve para parear; ponte sem pareamento não manda nada, e bloquear uma conta corta a ponte dela.</small></span></label>
-    <label class="pers-chk"><input type="checkbox" id="exigirAtu"${exigirAtu?' checked':''}><span><b>Exigir ponte atualizada</b> <small class="pers-txt">(mínimo: ponte v${PONTE_MIN}, logger v${LOGGER_MIN})</small><br><small class="pers-txt">Ligado: ponte ou logger abaixo do mínimo não manda nada (a ponte espera e não perde exivas) e avisa para baixar a nova no site. ${velhos.length?`Ainda desatualizados (últimas 24 h): <b>${velhos.map(esc).join(', ')}</b>.`:'Ninguém desatualizado nas últimas 24 h.'}</small></span></label>`
-    +(cf.data.length?`<p class="pers-txt">Conflitos: a ponte de alguém mandou um personagem que já tem dono.</p><ul class="pers-lista">${cf.data.map(c=>`<li class="pers-conf"><b>${esc(c.nome)}</b><small>dono: ${esc(nomeM(donoDe(c.nome)))} · veio da ponte de ${esc(c.quem||'?')}</small><button class="sec" data-dar="${esc(c.nome)}" data-u="${c.user_id}">Dar para ${esc(c.quem||'?')}</button><button class="sec" data-manter="${esc(c.nome)}" data-u="${donoDe(c.nome)||''}">Manter</button></li>`).join('')}</ul>`:'')
-    +(pc.data.length?`<ul class="pers-lista">${pc.data.map(c=>`<li><b>${esc(c.nome)}</b><small>${c.via==='admin'?'pelo admin':'pela ponte'}</small>${sel(c.user_id,c.nome)}<button class="x" data-tira="${esc(c.nome)}" title="Desvincular" aria-label="Desvincular ${esc(c.nome)}">×</button></li>`).join('')}</ul>`:'<p class="pers-txt">Nenhum personagem vinculado ainda (vincula sozinho quando alguém pareia a ponte).</p>')
+    <label class="pers-chk"><input type="checkbox" id="aceitaPonte"${aceita?' checked':''}><span><b>Aceitar a ponte antiga</b><br><small class="pers-txt">Desligue quando todos estiverem no logger novo: aí só o logger v177 ou mais novo manda dados. ${naPonte.length?`Ainda na ponte (últimas 24 h): <b>${naPonte.map(esc).join(', ')}</b>.`:'Ninguém usou a ponte nas últimas 24 h: já pode desligar.'}</small></span></label>
+    <label class="pers-chk"><input type="checkbox" id="exigirAtu"${exigirAtu?' checked':''}><span><b>Exigir logger atualizado</b> <small class="pers-txt">(mínimo: v${LOGGER_MIN})</small><br><small class="pers-txt">Ligado: logger abaixo do mínimo não manda nada até se atualizar (ele guarda os envios e não perde nada). ${velhos.length?`Ainda desatualizados (últimas 24 h): <b>${velhos.map(esc).join(', ')}</b>.`:'Ninguém desatualizado nas últimas 24 h.'}</small></span></label>`
+    +(cf.data.length?`<p class="pers-txt">Conflitos: o logger de alguém mandou um personagem que já tem dono.</p><ul class="pers-lista">${cf.data.map(c=>`<li class="pers-conf"><b>${esc(c.nome)}</b><small>dono: ${esc(nomeM(donoDe(c.nome)))} · veio do logger de ${esc(c.quem||'?')}</small><button class="sec" data-dar="${esc(c.nome)}" data-u="${c.user_id}">Dar para ${esc(c.quem||'?')}</button><button class="sec" data-manter="${esc(c.nome)}" data-u="${donoDe(c.nome)||''}">Manter</button></li>`).join('')}</ul>`:'')
+    +(pc.data.length?`<ul class="pers-lista">${pc.data.map(c=>`<li><b>${esc(c.nome)}</b><small>${c.via==='admin'?'pelo admin':'pelo logger'}</small>${sel(c.user_id,c.nome)}<button class="x" data-tira="${esc(c.nome)}" title="Desvincular" aria-label="Desvincular ${esc(c.nome)}">×</button></li>`).join('')}</ul>`:'<p class="pers-txt">Nenhum personagem vinculado ainda (vincula sozinho quando alguém joga com o logger ligado).</p>')
     +`<form class="pers-outro" id="admVinc" autocomplete="off"><input id="admVincNome" maxlength="30" placeholder="vincular à mão: nome do personagem" aria-label="nome do personagem">${sel(meuId(),'_novo')}<button>Vincular</button></form>`;
   const faz=async(f,a,ok)=>{const {error}=await sb.rpc(f,a);if(error){toast(error.message);return}if(ok)toast(ok);await carregaPessoas();membrosPersonagens(membros)};
-  $('exigirAtu').onchange=e=>faz('definir_ajuste',{p_chave:'exigir_atualizada',p_valor:e.target.checked?'sim':'nao'},e.target.checked?'Agora só ponte/logger atualizados mandam dados':'Ponte antiga voltou a valer').then(carregaMinimos);
-  $('exigirPar').onchange=e=>faz('definir_ajuste',{p_chave:'exigir_pareamento',p_valor:e.target.checked?'sim':'nao'},e.target.checked?'Agora só ponte pareada manda dados':'A chave do grupo voltou a valer');
+  $('exigirAtu').onchange=e=>faz('definir_ajuste',{p_chave:'exigir_atualizada',p_valor:e.target.checked?'sim':'nao'},e.target.checked?'Agora só logger atualizado manda dados':'Logger antigo voltou a valer').then(carregaMinimos);
+  $('aceitaPonte').onchange=e=>faz('definir_ajuste',{p_chave:'aceitar_ponte',p_valor:e.target.checked?'sim':'nao'},e.target.checked?'A ponte antiga voltou a valer':'Pronto: a ponte acabou. Só o logger novo manda dados').then(carregaMinimos);
   box.querySelectorAll('select[data-sel]').forEach(s=>{if(s.dataset.sel!=='_novo')s.onchange=()=>faz('admin_personagem',{p_nome:s.dataset.sel,p_user:s.value},`${s.dataset.sel} agora é de ${nomeM(s.value)}`)});
   box.querySelectorAll('[data-dar],[data-manter]').forEach(b=>b.onclick=()=>faz('admin_personagem',{p_nome:b.dataset.dar||b.dataset.manter,p_user:b.dataset.u||null},'Resolvido'));
   box.querySelectorAll('[data-tira]').forEach(b=>b.onclick=()=>{
