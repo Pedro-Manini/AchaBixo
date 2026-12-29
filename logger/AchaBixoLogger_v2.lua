@@ -1,4 +1,4 @@
-local LOGGER_VERSAO = 178   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
+local LOGGER_VERSAO = 179   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
 -- =============================================================================
 --  AchaBixoLogger_v2  (script by Cadela do Sio)
 --  Baseado no FiendFinder: faz a rota de barco a partir de Ankrahmun e lanca
@@ -891,6 +891,26 @@ do
         if (antes and antes < LOGGER_VERSAO) or (not antes and lerArquivo(LIBS..'logger_anterior.lua')) then
             atu.anunciou = true; avisar('logger atualizado para a v'..LOGGER_VERSAO..'!', true)
         end
+    end
+
+    -- lugar do botao "Rodada de Exivas" (v179): AchaBixoLibs\hud.txt, uma linha por personagem.
+    -- '-' = o ultimo lugar usado, para o personagem que nunca arrastou. Apagar o arquivo volta ao lugar padrao.
+    local ARQ_HUD = LIBS..'hud.txt'
+    local function chaveHud(nome) return (nome:gsub('[^%w]', '_')) end
+    function Rede.lerHud(nome)
+        local eu, ult = chaveHud(nome), nil
+        for k, x, y in (lerArquivo(ARQ_HUD) or ''):gmatch('([%w_%-]+)=(%-?%d+),(%-?%d+)') do
+            if k == eu then return tonumber(x), tonumber(y) elseif k == '-' then ult = {tonumber(x), tonumber(y)} end
+        end
+        if ult then return ult[1], ult[2] end
+    end
+    function Rede.salvarHud(nome, x, y)
+        local eu, onde, linhas = chaveHud(nome), string.format('=%d,%d', x, y), {}
+        for k, v in (lerArquivo(ARQ_HUD) or ''):gmatch('([%w_%-]+)(=%-?%d+,%-?%d+)') do
+            if k ~= eu and k ~= '-' then linhas[#linhas + 1] = k..v end
+        end
+        linhas[#linhas + 1] = eu..onde; linhas[#linhas + 1] = '-'..onde
+        return escrever(ARQ_HUD, table.concat(linhas, '\r\n')..'\r\n')
     end
 
     -- ---------- o que o resto do script usa (mesmos textos que antes iam para os arquivos da ponte) ----------
@@ -2162,16 +2182,39 @@ botao:setCallback(function()
     if st.fase == 'idle' then iniciar() else abortar('parado pelo usuario') end
 end)
 
+-- lugar do botao: cada personagem volta para onde foi deixado; grava 1 s depois de soltar
+local hudLugar = {de = nil, gravarEm = nil}
+local hudAviso
+local function moveHud(x, y)
+    hx, hy = x, y
+    status:setPos(hx, hy + 17)
+    if hudAviso then hudAviso:setPos(hx, hy - 17) end
+end
+local function cuidaLugarHud()
+    if hudLugar.gravarEm then
+        if now() < hudLugar.gravarEm then return end
+        hudLugar.gravarEm = nil
+        if hudLugar.de then Rede.salvarHud(hudLugar.de, math.floor(hx + 0.5), math.floor(hy + 0.5)) end
+    end
+    local nome = personagemAtual()
+    if not nome or nome == hudLugar.de then return end
+    hudLugar.de = nome
+    local x, y = Rede.lerHud(nome)
+    if x then botao:setPos(x, y); moveHud(x, y) end
+end
+
 register('HUD_DRAG', function(id)
     if id ~= botao:getId() then return end
     local p = botao:getPos()
     if type(p) == 'table' and p.x and p.y then
-        hx, hy = p.x, p.y
-        status:setPos(hx, hy + 17)
+        moveHud(p.x, p.y)
+        hudLugar.de = hudLugar.de or personagemAtual()
+        hudLugar.gravarEm = now() + 1000
     end
 end)
 
 Timer('AchaBixoLoggerHudPoll', function()
+    pcall(cuidaLugarHud)
     if st.fase == 'idle' then
         local ok, err = pcall(refreshHud)
         if not ok and CFG.DEBUG then print('AchaBixoLogger HUD: '..tostring(err)) end
@@ -2179,7 +2222,7 @@ Timer('AchaBixoLoggerHudPoll', function()
 end, 500, true)
 
 -- aviso de problema com o site (ou de logger novo): texto vermelho acima do botao, so quando precisa
-local hudAviso = HUD.new(hx, hy - 17, '', true)
+hudAviso = HUD.new(hx, hy - 17, '', true)
 hudAviso:setFontSize(9); cor(hudAviso, HUD_RED); hudAviso:hide()
 local avisoAnt = nil
 Timer('AchaBixoLoggerHudAviso', function()
@@ -2191,6 +2234,7 @@ end, 1000, true)
 Rede.naPZ = naPZ
 Rede.podeRecarregar = function() return naPZ() and st.fase == 'idle' and next(fiends) == nil and next(cmb.bichos) == nil and #abertos == 0 end
 
+pcall(cuidaLugarHud)
 refreshHud()
 print('AchaBixoLogger_v2 v'..LOGGER_VERSAO..' carregado. Aproxime-se de qualquer capitao de barco para iniciar.')
 -- FIM DO ARQUIVO
