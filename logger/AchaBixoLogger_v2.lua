@@ -1,8 +1,8 @@
-local LOGGER_VERSAO = 180   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
+local LOGGER_VERSAO = 182   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
 -- =============================================================================
 --  AchaBixoLogger_v2  (script by Cadela do Sio)
---  Baseado no FiendFinder: faz a rota de barco a partir de Ankrahmun e lanca
---  exiva moe res nas 14 paradas. Cada resposta vira uma linha no formato do
+--  Baseado no FiendFinder: faz a rota de barco (e tapete, v181) a partir de Ankrahmun e lanca
+--  exiva moe res em cada parada. Cada resposta vira uma linha no formato do
 --  site AchaBixo, com a posicao de onde a magia foi lancada, data e hora:
 --
 --    33194,32853,6 2026-12-11 14:30:05 The monster is very far to the north. ... | Ankrahmun
@@ -27,10 +27,13 @@ local LOGGER_VERSAO = 180   -- manter na 1a linha: o logger le so o comeco do ar
 --  v176: Echo Raid (item 54133 no chao): linha "echo <unix> x,y,z vista|raiox|fim".
 --  O sonar (raio-X, outro andar) mostra uma mensagem no jogo com o bicho e o andar.
 --  O botao da HUD agora se chama "Rodada de Exivas".
+--  v181: rota nova. Entram Cormaya, Podzilla, Goroma, Gray Island, Quirefang (a pe, pelo vortex) e os tapetes
+--  (Farmine, Femor Hills, Kazordoon e Marapur), no fim. Parada nova sem acesso e pulada, a rota continua.
+--  v182: entra Krailos, entre Issavi e Oramond.
 -- =============================================================================
 
 local CFG = {
-    EXIVAS_REAIS_ESPERADAS = 14,
+    TAPETES          = true,   -- v181: no fim da rota, vai ate o tapete de Darashia e faz as 4 paradas de tapete
     SPELL_WORDS      = 'exiva moe res',
     SPELL_CD_MS      = 2000,
     CD_MARGEM_MS     = 60,
@@ -42,6 +45,8 @@ local CFG = {
     HI_PAUSA_MS      = 350,
     ESPERA_NPC_MS    = 700,
     MAX_TENTATIVAS   = 4,
+    TENTATIVAS_OPCIONAL = 3,   -- parada nova: depois de 3 pedidos sem viajar, pula e segue a rota
+    PULAR_DEPOIS_DE  = 2,      -- a mesma parada falhou em 2 rodadas: nem tenta mais ate recarregar o script
     NPC_RANGE        = 3,
     CHEGADA_RANGE    = 7,
     CHEGADA_SEM_NPC_MS = 3500,
@@ -86,11 +91,11 @@ local NPCS = {
     ['Captain Fearless']={cidade='Venore',destinos={'Thais','Carlin',"Ab'Dendriel",'Port Hope','Edron','Darashia','Liberty Bay','Svargrond','Yalahar','Gray Island','Krailos','Ankrahmun','Issavi'}},
     ['Captain Greyhound']={cidade='Carlin',destinos={'Thais',"Ab'Dendriel",'Venore','Svargrond','Yalahar','Edron'}},
     ['Captain Seagull']={cidade="Ab'Dendriel",destinos={'Thais','Carlin','Venore','Yalahar','Edron','Gray Island'}},
-    ['Captain Seahorse']={cidade='Edron',destinos={'Thais','Carlin',"Ab'Dendriel",'Venore','Port Hope','Ankrahmun','Liberty Bay','Cormaya','Gray Island','Oramond','Krailos'}},
+    ['Captain Seahorse']={cidade='Edron',destinos={'Thais','Carlin',"Ab'Dendriel",'Venore','Port Hope','Ankrahmun','Liberty Bay','Cormaya','Gray Island','Oramond','Krailos','Podzilla'}},
     ['Captain Sinbeard']={cidade='Ankrahmun',destinos={'Darashia','Venore','Liberty Bay','Port Hope','Yalahar','Edron'}},
     ['Petros']={cidade='Darashia',destinos={'Venore','Port Hope','Liberty Bay','Ankrahmun','Yalahar','Krailos','Gray Island','Issavi'}},
     ['Charles']={cidade='Port Hope',destinos={'Thais','Darashia','Venore','Liberty Bay','Ankrahmun','Yalahar','Oramond','Edron'}},
-    ['Jack Fate']={cidade='Liberty Bay',destinos={'Edron','Thais','Venore','Darashia','Ankrahmun','Yalahar','Port Hope'}},
+    ['Jack Fate']={cidade='Liberty Bay',destinos={'Edron','Thais','Venore','Darashia','Ankrahmun','Yalahar','Port Hope','Goroma'}},
     ['Captain Breezelda']={cidade='Svargrond',destinos={'Carlin','Venore','Thais'}},
     ['Captain Harava']={cidade='Issavi',destinos={'Darashia','Krailos','Oramond','Venore'}},
     ['Captain Pelagia']={cidade='Krailos',destinos={'Venore','Edron','Darashia','Oramond','Issavi'}},
@@ -98,7 +103,14 @@ local NPCS = {
     ['Pemaret']={cidade='Cormaya',destinos={'Edron'}},
     ['Scrutinon']={cidade='Gray Island',destinos={"Ab'Dendriel",'Darashia','Edron','Venore'}},
     ['Captain Gulliver']={cidade='Oramond',destinos={'Thais','Edron','Venore','Port Hope'}},
-    ['Karith']={cidade='Yalahar',destinos={'Thais','Carlin',"Ab'Dendriel",'Ankrahmun','Darashia','Venore','Port Hope','Liberty Bay'}}
+    ['Karith']={cidade='Yalahar',destinos={'Thais','Carlin',"Ab'Dendriel",'Ankrahmun','Darashia','Venore','Port Hope','Liberty Bay'}},
+    ['Jack Fate - Goroma']={cidade='Goroma',destinos={'Liberty Bay'}},
+    -- tapetes: todos vao para todos (so entram aqui os que a rota usa e os que servem para voltar a Ankrahmun)
+    ['Chemar']={cidade='Tapete Darashia',destinos={'Farmine','Femor Hills','Kazordoon','Marapur'}},
+    ['Melian']={cidade='Farmine',destinos={'Tapete Darashia','Femor Hills','Kazordoon','Marapur'}},
+    ['Uzon']={cidade='Femor Hills',destinos={'Tapete Darashia','Farmine','Kazordoon','Marapur'}},
+    ['Gewen']={cidade='Kazordoon',destinos={'Tapete Darashia','Farmine','Femor Hills','Marapur'}},
+    ['Ziyad']={cidade='Marapur',destinos={'Tapete Darashia','Farmine','Femor Hills','Kazordoon'}},
 }
 
 local ARRIVAL = {
@@ -110,8 +122,22 @@ local ARRIVAL = {
     ['Issavi']='Captain Harava', ['Krailos']='Captain Pelagia',
     ['Roshamuul']='Captain Chelop', ['Cormaya']='Pemaret',
     ['Gray Island']='Scrutinon', ['Oramond']='Captain Gulliver',
-    ['Yalahar']='Karith'
+    ['Yalahar']='Karith', ['Goroma']='Jack Fate',
+    ['Tapete Darashia']='Chemar', ['Farmine']='Melian', ['Femor Hills']='Uzon',
+    ['Kazordoon']='Gewen', ['Marapur']='Ziyad'
 }
+
+-- v181: lugares sem capitao. Sai deles a pe (TRECHOS_A_PE).
+local SEM_CAPITAO = { ['Podzilla']=true, ['Quirefang']=true }
+
+-- Posicao de chegada (a mesma do servidor). Onde existe, vale ela: o Jack Fate de Goroma e o de
+-- Liberty Bay tem o mesmo nome, em Podzilla nao ha capitao e o Scrutinon fica a 7 sqm de onde se chega.
+local CHEGADA_POS = {
+    ['Yalahar']={x=32816,y=31272,z=6},     ['Goroma']={x=32161,y=32558,z=6},
+    ['Liberty Bay']={x=32285,y=32892,z=6}, ['Podzilla']={x=33853,y=32011,z=6},
+    ['Gray Island']={x=33196,y=31984,z=7},
+}
+local SO_POSICAO = { ['Goroma']=true, ['Liberty Bay']=true, ['Podzilla']=true, ['Gray Island']=true }
 
 local FORBIDDEN_ROUTES = {
     ['Venore']={['Darashia']=true},
@@ -132,7 +158,9 @@ local FALAS_ESPECIAIS = {
     ['Gray Island>Darashia'] = {'hi','travel','darashia'},
     ['Gray Island>Edron'] = {'hi','travel','edron'},
     ['Gray Island>Venore'] = {'hi','travel','venore'},
+    ['Edron>Podzilla'] = {'hi','gunther','yes'},
 }
+local PALAVRA = { ['Tapete Darashia']='darashia' }   -- o que se fala para o NPC, quando nao e o nome da cidade
 
 local CAMINHOS = {
     Yalahar = {
@@ -142,6 +170,41 @@ local CAMINHOS = {
         {tipo='andar',  pos={x=32816, y=31278, z=5}},
     },
 }
+
+-- v181: trechos feitos a pe, de uma parada para outra. Tipos novos:
+--   troca = pisa em algo que muda de lugar (escada, buraco, vortex); 'chega' e onde sai
+--   corda = sobe pelo buraco com a corda (sem corda na mochila: exani tera)
+--   npc   = anda ate ficar perto do NPC
+local TRECHOS_A_PE = {
+    ['Podzilla>Edron'] = {
+        {tipo='escada', pos={x=33863, y=32009, z=6}, id=1948, andar=5, lado={x=33863, y=32010, z=6}},
+        {tipo='andar',  pos={x=33861, y=32011, z=5}},
+        {tipo='leme',   pos={x=33860, y=32011, z=5}, outra={x=33860, y=32012, z=5}, chega={x=33173, y=31764, z=6}},
+    },
+    ['Gray Island>Quirefang'] = {
+        {tipo='troca',  pos={x=33188, y=31988, z=7}, chega={x=33188, y=31988, z=8}},
+        {tipo='troca',  pos={x=33201, y=31977, z=8}, chega={x=33456, y=31346, z=8}, max=12000},
+    },
+    ['Quirefang>Gray Island'] = {
+        {tipo='troca',  pos={x=33457, y=31348, z=8}, chega={x=33199, y=31978, z=8}},
+        {tipo='andar',  pos={x=33188, y=31988, z=8}, max=12000},
+        {tipo='corda',  pos={x=33188, y=31988, z=8}, andar=7},
+        {tipo='npc',    nome='Scrutinon', pos={x=33190, y=31985, z=7}},
+    },
+    ['Darashia>Tapete Darashia'] = {
+        {tipo='troca',  pos={x=33293, y=32473, z=6}, chega={x=33293, y=32473, z=7}},
+        {tipo='andar',  pos={x=33265, y=32442, z=7}, max=20000},
+        {tipo='troca',  pos={x=33265, y=32441, z=7}, chega={x=33265, y=32440, z=6}},
+        {tipo='npc',    nome='Chemar', pos={x=33268, y=32441, z=6}},
+    },
+    ['Tapete Darashia>Darashia'] = {
+        {tipo='troca',  pos={x=33265, y=32441, z=6}, chega={x=33265, y=32442, z=7}},
+        {tipo='andar',  pos={x=33293, y=32474, z=7}, max=20000},
+        {tipo='escada', pos={x=33293, y=32473, z=7}, id=1948, andar=6},
+        {tipo='npc',    nome='Petros', pos={x=33289, y=32480, z=6}},
+    },
+}
+local CORDAS = {3003, 646}   -- rope, elvenhair rope
 
 local BLUE, GREEN, RED, YELLOW = {40,190,255}, {35,255,70}, {255,60,60}, {255,220,60}
 local NPC_TALK = Enums.TalkTypes.TALKTYPE_PRIVATE_PN
@@ -264,24 +327,29 @@ end
 
 local function falasPara(origem, destino)
     return FALAS_ESPECIAIS[origem.cidade..'>'..destino.cidade]
-        or {'hi', destino.cidade:lower(), 'yes'}
+        or {'hi', PALAVRA[destino.cidade] or destino.cidade:lower(), 'yes'}
 end
 
 local function construirGrafo()
     local grafo = {}
     for cidade in pairs(ARRIVAL) do grafo[cidade] = {} end
+    for cidade in pairs(SEM_CAPITAO) do grafo[cidade] = {} end
     for npc, dados in pairs(NPCS) do
         local origem = dados.cidade
         if grafo[origem] then
             for _, destino in ipairs(dados.destinos) do
                 local bloqueada = (FORBIDDEN_ROUTES[origem] or {})[destino]
-                if grafo[destino] and not bloqueada and destino ~= 'Goroma' then
+                if grafo[destino] and not bloqueada then
                     grafo[origem][#grafo[origem]+1] = {cidade=destino,npc=ARRIVAL[destino],origemNpc=npc}
                 end
             end
-            table.sort(grafo[origem],function(a,b) return a.cidade < b.cidade end)
         end
     end
+    for trecho in pairs(TRECHOS_A_PE) do
+        local de, ate = trecho:match('^(.-)>(.+)$')
+        grafo[de][#grafo[de]+1] = {cidade=ate, npc=ARRIVAL[ate]}
+    end
+    for _, saidas in pairs(grafo) do table.sort(saidas,function(a,b) return a.cidade < b.cidade end) end
     return grafo
 end
 local GRAFO = construirGrafo()
@@ -307,83 +375,86 @@ local function caminhoAte(origem, destino)
     return nil
 end
 
+-- v181: ordem calculada (todas as combinacoes) para o menor tempo: entre dois exivas ha no maximo 2 viagens, o que
+-- cabe nos 2 s de espera da magia. Sobra so o tempo das caminhadas. Os tapetes ficam no fim porque ir do barco ao
+-- tapete e andar (Darashia e o caminho mais curto), e assim se anda uma vez so.
+--   opcional = parada nova: se o NPC nao levar (falta de acesso), pula. exige = so existe se a outra parada foi feita
 local PARADAS_FIEND = {
     {cidade='Ankrahmun', exiva=true},
-    {cidade='Darashia', exiva=true},
-    {cidade='Port Hope', exiva=true},
-    {cidade='Liberty Bay', exiva=true},
-    {cidade='Thais', exiva=true},
-    {cidade='Roshamuul', exiva=true},
-    {cidade='Thais', exiva=false},
-    {cidade='Svargrond', exiva=true},
-    {cidade='Carlin', exiva=true},
-    {cidade='Yalahar', exiva=true},
-    {cidade="Ab'Dendriel", exiva=true},
+    {cidade='Cormaya', exiva=true, opcional=true},
+    {cidade='Podzilla', exiva=true, opcional=true},
     {cidade='Edron', exiva=true},
-    {cidade='Oramond', exiva=true},
+    {cidade='Gray Island', exiva=true, opcional=true},
+    {cidade='Quirefang', exiva=true, opcional=true, exige='Gray Island'},
+    {cidade="Ab'Dendriel", exiva=true},
+    {cidade='Carlin', exiva=true},
+    {cidade='Svargrond', exiva=true},
     {cidade='Venore', exiva=true},
     {cidade='Issavi', exiva=true},
-    {cidade='Venore', exiva=false},
+    {cidade='Krailos', exiva=true, opcional=true},
+    {cidade='Oramond', exiva=true},
+    {cidade='Thais', exiva=true},
+    {cidade='Roshamuul', exiva=true},
+    {cidade='Yalahar', exiva=true},
+    {cidade='Liberty Bay', exiva=true},
+    {cidade='Goroma', exiva=true, opcional=true},
+    {cidade='Port Hope', exiva=true},
+    {cidade='Darashia', exiva=true},
+    {cidade='Farmine', exiva=true, opcional=true, tapete=true},
+    {cidade='Femor Hills', exiva=true, opcional=true, tapete=true},
+    {cidade='Kazordoon', exiva=true, opcional=true, tapete=true},
+    {cidade='Marapur', exiva=true, opcional=true, tapete=true},
+    {cidade='Tapete Darashia', exiva=false, tapete=true},   -- fim: do lado do barco, pronto para a proxima rodada
 }
+
+local personagemAtual   -- definida mais abaixo
+local falhas = {}   -- falhas['Personagem|Goroma'] = rodadas em que o NPC nao levou
+
+local function trecho(rota, destino, exivaNoDestino, k)
+    local caminho = caminhoAte(rota[#rota].cidade, destino)
+    if not caminho then return false end
+    if #caminho == 0 and exivaNoDestino then rota[#rota].exiva = true end   -- ja esta la (parada anterior pulada)
+    for i, passo in ipairs(caminho) do
+        rota[#rota+1] = {
+            cidade=passo.cidade,
+            npc=ARRIVAL[passo.cidade],
+            exiva=(i == #caminho and exivaNoDestino or false),
+            parada=k,
+            chegadaPos=CHEGADA_POS[passo.cidade],
+            caminho=(passo.cidade == 'Yalahar' and 'Yalahar' or nil)
+        }
+    end
+    return true
+end
+
+-- acrescenta a 'rota' as paradas de 'de' em diante; 'pulada' e a que acabou de falhar
+local function completarRota(rota, de, pulada)
+    local quem, fora = (personagemAtual() or '?')..'|', {}
+    if pulada then fora[pulada] = true end
+    for k = de, #PARADAS_FIEND do
+        local parada = PARADAS_FIEND[k]
+        if parada.opcional and (falhas[quem..parada.cidade] or 0) >= CFG.PULAR_DEPOIS_DE then fora[parada.cidade] = true end
+        if parada.exige and fora[parada.exige] then fora[parada.cidade] = true end
+        if parada.tapete and not CFG.TAPETES then fora[parada.cidade] = true end
+        if not fora[parada.cidade] and not trecho(rota, parada.cidade, parada.exiva, k) then
+            return nil, 'nao existe rota de '..rota[#rota].cidade..' ate '..parada.cidade
+        end
+    end
+    return rota
+end
 
 local function montarRota(inicio, somenteAteAnk)
     if not ARRIVAL[inicio] then return nil end
     local rota = {{cidade=inicio,npc=ARRIVAL[inicio],exiva=false}}
-    local atual = inicio
-
-    local function adicionarTrecho(destino, exivaNoDestino)
-        local caminho = caminhoAte(atual, destino)
-        if not caminho then return false end
-        for i, passo in ipairs(caminho) do
-            local ultima = (i == #caminho)
-            rota[#rota+1] = {
-                cidade=passo.cidade,
-                npc=ARRIVAL[passo.cidade],
-                exiva=(ultima and exivaNoDestino or false),
-
-                chegadaPos=(passo.cidade == 'Yalahar' and {x=32816,y=31272,z=6} or nil),
-                caminho=(passo.cidade == 'Yalahar' and 'Yalahar' or nil)
-            }
-            atual = passo.cidade
-        end
-        return true
-    end
-
     if somenteAteAnk then
-        if atual ~= 'Ankrahmun' and not adicionarTrecho('Ankrahmun', false) then
-            return nil, 'nao existe rota de barco de '..atual..' ate Ankrahmun'
+        if not trecho(rota, 'Ankrahmun', false) then
+            return nil, 'nao existe rota de '..inicio..' ate Ankrahmun'
         end
-        for _, parada in ipairs(rota) do parada.exiva = false end
         return rota
     end
-
-    if atual == 'Ankrahmun' then
-        rota[1].exiva = true
-    else
-        return nil, 'o roteiro oficial precisa comecar em Ankrahmun'
-    end
-
-    for i=2,#PARADAS_FIEND do
-        local parada = PARADAS_FIEND[i]
-        if not adicionarTrecho(parada.cidade, parada.exiva) then
-            return nil, 'nao existe rota de barco de '..atual..' ate '..parada.cidade
-        end
-    end
-
-    if #rota > 0 then
-        rota[#rota].exiva = false
-        rota[#rota].finalTransit = true
-    end
-
-    local exivasPlanejadas = 0
-    for _, parada in ipairs(rota) do
-        if parada.exiva == true then exivasPlanejadas = exivasPlanejadas + 1 end
-    end
-    if exivasPlanejadas ~= CFG.EXIVAS_REAIS_ESPERADAS then
-        return nil, 'roteiro inconsistente: esperava 14 Exivas, encontrei '..exivasPlanejadas
-    end
-
-    return rota
+    if inicio ~= 'Ankrahmun' then return nil, 'o roteiro oficial precisa comecar em Ankrahmun' end
+    rota[1].exiva = true
+    return completarRota(rota, 2)
 end
 
 local CAPITAO = {}
@@ -399,7 +470,8 @@ local function detectarPorto()
     for _, porto in ipairs(PORT_LIST) do
         if perto[porto.npc:lower()] then
 
-            if porto.cidade ~= 'Liberty Bay' or dist(p,{x=32286,y=32892,z=6}) <= 12 then
+            local lugar = porto.npc == 'Jack Fate' and CHEGADA_POS[porto.cidade]   -- dois Jack Fate: vale o lugar
+            if not lugar or dist(p,lugar) <= 12 then
                 return porto
             end
         end
@@ -431,7 +503,7 @@ end
 -- linha vai com o nome certo. O nome e relido a cada
 -- 3 s (trocou de personagem no mesmo cliente: passa a mandar com o novo).
 local nomeChar, nomeCharEm = nil, -1e9
-local function personagemAtual()
+personagemAtual = function()
     local t = now()
     if nomeChar and t - nomeCharEm < 3000 then return nomeChar end
     nomeCharEm = t
@@ -1112,6 +1184,14 @@ end
 
 local function viajar()
     local origem, destino = ROTA[st.i], ROTA[st.i+1]
+    local aPe = TRECHOS_A_PE[origem.cidade..'>'..destino.cidade]
+    if aPe then
+        st.caminho, st.passo, st.proximoPasso = aPe, 0, true
+        st.caminhoViaja = true               -- no fim do caminho chegou na proxima parada
+        st.fase = 'caminho'
+        if refreshHud then refreshHud() end
+        return
+    end
     st.falas      = falasPara(origem, destino)
     st.startPos   = copy(playerPos())
     st.tentativas = 1
@@ -1122,13 +1202,20 @@ local function viajar()
     if refreshHud then refreshHud() end
 end
 
+-- quantos exivas a rota de agora tem (muda se uma parada for pulada)
+local function exivasEsperados()
+    local n = 0
+    for _, parada in ipairs(ROTA) do if parada.exiva then n = n + 1 end end
+    return n
+end
+
 local function registrar(texto, semResposta)
     local capturadas = 0
     for _, r in ipairs(resultados) do
         if r.rodada == rodada and not r.semResposta then capturadas = capturadas + 1 end
     end
-    if capturadas >= CFG.EXIVAS_REAIS_ESPERADAS then
-        print('AchaBixoLogger: resposta extra ignorada em '..tostring(ROTA[st.i] and ROTA[st.i].cidade or '?')..' (ja existem 14 respostas validas).')
+    if capturadas >= exivasEsperados() then
+        print('AchaBixoLogger: resposta extra ignorada em '..tostring(ROTA[st.i] and ROTA[st.i].cidade or '?')..' (todas as respostas da rota ja chegaram).')
         return false
     end
     local r = {rodada=rodada, cidade=ROTA[st.i].cidade, hora=os.date('%Y-%m-%d %H:%M:%S'),
@@ -1139,12 +1226,8 @@ local function registrar(texto, semResposta)
             notify('AchaBixoLogger: nao consegui mandar o exiva')
         end
     end
-    print(string.format('AchaBixoLogger [%02d/%02d] %s: %s', capturadas+1, CFG.EXIVAS_REAIS_ESPERADAS, ROTA[st.i].cidade, texto))
+    print(string.format('AchaBixoLogger [%02d/%02d] %s: %s', capturadas+1, exivasEsperados(), ROTA[st.i].cidade, texto))
     return true
-end
-
-local function exivasEsperados()
-    return CFG.EXIVAS_REAIS_ESPERADAS
 end
 
 local function posMagia()
@@ -1160,7 +1243,7 @@ end
 
 local function conjurar()
     print(string.format('AchaBixoLogger: conjurando Exiva %02d/%02d em %s',
-        totalLinhas() + 1, CFG.EXIVAS_REAIS_ESPERADAS, ROTA[st.i].cidade))
+        totalLinhas() + 1, exivasEsperados(), ROTA[st.i].cidade))
     st.castPos = copy(playerPos())   -- posicao exata de onde a magia saiu
     Game.talk(CFG.SPELL_WORDS, SAY)
     ultimoCast = now()
@@ -1199,7 +1282,7 @@ local function chegou()
             print(string.format('AchaBixoLogger oficial [%02d] %s | %s',
                 idx, parada.cidade, parada.exiva and 'EXIVA' or 'TRANSITO (sem Exiva)'))
         end
-        print('AchaBixoLogger: proxima acao = EXIVA 01/14 em Ankrahmun.')
+        print('AchaBixoLogger: proxima acao = primeiro EXIVA, em Ankrahmun.')
         if refreshHud then refreshHud() end
         return
     end
@@ -1209,7 +1292,7 @@ local function chegou()
         st.i, #ROTA, parada.cidade, parada.exiva and 'EXIVA' or 'TRANSITO (sem Exiva)'))
     local nome = parada.caminho
     if nome and CAMINHOS[nome] then
-        st.caminho, st.passo = CAMINHOS[nome], 0
+        st.caminho, st.passo, st.caminhoViaja = CAMINHOS[nome], 0, false
         st.fase = 'caminho'
         st.proximoPasso = true
     else
@@ -1218,6 +1301,11 @@ local function chegou()
     if refreshHud then refreshHud() end
 end
 
+local DIRECAO = {
+    ['0,-1']=Enums.Directions.NORTH, ['1,0']=Enums.Directions.EAST, ['0,1']=Enums.Directions.SOUTH, ['-1,0']=Enums.Directions.WEST,
+    ['1,-1']=Enums.Directions.NORTHEAST, ['1,1']=Enums.Directions.SOUTHEAST,
+    ['-1,1']=Enums.Directions.SOUTHWEST, ['-1,-1']=Enums.Directions.NORTHWEST,
+}
 local function etapaCaminho(e, p, t)
     local function repetir(acao)
 
@@ -1240,9 +1328,63 @@ local function etapaCaminho(e, p, t)
 
     elseif e.tipo == 'escada' then
         if p.z == e.andar then return true end
-        repetir(function() Game.useItemFromGround(e.pos.x, e.pos.y, e.pos.z) end)
+        if e.lado and dist(p, e.pos) > 1 then
+            repetir(function() Map.goTo(e.lado.x, e.lado.y, e.lado.z) end)
+        else
+            repetir(function() Game.useItemFromGround(e.pos.x, e.pos.y, e.pos.z) end)
+        end
+
+    elseif e.tipo == 'troca' then
+        if dist(p, e.chega) <= 2 and (p.z ~= e.pos.z or dist(e.pos, e.chega) > 2) then return true end
+        -- o clique no mapa ja costuma pisar; se ele parar do lado, da o passo que falta
+        repetir(function()
+            st.nAcao = (st.nAcao or 0) + 1
+            if dist(p, e.pos) == 1 and st.nAcao % 2 == 0 then Game.walk(DIRECAO[(e.pos.x-p.x)..','..(e.pos.y-p.y)])
+            else Map.goTo(e.pos.x, e.pos.y, e.pos.z) end
+        end)
+
+    elseif e.tipo == 'leme' then
+        if dist(p, e.chega) <= 4 then return true end
+        repetir(function()      -- o leme ocupa 2 sqm: alterna entre os dois
+            st.nAcao = (st.nAcao or 0) + 1
+            local q = st.nAcao % 2 == 1 and e.pos or e.outra
+            Game.useItemFromGround(q.x, q.y, q.z)
+        end)
+
+    elseif e.tipo == 'corda' then
+        if p.z == e.andar then return true end
+        repetir(function()
+            st.nAcao = (st.nAcao or 0) + 1
+            local corda
+            for _, id in ipairs(CORDAS) do
+                local ok, n = pcall(Game.getItemCount, id)
+                if ok and (tonumber(n) or 0) > 0 then corda = id; break end
+            end
+            -- uma vez a corda, outra a magia: se uma nao der, a outra resolve
+            if corda and st.nAcao % 2 == 1 then Game.useItemOnGround(corda, e.pos.x, e.pos.y, e.pos.z)
+            else Game.talk('exani tera', SAY) end
+        end)
+
+    elseif e.tipo == 'npc' then
+        if p.z == e.pos.z and npcPerto(e.nome, CFG.NPC_RANGE) then return true end
+        repetir(function() Map.goTo(e.pos.x, e.pos.y, e.pos.z) end)
     end
     return false
+end
+
+-- v181: o NPC nao levou para uma parada nova (sem acesso, por exemplo): tira ela da rota e segue daqui
+local function pular(k)
+    local nome = PARADAS_FIEND[k].cidade
+    local dono = (personagemAtual() or '?')..'|'..nome
+    falhas[dono] = (falhas[dono] or 0) + 1
+    notify('AchaBixo: '..nome..' pulada, o NPC nao levou voce ate la')
+    local nova, jaFez = {}, ROTA[st.i].exiva
+    for i = 1, st.i do nova[i] = ROTA[i] end
+    local ok, erro = completarRota(nova, k + 1, nome)
+    if not ok then abortar(tostring(erro)); return end
+    ROTA = nova
+    if ROTA[st.i].exiva and not jaFez then st.fase = 'cast' else posMagia() end   -- Edron vira exiva se Podzilla foi pulada
+    if refreshHud then refreshHud() end
 end
 
 local function tick()
@@ -1254,10 +1396,12 @@ local function tick()
         if not mesmaPos(p, st.ultimaPos) then st.ultimaPos, st.ultimoMov = copy(p), t end
         if st.proximoPasso then
             st.passo = st.passo + 1
-            st.proximoPasso, st.ultimaAcao, st.inicioPasso = false, nil, t
+            st.proximoPasso, st.ultimaAcao, st.inicioPasso, st.nAcao = false, nil, t, 0
             st.ultimoMov = t
             if st.passo > #st.caminho then
-                st.fase = 'cast'; st.caminho = nil
+                st.caminho = nil
+                if st.caminhoViaja then st.caminhoViaja = false; chegou(); return end
+                st.fase = 'cast'
                 if refreshHud then refreshHud() end
                 return
             end
@@ -1267,7 +1411,7 @@ local function tick()
             st.proximoPasso = true
             return tick()
         end
-        if t - st.inicioPasso > CFG.PASSO_TIMEOUT_MS then
+        if t - st.inicioPasso > (e.max or CFG.PASSO_TIMEOUT_MS) then
             abortar('travei no caminho de '..ROTA[st.i].cidade..' (etapa '..st.passo..': '..e.tipo..')')
         end
 
@@ -1278,12 +1422,6 @@ local function tick()
             return
         end
 
-        if totalLinhas() >= CFG.EXIVAS_REAIS_ESPERADAS then
-
-            print('AchaBixoLogger: limite de 14 respostas atingido; ignorando qualquer Exiva restante.')
-            posMagia()
-            return
-        end
         if ROTA[st.i].exiva == false then
             posMagia()
             return
@@ -1317,18 +1455,18 @@ local function tick()
         if deslocado(p, st.startPos) then
             st.deslocadoEm = st.deslocadoEm or t
             local naChegada = destino.chegadaPos and dist(p, destino.chegadaPos) <= 3
-
-            local confirmou = destino.chegadaPos
-                and (naChegada or npcPerto(destino.npc, CFG.CHEGADA_RANGE))
-                or (not destino.chegadaPos and npcPerto(destino.npc, CFG.CHEGADA_RANGE))
+            local confirmou = naChegada
+                or (not SO_POSICAO[destino.cidade] and npcPerto(destino.npc, CFG.CHEGADA_RANGE))
             if confirmou then
-                print('AchaBixoLogger: chegada confirmada em '..destino.cidade..' (NPC: '..destino.npc..')')
+                print('AchaBixoLogger: chegada confirmada em '..destino.cidade)
                 chegou()
             end
             return
         end
 
         if t - st.ultimoEnvio >= CFG.RETRY_TRAVEL_MS then
+            local opcional = PARADAS_FIEND[destino.parada or 0] and PARADAS_FIEND[destino.parada].opcional
+            if opcional and st.tentativas >= CFG.TENTATIVAS_OPCIONAL then return pular(destino.parada) end
             if st.tentativas >= CFG.MAX_TENTATIVAS then
                 abortar('nao consegui viajar de '..ROTA[st.i].cidade..' para '..destino.cidade)
                 return
@@ -2255,7 +2393,7 @@ refreshHud = function()
     else
         botao:setText('Rodada de Exivas: parar'); cor(botao, HUD_RED)
         local fase = (st.fase == 'waitArrive' or st.fase == 'grace') and ('-> '..(ROTA[st.i+1] and ROTA[st.i+1].cidade or 'fim'))
-            or (st.fase == 'caminho') and 'acessando porto' or 'exiva moe res'
+            or (st.fase == 'caminho') and (st.caminhoViaja and 'andando -> '..(ROTA[st.i+1] and ROTA[st.i+1].cidade or 'fim') or 'acessando porto') or 'exiva moe res'
         status:setText((ROTA[st.i] and ROTA[st.i].cidade or '?')..' ['..st.i..'/'..#ROTA..'] '..fase)
         cor(status, HUD_BLUE); status:show()
     end
