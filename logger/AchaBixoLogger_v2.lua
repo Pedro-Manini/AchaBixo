@@ -1,4 +1,4 @@
-local LOGGER_VERSAO = 182   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
+local LOGGER_VERSAO = 183   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
 -- =============================================================================
 --  AchaBixoLogger_v2  (script by Cadela do Sio)
 --  Baseado no FiendFinder: faz a rota de barco (e tapete, v181) a partir de Ankrahmun e lanca
@@ -29,7 +29,9 @@ local LOGGER_VERSAO = 182   -- manter na 1a linha: o logger le so o comeco do ar
 --  O botao da HUD agora se chama "Rodada de Exivas".
 --  v181: rota nova. Entram Cormaya, Podzilla, Goroma, Gray Island, Quirefang (a pe, pelo vortex) e os tapetes
 --  (Farmine, Femor Hills, Kazordoon e Marapur), no fim. Parada nova sem acesso e pulada, a rota continua.
---  v182: entra Krailos, entre Issavi e Oramond.
+--  v182: entra Krailos, depois de Issavi.
+--  v183: Oramond agora e feito saindo de Thais (os outros barcos exigem a quest de Oramond). Se um barco nao levar,
+--  a rota tenta chegar por outra cidade em vez de parar.
 -- =============================================================================
 
 local CFG = {
@@ -45,6 +47,7 @@ local CFG = {
     HI_PAUSA_MS      = 350,
     ESPERA_NPC_MS    = 700,
     MAX_TENTATIVAS   = 4,
+    MAX_DESVIOS      = 2,      -- barco que nao leva: tenta ate 2 caminhos diferentes saindo do mesmo porto
     TENTATIVAS_OPCIONAL = 3,   -- parada nova: depois de 3 pedidos sem viajar, pula e segue a rota
     PULAR_DEPOIS_DE  = 2,      -- a mesma parada falhou em 2 rodadas: nem tenta mais ate recarregar o script
     NPC_RANGE        = 3,
@@ -87,22 +90,23 @@ local CFG = {
 }
 
 local NPCS = {
+    -- v183: de e para Oramond so por Thais; os outros barcos de la exigem a quest
     ['Captain Bluebear']={cidade='Thais',destinos={"Ab'Dendriel",'Carlin','Edron','Liberty Bay','Oramond','Port Hope','Roshamuul','Venore','Yalahar','Svargrond','Krailos'}},
     ['Captain Fearless']={cidade='Venore',destinos={'Thais','Carlin',"Ab'Dendriel",'Port Hope','Edron','Darashia','Liberty Bay','Svargrond','Yalahar','Gray Island','Krailos','Ankrahmun','Issavi'}},
     ['Captain Greyhound']={cidade='Carlin',destinos={'Thais',"Ab'Dendriel",'Venore','Svargrond','Yalahar','Edron'}},
     ['Captain Seagull']={cidade="Ab'Dendriel",destinos={'Thais','Carlin','Venore','Yalahar','Edron','Gray Island'}},
-    ['Captain Seahorse']={cidade='Edron',destinos={'Thais','Carlin',"Ab'Dendriel",'Venore','Port Hope','Ankrahmun','Liberty Bay','Cormaya','Gray Island','Oramond','Krailos','Podzilla'}},
+    ['Captain Seahorse']={cidade='Edron',destinos={'Thais','Carlin',"Ab'Dendriel",'Venore','Port Hope','Ankrahmun','Liberty Bay','Cormaya','Gray Island','Krailos','Podzilla'}},
     ['Captain Sinbeard']={cidade='Ankrahmun',destinos={'Darashia','Venore','Liberty Bay','Port Hope','Yalahar','Edron'}},
     ['Petros']={cidade='Darashia',destinos={'Venore','Port Hope','Liberty Bay','Ankrahmun','Yalahar','Krailos','Gray Island','Issavi'}},
-    ['Charles']={cidade='Port Hope',destinos={'Thais','Darashia','Venore','Liberty Bay','Ankrahmun','Yalahar','Oramond','Edron'}},
+    ['Charles']={cidade='Port Hope',destinos={'Thais','Darashia','Venore','Liberty Bay','Ankrahmun','Yalahar','Edron'}},
     ['Jack Fate']={cidade='Liberty Bay',destinos={'Edron','Thais','Venore','Darashia','Ankrahmun','Yalahar','Port Hope','Goroma'}},
     ['Captain Breezelda']={cidade='Svargrond',destinos={'Carlin','Venore','Thais'}},
-    ['Captain Harava']={cidade='Issavi',destinos={'Darashia','Krailos','Oramond','Venore'}},
-    ['Captain Pelagia']={cidade='Krailos',destinos={'Venore','Edron','Darashia','Oramond','Issavi'}},
+    ['Captain Harava']={cidade='Issavi',destinos={'Darashia','Krailos','Venore'}},
+    ['Captain Pelagia']={cidade='Krailos',destinos={'Venore','Edron','Darashia','Issavi'}},
     ['Captain Chelop']={cidade='Roshamuul',destinos={'Thais'}},
     ['Pemaret']={cidade='Cormaya',destinos={'Edron'}},
     ['Scrutinon']={cidade='Gray Island',destinos={"Ab'Dendriel",'Darashia','Edron','Venore'}},
-    ['Captain Gulliver']={cidade='Oramond',destinos={'Thais','Edron','Venore','Port Hope'}},
+    ['Captain Gulliver']={cidade='Oramond',destinos={'Thais'}},
     ['Karith']={cidade='Yalahar',destinos={'Thais','Carlin',"Ab'Dendriel",'Ankrahmun','Darashia','Venore','Port Hope','Liberty Bay'}},
     ['Jack Fate - Goroma']={cidade='Goroma',destinos={'Liberty Bay'}},
     -- tapetes: todos vao para todos (so entram aqui os que a rota usa e os que servem para voltar a Ankrahmun)
@@ -354,15 +358,19 @@ local function construirGrafo()
 end
 local GRAFO = construirGrafo()
 
+local personagemAtual   -- definida mais abaixo
+local bloqueios = {}   -- v183: bloqueios['Personagem|Krailos>Edron'] = o NPC nao levou; usa outro caminho ate recarregar
+
 local function caminhoAte(origem, destino)
     if origem == destino then return {} end
+    local quem = (personagemAtual() or '?')..'|'
     local fila = {{cidade=origem,caminho={}}}
     local vistos = {[origem]=true}
     local indice = 1
     while indice <= #fila do
         local no = fila[indice]; indice = indice + 1
         for _, aresta in ipairs(GRAFO[no.cidade] or {}) do
-            if not vistos[aresta.cidade] then
+            if not vistos[aresta.cidade] and not bloqueios[quem..no.cidade..'>'..aresta.cidade] then
                 local caminho = {}
                 for i, passo in ipairs(no.caminho) do caminho[i] = passo end
                 caminho[#caminho+1] = aresta
@@ -392,8 +400,8 @@ local PARADAS_FIEND = {
     {cidade='Venore', exiva=true},
     {cidade='Issavi', exiva=true},
     {cidade='Krailos', exiva=true, opcional=true},
-    {cidade='Oramond', exiva=true},
     {cidade='Thais', exiva=true},
+    {cidade='Oramond', exiva=true, opcional=true},   -- so o barco de Thais leva quem nao tem a quest de Oramond
     {cidade='Roshamuul', exiva=true},
     {cidade='Yalahar', exiva=true},
     {cidade='Liberty Bay', exiva=true},
@@ -407,7 +415,6 @@ local PARADAS_FIEND = {
     {cidade='Tapete Darashia', exiva=false, tapete=true},   -- fim: do lado do barco, pronto para a proxima rodada
 }
 
-local personagemAtual   -- definida mais abaixo
 local falhas = {}   -- falhas['Personagem|Goroma'] = rodadas em que o NPC nao levou
 
 local function trecho(rota, destino, exivaNoDestino, k)
@@ -1253,6 +1260,7 @@ end
 
 local function chegou()
     st.i = st.i + 1
+    st.desvios = 0
     st.semResposta, st.repetiuExiva = 0, false
 
     local paradaAlcancada = ROTA[st.i]
@@ -1387,6 +1395,31 @@ local function pular(k)
     if refreshHud then refreshHud() end
 end
 
+-- v183: o barco nao levou (falta de quest, por exemplo): refaz o caminho ate a mesma parada por outra cidade
+local function desviar(destino)
+    local de = ROTA[st.i].cidade
+    local quem = (personagemAtual() or '?')..'|'
+    st.desvios = (st.desvios or 0) + 1
+    if st.desvios <= CFG.MAX_DESVIOS then
+        bloqueios[quem..de..'>'..destino.cidade] = true
+        local nova, ok = {}, nil
+        for i = 1, st.i do nova[i] = ROTA[i] end
+        if st.preparandoAnk then ok = trecho(nova, 'Ankrahmun', false)
+        elseif destino.parada then ok = completarRota(nova, destino.parada) end
+        if ok then
+            notify('AchaBixo: o barco de '..de..' nao levou para '..destino.cidade..', indo por '..nova[st.i+1].cidade)
+            ROTA = nova
+            viajar()
+            return
+        end
+    end
+    -- nenhum barco sai daqui: o motivo e outro (pz lock, dinheiro), entao nao guarda como falta de acesso
+    for chave in pairs(bloqueios) do
+        if chave:sub(1, #quem + #de + 1) == quem..de..'>' then bloqueios[chave] = nil end
+    end
+    abortar('nao consegui viajar de '..de..' para '..destino.cidade)
+end
+
 local function tick()
     if st.fase == 'idle' then return end
     local t = now()
@@ -1466,10 +1499,10 @@ local function tick()
 
         if t - st.ultimoEnvio >= CFG.RETRY_TRAVEL_MS then
             local opcional = PARADAS_FIEND[destino.parada or 0] and PARADAS_FIEND[destino.parada].opcional
+            opcional = opcional and PARADAS_FIEND[destino.parada].cidade == destino.cidade
             if opcional and st.tentativas >= CFG.TENTATIVAS_OPCIONAL then return pular(destino.parada) end
             if st.tentativas >= CFG.MAX_TENTATIVAS then
-                abortar('nao consegui viajar de '..ROTA[st.i].cidade..' para '..destino.cidade)
-                return
+                return desviar(destino)
             end
             st.tentativas = st.tentativas + 1
             st.ultimoEnvio = t
@@ -1505,6 +1538,7 @@ local function iniciar()
     rodada = rodada + 1
     limparRoundAnterior()
     st.i = 1
+    st.desvios = 0
     st.inicio = now()
     st.proximoCast = 0
     st.semResposta, st.repetiuExiva = 0, false

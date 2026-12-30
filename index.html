@@ -966,7 +966,7 @@ body.so-ver .arm-core .del,body.so-ver .sp-limpa,body.so-ver .sp-sc .menos{displ
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.25.1</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.25.2</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1842,7 +1842,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.25.1';
+const VERSAO='v1.25.2';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1916,7 +1916,7 @@ async function ligaDados(){
 let canais=[],connMudouEm=Date.now(),reabrindo=false,canalGer=0;
 function abreCanais(){
   canais=[];const ger=++canalGer;
-  canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'previsao_marcas'},armRecarrega).on('postgres_changes',{event:'UPDATE',schema:'public',table:'cacada'},armRecarrega).subscribe());   /* v1.19.2: loot corrigido depois */
+  canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'previsao_marcas'},armRecarrega).on('postgres_changes',{event:'UPDATE',schema:'public',table:'cacada'},ev=>{armRecarrega();lootCorrigido(ev.new)}).subscribe());   /* v1.19.2: loot corrigido depois */
   /* v1.19.4: canal proprio (se o SQL novo ainda nao rodou, a tabela nao existe e nao derruba os outros) */
   canais.push(sb.channel('echos').on('postgres_changes',{event:'*',schema:'public',table:'echos'},ev=>{if(ev.new&&ev.new.id!=null)novoEcho(ev.new)}).subscribe());
   canais.push(sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
@@ -3264,10 +3264,46 @@ async function carregaCacada(soSeMudou){
   const {data,error}=await sb.from('cacada').select('*').gte('quando',new Date(Date.now()-EVENTO_JANELA_MS).toISOString()).order('quando',{ascending:false}).limit(3000);   /* os 3000 MAIS NOVOS (dia cheio nao some com o recente) */
   if(error) return;   /* sem o SQL novo: o resto do site funciona igual */
   data.reverse();
-  if(soSeMudou&&data.map(w=>w.id).join()===eventos.map(e=>e.id).join()) return;
-  eventos=data.map(fromEvento);update();
+  const novos=data.map(fromEvento),sig=L=>L.map(e=>e.id+'|'+e.papel+'|'+e.loot).join();
+  if(soSeMudou&&sig(novos)===sig(eventos)) return;
+  /* v1.25.2: a conferencia com o banco pode chegar antes do ao vivo (ou no lugar dele, se ele caiu): o que ela
+     traz de novo tambem avisa. Na primeira carga da pagina, so anota o que ja tinha acontecido. */
+  const antes=new Set(eventos.map(e=>e.id)),t=agoraSrv(),agora=cacadaLida&&soSeMudou,vistosAgora=[];
+  eventos=novos.filter(e=>{if(agora&&e.tipo==='avistado'&&!antes.has(e.id)&&t-e.t<60e3){vistosAgora.push(e.id);return false}return true});
+  cacadaLida=true;
+  for(const e of eventos){if(e.tipo==='avistado')continue;
+    if(agora&&t-e.t<10*60e3&&(dropsDoLoot(e.loot).length||(!antes.has(e.id)&&t-e.t<60e3)))avisaMorte(e);else anotaMorte(e)}
+  for(const w of data)if(vistosAgora.includes(w.id))novoEvento(w);
+  update();
 }
-let eventoTimer=null;
+let eventoTimer=null,cacadaLida=false;
+/* ---- aviso de endemoniado morto (e a festa do soul core/prism) ----
+   Um registro por morte: "disse" = o aviso ja saiu, "festa" = ja comemorou. Assim nao repete, e se o soul core
+   ou prism so chegar depois (loot corrigido, ou um amigo que ajudou reportou primeiro) a festa ainda sai. */
+const mortesAv=[];
+const morteAv=e=>mortesAv.find(m=>m.c===e.criatura&&Math.abs(m.t-e.t)<MESMO_BICHO_MS);
+function anotaMorte(e){let m=morteAv(e);if(!m)mortesAv.push(m={c:e.criatura,t:e.t,disse:true,festa:false,esp:0});if(dropsDoLoot(e.loot).length&&!m.esp)m.festa=true}
+function avisaMorte(e){
+  let m=morteAv(e);if(!m)mortesAv.push(m={c:e.criatura,t:e.t,disse:false,festa:false,esp:0});
+  if(m.festa||m.esp)return;
+  m.esp=setTimeout(async()=>{   /* espera os outros participantes reportarem */
+    const q={...e,quem:eventos.filter(o=>o.criatura===e.criatura&&Math.abs(o.t-e.t)<MESMO_BICHO_MS&&o.tipo!=='avistado')},l=lootDe(q),cores=coresDoLoot(l);
+    if(m.disse&&!dropsDoLoot(l).length){m.esp=0;return}
+    /* a imagem do soul core vem da wiki: espera no maximo 1,2 s; se demorar, o aviso sai e ela entra depois */
+    const img=cores.length?buscaImagensCores([cores[0].monstro]).catch(()=>false):null;
+    if(img)await Promise.race([img,new Promise(ok=>setTimeout(ok,1200))]);
+    const drops=dropsDoLoot(l);m.esp=0;m.disse=true;if(drops.length)m.festa=true;   /* dropou soul core e/ou soul prism: aviso especial, com a imagem de cada um */
+    const a=avisar(bichoIc(e.monstro),`<b>Endemoniado morto</b>`,
+      `Monstro: <b>${esc(e.monstro)}</b><br>Abatido por: <b>${esc(abatidoPor(q))}</b>${l?`<br>Loot: ${esc(l)}`:''}${drops.length?`<br><span class="sc-linha">Dropou ${drops.map(d=>`<b>${esc(d.nome)}</b>`).join(' e ')}!</span>`:''}`,
+      drops.length?'#c08bff':'#e8b923',e,drops.length?{drops}:{});
+    if(img&&!drops[0].url)img.then(()=>{const n=dropsDoLoot(l);if(!n[0].url)return;a.op.drops=n;
+      if(a.el){const v=a.el.querySelector('.ic-drops');if(v)v.remove();a.el.querySelector('.ic').insertAdjacentHTML('beforeend',dropImgs(n,'ic-core'))}});
+  },2500);
+}
+/* o logger mandou o loot certo depois (UPDATE no banco) */
+function lootCorrigido(w){const e=w&&eventos.find(q=>q.id===w.id);if(!e)return;
+  e.loot=w.loot||'';e.papel=w.papel;desenhaEventos();
+  if(e.tipo==='abate'&&agoraSrv()-e.t<10*60e3&&dropsDoLoot(e.loot).length)avisaMorte(e)}
 /* ---- achar o bicho em duas partes ----
    1) DETECTADO: o logger viu o endemoniado em outro andar (raio-X do cliente, ate 2 andares em cave).
    2) ACHADO: ele apareceu na tela (mesmo andar).
@@ -3306,6 +3342,7 @@ function avisoAchado(e){
 }
 function novoEvento(w){
   if(w&&w.tipo==='avistado'&&w.monstro&&!apMon.has(String(w.monstro).toLowerCase())) setTimeout(carregaAparencias,1500);   /* bicho novo: busca a sprite dele */
+  if(w&&w.tipo==='avistado'&&w.monstro) buscaImagensCores([String(w.monstro).toLowerCase()]).catch(()=>{});   /* deixa a imagem do soul core pronta para a festa */
   const e=fromEvento(w);if(eventos.some(q=>q.id===e.id))return;
   /* id de criatura se repete depois do server save: so conta o que e do mesmo bicho (ate 3 h de distancia) */
   const mesmo=q=>q.criatura===e.criatura&&Math.abs(q.t-e.t)<MESMO_BICHO_MS;
@@ -3316,16 +3353,7 @@ function novoEvento(w){
     if(e.raiox&&!jaAchado&&!jaDetectado) avisoDetectado(e);
     else if(!e.raiox&&!jaAchado) avisoAchado(e);
   }
-  if(Date.now()-e.t<10*60e3){
-    if(e.tipo!=='avistado'&&!jaMorto) setTimeout(async()=>{   /* espera os outros participantes reportarem */
-      const q={...e,quem:eventos.filter(o=>mesmo(o)&&o.tipo!=='avistado')},l=lootDe(q);
-      const cores=coresDoLoot(l);
-      if(cores.length)try{await buscaImagensCores([cores[0].monstro])}catch(x){}
-      const drops=dropsDoLoot(l);   /* dropou soul core e/ou soul prism: aviso especial, com a imagem de cada um */
-      avisar(bichoIc(e.monstro),`<b>Endemoniado morto</b>`,
-        `Monstro: <b>${esc(e.monstro)}</b><br>Abatido por: <b>${esc(abatidoPor(q))}</b>${l?`<br>Loot: ${esc(l)}`:''}${drops.length?`<br><span class="sc-linha">Dropou ${drops.map(d=>`<b>${esc(d.nome)}</b>`).join(' e ')}!</span>`:''}`,
-        drops.length?'#c08bff':'#e8b923',e,drops.length?{drops}:{})},2500);
-  }
+  if(e.tipo!=='avistado'&&Date.now()-e.t<10*60e3) avisaMorte(e);
   /* abate: a area some da tela na hora; a conta nova (que leva alguns segundos) confirma depois */
   if(e.tipo!=='avistado'&&Date.now()-e.t<10*60e3&&Number.isFinite(e.x)){let tirou=false;
     bichos.forEach(B=>{if(!B.morreuAgora&&distArea(e.x,e.y,B)<=RAIO_MORTE){B.morreuAgora=true;tirou=true}});
@@ -3570,7 +3598,7 @@ function proximoAviso(){
     el.onclick=()=>{if(a.ev)irParaEvento(a.ev);el.classList.remove('on');setTimeout(()=>el.remove(),400)};
     $('avisos').appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));
     const dura=core?8000:filaAvisos.length?3000:5500;   /* se tem mais na fila, troca depois dos 3 s minimos; soul core fica mais */
-    if(core){festaSoulCore(el);somSoulCore()}
+    if(core){somSoulCore();try{festaSoulCore(el)}catch(e){console.warn('festa',e)}}
     if(a.op.som==='achado') somAchado();
     if(a.op.som==='sonar') somSonar();
     if(a.op.som==='echo') somEcho();
@@ -4048,7 +4076,7 @@ async function buscaImagensCores(monstros){
   const lista=[...tit.keys()],achou=new Map();let ok=true;
   for(let k=0;k<lista.length;k+=50){
     try{
-      const r=await fetch('https://tibia.fandom.com/api.php?action=query&prop=imageinfo&iiprop=url&format=json&origin=*&titles='+encodeURIComponent(lista.slice(k,k+50).join('|')));
+      const r=await fetch('https://tibia.fandom.com/api.php?action=query&prop=imageinfo&iiprop=url&format=json&origin=*&titles='+encodeURIComponent(lista.slice(k,k+50).join('|')),window.AbortSignal&&AbortSignal.timeout?{signal:AbortSignal.timeout(8000)}:{});
       const j=await r.json(),norm=new Map(((j.query&&j.query.normalized)||[]).map(n=>[n.to,n.from]));
       for(const pg of Object.values((j.query&&j.query.pages)||{})){
         const u=pg.imageinfo&&pg.imageinfo[0]&&pg.imageinfo[0].url;if(!u)continue;
