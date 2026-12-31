@@ -966,7 +966,7 @@ body.so-ver .arm-core .del,body.so-ver .sp-limpa,body.so-ver .sp-sc .menos{displ
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.25.3</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.26.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -993,6 +993,7 @@ body.so-ver .arm-core .del,body.so-ver .sp-limpa,body.so-ver .sp-sc .menos{displ
     </div>
   </div></div>
   <div class="h-meio">
+    <button id="btnEchoFixa" class="spr-btn echo-btn" type="button" role="switch" aria-checked="true" title="Mostra ou oculta no mapa os lugares onde a Echo Raid sempre volta a nascer"><i class="spr-trilho" aria-hidden="true"><i class="echo-anim"></i></i><span>Echos fixas<small id="echoFixaN"></small></span></button>
     <div class="h-contas"><div class="h-conta"><b id="sBest">—</b><span>bichos</span></div><div class="h-conta"><b id="sN">0</b><span>leituras</span></div></div>
     <button id="btnSprites" class="spr-btn" type="button" role="switch" aria-checked="false" title="Troca o mapa por pixel pelo mapa com as sprites do jogo"><i class="spr-trilho" aria-hidden="true"></i><span>Mapa real</span></button>
     <button id="limpar" class="limpar so-membro" title="Apaga as leituras desta sessão para todo mundo que estiver com o site aberto">Limpar sessão</button>
@@ -1111,8 +1112,25 @@ main{--seg:#3b9dff;--seg-cheio:#1769c7;--seg-txt:light-dark(#1260b8,#7cc0ff)}
 .spr-btn[aria-busy=true] .spr-trilho::after{animation:sprPulsa .7s ease-in-out infinite alternate}
 @keyframes sprPulsa{to{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.spr-trilho,.spr-trilho::after{transition:none;animation:none!important}}
+/* v1.26: chave das Echo Raids fixas, a esquerda das contas; a bolinha e a propria echo do jogo */
+.echo-btn .spr-trilho::after{background:#2a1712;box-shadow:inset 0 0 0 1px #ffab85,0 1px 4px #0009}
+.echo-btn[aria-checked=true] .spr-trilho{background:#c4603a}
+.echo-btn[aria-checked=true] .spr-trilho::after{background:#5a2b1b}
+.echo-btn .echo-anim{position:absolute;z-index:1;left:3px;top:3px;width:28px;height:28px;transition:transform .18s;animation:none;filter:grayscale(.9)}
+.echo-btn[aria-checked=true] .echo-anim{transform:translateX(28px);filter:none}
+.echo-btn small{display:block;font-size:11.5px;font-weight:600;opacity:.8;line-height:1.1}
+.echo-btn small:empty{display:none}
+@media(prefers-reduced-motion:reduce){.echo-btn .echo-anim{transition:none}}
+/* no mapa: parada (sem animacao nem ondas) para nao confundir com uma echo que esta la agora */
+.echo-fixa{position:relative;width:40px;height:40px;cursor:pointer;filter:drop-shadow(0 0 3px #000)}
+.echo-fixa .echo-anim{animation:none}
+.echo-fixa b{position:absolute;left:50%;top:100%;transform:translate(-50%,-6px);padding:2px 5px;border-radius:999px;background:#a34a2a;color:#fff;font:800 11px/1 Rubik,system-ui,sans-serif;white-space:nowrap}
+.echo-fixa.outro{opacity:.5}
+.echo-longe .echo-fixa{transform:scale(.6)}.echo-longe .echo-fixa b{display:none}
 /* ao lado das contas, para o header nao crescer */
-@media(min-width:861px){.h-meio{grid-template-columns:auto auto;column-gap:18px}.h-meio .h-contas{grid-area:1/1}.h-meio #limpar{grid-area:2/1}.h-meio .spr-btn{grid-area:1/2/3/3;align-self:center}}
+@media(min-width:861px){.h-meio{grid-template-columns:auto auto auto;column-gap:18px}.h-meio .h-contas{grid-area:1/2}.h-meio #limpar{grid-area:2/2}.h-meio .spr-btn{grid-area:1/3/3/4;align-self:center}.h-meio .echo-btn{grid-area:1/1/3/2}}
+/* tela menor: os nomes das chaves quebram em duas linhas, para sobrar espaco para o carrossel */
+@media(min-width:861px) and (max-width:1500px){header{column-gap:14px}.h-meio{column-gap:10px}.h-meio .spr-btn{gap:7px;padding-right:11px;font-size:13.5px;line-height:1.15;text-align:left}.h-meio .spr-btn>span{width:min-content;white-space:normal}.h-esq{gap:20px}.echo-btn small{display:none}}
 @media(max-width:860px){.h-meio{display:flex!important;flex-wrap:wrap;gap:10px 14px}}
 body.mapa-sprites:not(.fora-terreo) #map{background:#2a4d9d}
 #floor b{font-size:15px;padding:2px 0}
@@ -1894,7 +1912,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.25.3';
+const VERSAO='v1.26.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -1957,7 +1975,7 @@ async function ligaDados(){
   avisaAberto();await acertaRelogioSrv();
   const jg=await sb.from('jogadores').select('*');
   if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
-  carregaPessoas();carregaOutfits();carregaChat();carregaHunts();carregaCacada();carregaEchos();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();carregaSpawns();
+  carregaPessoas();carregaOutfits();carregaChat();carregaHunts();carregaCacada();carregaEchos();carregaEchosFixas();carregaCombates();carregaMortes();carregaAparencias();carregaVarreduras();carregaPerseguicoes();carregaSpawns();
   const lp=await sb.from('limpezas').select('feita_em').order('id',{ascending:false}).limit(1);
   if(!lp.error&&lp.data.length) corte=Date.parse(lp.data[0].feita_em);
   all=data.map(fromRow);rebuild();update();
@@ -1971,6 +1989,7 @@ function abreCanais(){
   canais.push(sb.channel('soulpit').on('postgres_changes',{event:'*',schema:'public',table:'soulpit_feitos'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'armazem_deletados'},armRecarrega).on('postgres_changes',{event:'*',schema:'public',table:'previsao_marcas'},armRecarrega).on('postgres_changes',{event:'UPDATE',schema:'public',table:'cacada'},ev=>{armRecarrega();lootCorrigido(ev.new)}).subscribe());   /* v1.19.2: loot corrigido depois */
   /* v1.19.4: canal proprio (se o SQL novo ainda nao rodou, a tabela nao existe e nao derruba os outros) */
   canais.push(sb.channel('echos').on('postgres_changes',{event:'*',schema:'public',table:'echos'},ev=>{if(ev.new&&ev.new.id!=null)novoEcho(ev.new)}).subscribe());
+  canais.push(sb.channel('echos-fixas').on('postgres_changes',{event:'*',schema:'public',table:'echos_lugares'},ev=>{if(ev.new&&ev.new.x!=null)novaEchoFixa(ev.new)}).subscribe());
   canais.push(sb.channel('exivas-ao-vivo').on('postgres_changes',{event:'INSERT',schema:'public',table:'exivas'},ev=>{
     all.push(fromRow(ev.new));clearTimeout(liveTimer);liveTimer=setTimeout(()=>{rebuild();update()},150);
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'limpezas'},ev=>{
@@ -2046,7 +2065,7 @@ async function ressincroniza(motivo){
   if(!lp.error&&lp.data.length) corte=Math.max(corte,Date.parse(lp.data[0].feita_em));
   const jg=await sb.from('jogadores').select('*');if(!jg.error) jg.data.forEach(w=>{const p=fromJog(w);jog.set(p.nome,p)});
   /* o resto: cada um so redesenha se veio algo diferente do que ja esta na tela */
-  carregaOutfits();carregaHunts(true);carregaCacada(true);carregaEchos(true);carregaChat(true);carregaCombates();carregaMortes(true);carregaAparencias(true);carregaVarreduras(true);carregaPerseguicoes(true);
+  carregaOutfits();carregaHunts(true);carregaCacada(true);carregaEchos(true);carregaEchosFixas();carregaChat(true);carregaCombates();carregaMortes(true);carregaAparencias(true);carregaVarreduras(true);carregaPerseguicoes(true);
   const add=novas.map(fromRow).filter(r=>!ids.has(r.id));
   if(add.length||corte!==corteAntes){all.push(...add);rebuild();update()}
   renderPlayers();
@@ -3580,6 +3599,7 @@ function novoEcho(w){
   desenhaEventos();
 }
 function desenhaEchos(){
+  if(window.__echoFixaOk)desenhaEchosFixas();
   for(const e of echos.values()){if(!echoNoMapa(e))continue;
     const seta=e.z>Z?'▼ ':e.z<Z?'▲ ':'';
     const html=`<div class="achado echo ${e.z===Z?'':'outro'}${e.raiox?' raiox':''}"><div class="achado-anel"></div><div class="echo-ic">${ECHO_IMG}</div><div class="achado-nome">Echo Raid</div><div class="achado-andar">${e.raiox?'📡 ':''}${seta}andar ${fl(e.z)}</div></div>`;
@@ -3587,6 +3607,47 @@ function desenhaEchos(){
       .bindTooltip(`<b>Echo Raid ${e.raiox?'detectada no raio-X':'achada'}</b><small>por ${esc(e.jogador)} ${ago(e.t)}${e.visto-e.t>60e3?' · vista de novo '+ago(e.visto):''}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}${e.z!==Z?' · clique para ir ao andar dela':''}</small>`,{direction:'top',offset:[0,-30],className:'nome'})
       .on('click',()=>{pararSeguir();if(e.z!==Z)setFloor(e.z);map.panTo(ll(e.x,e.y))}).addTo(evLayer)}
 }
+/* ---- v1.26: Echo Raids fixas. Quem aprende e o banco (tabela "echos_lugares"): cada vez que uma echo some e outra
+   nasce no mesmo sqm, "vezes" sobe. Com 2 ou mais (e vista na tela, nao so no raio-X) o lugar entra no mapa. ---- */
+const echoFixaLayer=L.layerGroup();
+let echosFixas=new Map(),echoFixaOn=load('ff-echo-fixas',true)!==false,echoFixaSig='';
+const chaveEcho=e=>e.x+','+e.y+','+e.z;
+const fromEchoFixa=w=>({x:w.x,y:w.y,z:w.z,vezes:+w.vezes,tela:!!w.na_tela,visto:Date.parse(w.visto_em),fim:w.fim_em?Date.parse(w.fim_em):0,volta:segsDe(w.menor_volta)});
+/* interval do Postgres ("1 day 02:03:04.5") em segundos */
+function segsDe(t){const m=/^(?:(\d+) days? ?)?(?:(\d+):(\d+):(\d+))?/.exec(t||'');return m?(+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0):0}
+const ehEchoFixa=e=>e.vezes>=2&&e.tela;
+const agoDias=t=>Date.now()-t>=48*3600e3?`há ${Math.floor((Date.now()-t)/86400e3)} dias`:ago(t);
+const durEcho=s=>s>=3600?`${Math.floor(s/3600)}h${String(Math.floor(s%3600/60)).padStart(2,'0')}`:`${Math.max(1,Math.round(s/60))} min`;
+async function carregaEchosFixas(){
+  if(!sb)return;
+  const n=new Map();
+  for(let de=0;;de+=1000){   /* a lista so cresce: le de 1000 em 1000 */
+    const {data,error}=await sb.from('echos_lugares').select('*').gte('vezes',2).eq('na_tela',true).order('x').order('y').order('z').range(de,de+999);
+    if(error)return;   /* sem o SQL novo: nenhuma fixa, o resto igual */
+    for(const w of data){const e=fromEchoFixa(w);n.set(chaveEcho(e),e)}
+    if(data.length<1000)break}
+  echosFixas=n;desenhaEchosFixas();
+}
+function novaEchoFixa(w){const e=fromEchoFixa(w);if(!ehEchoFixa(e))return;echosFixas.set(chaveEcho(e),e);desenhaEchosFixas()}
+function desenhaEchosFixas(){
+  $('echoFixaN').textContent=echosFixas.size?echosFixas.size+(echosFixas.size>1?' lugares':' lugar'):'';
+  if(!echoFixaOn)return;
+  const vivas=new Set();for(const e of echos.values())if(echoNoMapa(e))vivas.add(chaveEcho(e));   /* tem uma la agora: a animada ja mostra */
+  const lista=[...echosFixas.values()].filter(e=>!vivas.has(chaveEcho(e))),
+    sig=Z+'|'+Math.floor(Date.now()/60000)+'|'+lista.map(e=>chaveEcho(e)+':'+e.vezes+':'+e.visto+':'+e.fim).join();
+  if(sig===echoFixaSig)return;echoFixaSig=sig;
+  echoFixaLayer.clearLayers();
+  for(const e of lista){const seta=e.z>Z?'▼ ':e.z<Z?'▲ ':'',perto=pertoDe(e.x,e.y);
+    L.marker(ll(e.x,e.y),{pane:'pts',zIndexOffset:-1000,icon:L.divIcon({className:'',html:`<div class="echo-fixa${e.z===Z?'':' outro'}">${ECHO_IMG}<b>${seta?seta+fl(e.z)+' · ':''}${e.vezes}×</b></div>`,iconSize:[40,40],iconAnchor:[20,20]})})
+      .bindTooltip(`<b>Echo Raid fixa${e.vezes===2?' (provável)':''}</b><small>nasceu ${e.vezes} vezes neste mesmo sqm${perto?' · perto de '+esc(perto):''}</small><small>${e.fim?'última ativada '+agoDias(e.fim):'vista por último '+agoDias(e.visto)}${e.volta?' · já voltou em '+durEcho(e.volta)+' ou menos':''}</small><small>${e.x}, ${e.y} · andar ${fl(e.z)}${e.z!==Z?' · clique para ir ao andar dela':''}</small>`,{direction:'top',offset:[0,-18],className:'nome'})
+      .on('click',()=>{pararSeguir();if(e.z!==Z)setFloor(e.z);map.panTo(ll(e.x,e.y))}).addTo(echoFixaLayer)}
+}
+function ligaEchosFixas(on){echoFixaOn=on;$('btnEchoFixa').setAttribute('aria-checked',on);
+  if(on){echoFixaSig='';echoFixaLayer.addTo(map);desenhaEchosFixas()}else{map.removeLayer(echoFixaLayer);echoFixaLayer.clearLayers()}}
+$('btnEchoFixa').onclick=()=>{ligaEchosFixas(!echoFixaOn);save('ff-echo-fixas',echoFixaOn)};
+const echoLonge=()=>map.getPane('pts').classList.toggle('echo-longe',map.getZoom()<0);
+map.on('zoomend',echoLonge);map.whenReady(echoLonge);
+ligaEchosFixas(echoFixaOn);window.__echoFixaOk=true;
 function cardEcho(e,k){const perto=pertoDe(e.x,e.y),st=e.fim?'ativada':e.raiox?'detectada':'achada';
   return `<button class="rec-card rec-echo" data-k="${k}" style="--c:${ECHO_COR}" title="${esc(e.jogador)} ${e.raiox?'detectou':'achou'} uma Echo Raid${e.fim?' (alguém ativou ela)':''}"><span class="ic">${ECHO_IMG}</span><span><b class="tt">Echo Raid ${st}<em>${ago(e.t)}</em></b><small>Por: <b>${esc(e.jogador)}</b>${perto?' · '+esc(perto):''} · andar ${fl(e.z)}</small><small>${e.fim?'Alguém ativou ela '+ago(e.fim):echoNoMapa(e)?'Ainda lá (vista '+ago(e.visto)+')':'Vista por último '+ago(e.visto)}</small></span></button>`}
 /* ---- carrossel: arrastar com o mouse (ou dedo), com embalo e parando sempre no comeco de um card,
