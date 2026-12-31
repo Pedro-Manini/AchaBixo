@@ -966,7 +966,7 @@ body.so-ver .arm-core .del,body.so-ver .sp-limpa,body.so-ver .sp-sc .menos{displ
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.25.2</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.25.3</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1345,9 +1345,16 @@ function outline(inside,x0,y0,x1,y1){
   const rings=[];
   while(next.size){
     const s0=next.keys().next().value;const ring=[];let v=s0,guard=0;
-    do{ring.push(v);const l=next.get(v);if(!l)break;const nv=l.pop();if(!l.length)next.delete(v);v=nv}while(v!==s0&&guard++<4e6);
+    /* num canto onde 2 quadrados so se tocam na diagonal saem 2 arestas: vira sempre para o lado de dentro do
+       quadrado atual, senao o anel vira um "8" e o alisamento faz pontas e triangulos */
+    let pv=-1;
+    do{ring.push(v);const l=next.get(v);if(!l)break;let k=l.length-1;
+      if(l.length>1&&pv>=0){const ix=v%VW-pv%VW,iy=((v-v%VW)-(pv-pv%VW))/VW;let bc=-9;
+        for(let j=0;j<l.length;j++){const ox=l[j]%VW-v%VW,oy=((l[j]-l[j]%VW)-(v-v%VW))/VW,cr=ix*oy-iy*ox;if(cr>bc){bc=cr;k=j}}}
+      const nv=l[k];l.splice(k,1);if(!l.length)next.delete(v);pv=v;v=nv}while(v!==s0&&guard++<4e6);
     const pts=ring.map(id=>[id%VW+x0,Math.floor(id/VW)+y0]);
-    const s=simplifyRing(pts,pts.length>600?2.2:1.6);   /* area grande: alisa mais a escadinha das bordas diagonais */
+    /* area grande: alisa mais a escadinha das bordas diagonais; sala pequena quase nao alisa (virava triangulo) */
+    const s=simplifyRing(pts,pts.length>600?2.2:pts.length>60?1.6:0.75);
     if(s.length>=3) rings.push(s.map(([x,y])=>[-y,x]));
   }
   return rings;
@@ -1389,13 +1396,20 @@ function andarDe(B){
   if(!tem||mn>mx) return null;   /* sem informacao, ou leituras brigando (o bicho trocou de andar) */
   return {min:mn,max:mx};
 }
+/* corte por andar/varredura deixa farelo (quadradinhos soltos): tapa buraquinho e tira ilhota pequena */
+/* depois de cortar pelo chao/varredura: tapa os buraquinhos (arvore, parede, pedra no meio da area: ate 60 sqm)
+   e tira so os graozinhos soltos (pedaco de ate 3 quadrados). NAO joga fora pedaco menor: o bicho pode estar em
+   qualquer sala/caverna que tem chao (jogar fora errava o abate real de 05:23 do dia 20). */
+function limpaDepoisDoCorte(B){const c=limpaForma(B.cells,false,4);if(c!==B.cells&&c.length){B.cells=c;atualizaBicho(B)}}
 const bitsAndar=A=>{let m=0;for(let z=A?A.min:0;z<=(A?A.max:15);z++)m|=1<<z;return m};
 /* ---- andar: so os quadrados que tem chao nos andares possiveis ---- */
 function cortaPorAndar(B){
   B.andar=andarDe(B);
   if(!andares) return;
   const M=bitsAndar(B.andar);
+  const antes=B.cells.length;
   if(cortarI(B,i=>(andares[i]&M)!==0)&&B.andar) B.cortouAndar=true;
+  if(B.cells.length<antes) limpaDepoisDoCorte(B);
   const p=B.cellsPossivel.filter(i=>(andares[i]&M)!==0);if(p.length) B.cellsPossivel=p;
 }
 
@@ -1475,7 +1489,7 @@ function passo(g,i,acum,jan){
   const {W,H,s,off,dif,score,rowMax,rowSum,rowTem,tmpRow,rowV,cand,and}=g;
   /* janela (so na grade fina): [x0,y0,x1,y1]; fora dela nada e calculado */
   const J=jan||[0,0,W-1,H-1],jx0=J[0],jy0=J[1],jx1=J[2],jy1=J[3];
-  const diretos=[],seg=new Map();
+  const diretos=[],seg=new Map(),faltas=[];
   for(const r of reads){
     const[b,bd]=maisProx(r,i);const sat=b>=0&&satisfaz(r,b)?r.w:0;
     if(!vive(i,r.t)) continue;   /* o bicho i nao existia nessa hora: nao muda nada */
@@ -1488,7 +1502,7 @@ function passo(g,i,acum,jan){
     const f=faixasHip(r,g),direto=r.zm!==0xffff;let L=null;
     if(r.dif){L=seg.get(r.dif);if(!L)seg.set(r.dif,L=[])}
     for(let k=0;k<f.length;k+=3){const y=f[k];if(y<sy0||y>sy1)continue;const xa=Math.max(f[k+1],sx0),xb=Math.min(f[k+2],sx1);if(xa>xb)continue;
-      if(direto){for(let x=xa;x<=xb;x++)if(and[y*W+x]&r.zm){if(L)L.push(y,x,x,r.w);else diretos.push(y*W+x,r.w)}}
+      if(direto){for(let x=xa;x<=xb;x++)if(and[y*W+x]&r.zm){if(L)L.push(y,x,x,r.w);else diretos.push(y*W+x,r.w)}else if(acum)faltas.push(y*W+x,r.w,r.dif)}
       else if(L)L.push(y,xa,xb,r.w);else{const row=y*(W+1);dif[row+xa]+=r.w;dif[row+xb+1]-=r.w}}
   }
   rowMax.fill(-1e9);rowSum.fill(0);
@@ -1529,24 +1543,36 @@ function passo(g,i,acum,jan){
   fora:for(let y=jy0;y<=jy1;y++)for(let x=jx0,j=y*W+jx0;x<=jx1;x++,j++){if(!cand[j])continue;const t=mx-score[j];if(t<=TRUNC){alvo-=WS[t];if(alvo<=0){c=j;break fora}}}
   if(c<0){px[i]=NaN;return null}
   if(s===1){px[i]=c%W+X0;py[i]=(c-c%W)/W+Y0;pc[i]=c}
-  else{ /* celula fina sorteada dentro do bloco (de preferencia andavel) */
-    const bx=(c%W)*s,by=((c-c%W)/W)*s;let fc=-1;
-    for(let t=0;t<12&&fc<0;t++){const x=Math.min(WF-1,bx+Math.floor(rnd()*s)),y=Math.min(HF-1,by+Math.floor(rnd()*s));if(G1.cand[y*WF+x])fc=y*WF+x}
+  else{ /* celula fina dentro do bloco: andavel e, se possivel, uma que satisfaz as leituras com andar
+       ("on a higher level", "to the X" no mesmo andar...). O bloco ganha ponto se QUALQUER quadrado dele tem chao
+       no andar certo; sortear um quadrado qualquer fazia a leitura de perto quase nunca contar para o bicho. */
+    const bx=(c%W)*s,by=((c-c%W)/W)*s;let fc=-1,melhor=-1;
+    for(let yy=by;yy<Math.min(HF,by+s);yy++)for(let xx=bx;xx<Math.min(WF,bx+s);xx++){const j=yy*WF+xx;if(!G1.cand[j])continue;
+      let sc=rnd();for(const r of DIRETOS){if(vive(i,r.t)&&fits(r,xx+X0,yy+Y0)&&(!andares||(andares[j]&r.zm)))sc+=r.w}
+      if(sc>melhor){melhor=sc;fc=j}}
     if(fc<0)fc=Math.min(HF-1,by+off)*WF+Math.min(WF-1,bx+off);
     px[i]=fc%WF+X0;py[i]=(fc-fc%WF)/WF+Y0;pc[i]=fc}
   /* conta so o pedaco continuo, do mesmo nivel, onde ele foi sorteado (contar o topo inteiro poria este bicho
      tambem no lugar de outro bicho que esta desligado nesta amostra) */
   g.ult=c;
-  if(acum){const ini=acum.len[i],n=regiao(g,c,J,j=>toca(acum,i,j));if(n<=VAGO)acum.ok[i]=1;else{acum.len[i]=ini;acum.vg[i]=1}}
+  if(acum){
+    /* o pedaco conta pela forma das fatias, nao pelo chao: com o chao, "on a higher level" picava a area em
+       dezenas de salinhas, cada amostra caia numa e nenhuma chegava a 25% das amostras (o abate ficava de fora).
+       O corte pelo chao e feito depois, inteiro, em cortaPorAndar. */
+    if(!g.falta)g.falta=new Int32Array(g.N);const fl=g.falta;
+    for(let k=0;k<faltas.length;k+=3){const d=faltas[k+2];if(!d||d===l)fl[faltas[k]]+=faltas[k+1]}
+    const ini=acum.len[i],n=regiao(g,c,J,j=>toca(acum,i,j));
+    for(let k=0;k<faltas.length;k+=3)fl[faltas[k]]=0;
+    if(n<=VAGO)acum.ok[i]=1;else{acum.len[i]=ini;acum.vg[i]=1}}
   return mx;
 }
 const NB8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 /* pedaco continuo de celulas com o mesmo score da celula c (dentro da janela J); cb em cada uma */
 function regiao(g,c,J,cb){
   const {W,score}=g;if(!g.marca){g.marca=new Uint32Array(g.N);g.pilha=new Int32Array(g.N);g.selo=0}
-  const m=g.marca,p=g.pilha,nv=score[c],selo=++g.selo;let t=0,n=0;p[t++]=c;m[c]=selo;
+  const m=g.marca,p=g.pilha,fl=g.falta,nv=score[c]+(fl?fl[c]:0),selo=++g.selo;let t=0,n=0;p[t++]=c;m[c]=selo;
   while(t){const q=p[--t];cb(q);n++;const x=q%W,y=(q-x)/W;
-    for(const d of NB8){const nx=x+d[0],ny=y+d[1];if(nx<J[0]||ny<J[1]||nx>J[2]||ny>J[3])continue;const j=ny*W+nx;if(m[j]!==selo&&score[j]===nv){m[j]=selo;p[t++]=j}}}
+    for(const d of NB8){const nx=x+d[0],ny=y+d[1];if(nx<J[0]||ny<J[1]||nx>J[2]||ny>J[3])continue;const j=ny*W+nx;if(m[j]!==selo&&score[j]+(fl?fl[j]:0)===nv){m[j]=selo;p[t++]=j}}}
   return n;
 }
 /* bicho com area enorme (poucas leituras): usa os blocos da grade grossa direto, sem refinar sqm a sqm */
@@ -1560,11 +1586,12 @@ function acumulaGrosso(i,acum){
 /* celulas onde o bicho i esteve nesta varredura (buffer que cresce) */
 function toca(acum,i,j){let b=acum.buf[i];if(acum.len[i]>=b.length){const nb=new Int32Array(b.length*2);nb.set(b);acum.buf[i]=b=nb}b[acum.len[i]++]=j}
 
-let cnts=null;const janelas=[],BUFS=[...Array(K)].map(()=>new Int32Array(65536));
+let DIRETOS=[];let cnts=null;const janelas=[],BUFS=[...Array(K)].map(()=>new Int32Array(65536));
 function roda(lista,mortos){
   seed=12345;
   reads=lista.map((r,k)=>({k,x:r.x,y:r.y,z:r.z,t:r.t,p:r.p,w:r.w>=2?4:3,dif:ehCuringa(diffOf(r.m))?null:diffOf(r.m)}));
   for(const r of reads)r.zm=zMask(r);
+  DIRETOS=reads.filter(r=>r.zm!==0xffff);
   px=new Array(K).fill(NaN);py=new Array(K).fill(NaN);pc=new Array(K).fill(-1);lab=new Array(K).fill(null);tIni=new Array(K).fill(NaN);tFim=new Array(K).fill(NaN);
   const fixos=mortos||[];KT=K+fixos.length;
   fixos.forEach((f,k)=>{const j=K+k;px[j]=f.x;py[j]=f.y;pc[j]=(f.y-Y0)*WF+(f.x-X0);lab[j]='*';tIni[j]=-Infinity;tFim[j]=f.t+30000-COEX});
@@ -1624,8 +1651,8 @@ return {roda};
 
 /* forma limpa: tapa buraquinhos (ate 60 sqm) e tira ilhotas soltas de menos de 10 sqm. soMaiores: so fica o que
    tem pelo menos 20% do maior pedaco (o resto continua so na margem) */
-function limpaForma(cells,soMaiores){
-  if(cells.length<20) return cells;
+function limpaForma(cells,soMaiores,ilhaMin){
+  if(cells.length<(ilhaMin?8:20)) return cells;
   let a=1e9,b=1e9,c=-1,e=-1;for(const i of cells){const x=i%W,y=(i-x)/W;if(x<a)a=x;if(y<b)b=y;if(x>c)c=x;if(y>e)e=y}
   const w=c-a+3,h=e-b+3,g=new Uint8Array(w*h);   /* 1 = area; borda de 1 em volta */
   for(const i of cells){const x=i%W,y=(i-x)/W;g[(y-b+1)*w+(x-a+1)]=1}
@@ -1636,7 +1663,7 @@ function limpaForma(cells,soMaiores){
     tam.push(t);val.push(v);nc++}
   const fora=comp[0];const out=[];
   let maior=0;for(let C=0;C<nc;C++)if(val[C]&&tam[C]>maior)maior=tam[C];
-  const minIlha=Math.max(10,soMaiores?maior*0.2:0);
+  const minIlha=Math.max(ilhaMin||10,soMaiores?maior*0.2:0);
   for(let k=0;k<w*h;k++){const C=comp[k];const fica=val[C]?tam[C]>=minIlha:(C!==fora&&tam[C]<=60);
     if(fica){const x=k%w-1+a,y=(k-k%w)/w-1+b;if(x>=0&&y>=0&&x<W&&y<H)out.push(y*W+x)}}
   return out.length?out:cells;
@@ -1665,6 +1692,31 @@ function apara(cells,rs){
   return S.size>out.length?[...S]:out;
 }
 const NB4=[[1,0],[-1,0],[0,1],[0,-1]],PERTO4=[[4,0],[-4,0],[0,4],[0,-4],[4,4],[4,-4],[-4,4],[-4,-4]];
+/* v1.25.3: a area junta as amostras do bicho; se ele pulou entre dois lugares (cada um explicando leituras
+   diferentes), sobravam dois pedacos e o "fica o maior" podia escolher o que NAO bate com as leituras dele
+   (ex.: "on a higher level to the west" com a area toda a leste). Agora cada pedaco ganha a nota das leituras
+   do bicho que ele satisfaz (peso pela idade); ficam so os de nota maxima, e leitura que nenhum pedaco
+   que ficou satisfaz sai do bicho (vira solta, e nao decide o andar). */
+function escolhePedacos(cells,rs){
+  if(cells.length<2) return {cells,rs};
+  const S=new Set(cells),comp=new Map(),pecas=[];
+  for(const c of cells){if(comp.has(c))continue;const L=[c];comp.set(c,pecas.length);
+    for(let h=0;h<L.length;h++){const q=L[h],x=q%W,y=(q-x)/W;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;
+        const j=ny*W+nx;if(S.has(j)&&!comp.has(j)){comp.set(j,pecas.length);L.push(j)}}}
+    pecas.push(L)}
+  if(pecas.length<2) return {cells,rs};
+  const usar=rs.filter(i=>reads[i].p&&reads[i].eco<0);
+  const nota=pecas.map(L=>{const passo=Math.max(1,Math.floor(L.length/400)),bate=[];let sc=0;
+    for(const i of usar){const r=reads[i];let ok=0,n=0;for(let k=0;k<L.length;k+=passo){n++;if(fits(r,celX(L[k]),celY(L[k])))ok++}
+      if(ok>=n*0.5){sc+=r.w||1;bate.push(i)}}
+    return {sc,bate,L}});
+  let best=-Infinity;for(const p of nota)if(p.sc>best)best=p.sc;
+  const ficam=nota.filter(p=>p.sc>=best-1e-9);
+  if(ficam.length===nota.length) return {cells,rs};
+  const out=[],ok=new Set();for(const p of ficam){for(const c of p.L)out.push(c);for(const i of p.bate)ok.add(i)}
+  return {cells:out,rs:rs.filter(i=>ok.has(i))};
+}
 /* ---- achar os bichos (motor de hipoteses) ---- */
 let MH=null;const motorHip=()=>MH||(MH=criaMotorHip());
 const tempoDe=B=>{let t=-Infinity;for(const i of B.reads)t=Math.max(t,reads[i].t||-Infinity);return t};
@@ -1681,8 +1733,8 @@ function triangulate(){
     if(rep>=0){r.eco=rep;const Q=reads[rep];Q.tUlt=Math.max(Q.tUlt,r.t);Q.w=Math.max(Q.w,r.w)}
     else{r.tUlt=r.t;L.push(i);grupos.set(k,L);reps.push(i)}}
   for(const g of motorHip().roda(reps.map(i=>reads[i]),mortosFixos)){
-    const rs=g.ex.map(k=>reps[k]);let kn=0,cu=0;for(const i of rs){if(ehCuringa(diffOf(reads[i].m)))cu++;else kn++}
-    const B={diff:g.diff,reads:rs,conhecidas:kn,curingas:cu,cells:apara(limpaForma(g.cells,true),rs),agree:rs.length};
+    const ep=escolhePedacos(g.cells,g.ex.map(k=>reps[k])),rs=ep.rs;let kn=0,cu=0;for(const i of rs){if(ehCuringa(diffOf(reads[i].m)))cu++;else kn++}
+    const B={diff:g.diff,reads:rs,conhecidas:kn,curingas:cu,cells:apara(limpaForma(ep.cells,true),rs),agree:rs.length};
     atualizaBicho(B);B.cellsPossivel=apara(limpaForma((g.poss||[]).concat(g.cells)),rs);bichos.push(B);
   }
   const usado=new Set();bichos.forEach(B=>B.reads.forEach(i=>usado.add(i)));
@@ -1799,7 +1851,7 @@ function provaVarredura(varreduras){
     if(!tem) return;
     const olhado=i=>{const x=celX(i),y=celY(i),need=(andares?andares[i]:0xffff)&M;if(!need)return false;return (cov[(y-y0)*w+(x-x0)]&need)===need};
     const antes=B.cells.length;
-    if(cortarI(B,i=>!olhado(i))){if(B.cells.length<antes)B.varridoCortou=antes-B.cells.length}
+    if(cortarI(B,i=>!olhado(i))){if(B.cells.length<antes){B.varridoCortou=antes-B.cells.length;limpaDepoisDoCorte(B)}}
     else B.varridaToda=true;   /* a area inteira ja foi olhada e ninguem viu: provavelmente saiu ou morreu */
   });
 }
@@ -1842,7 +1894,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.25.2';
+const VERSAO='v1.25.3';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2507,12 +2559,17 @@ function bootTrab(){
     /* chao de cada andar (para "usar o andar" e para a varredura provar o que foi olhado) */
     if(typeof OffscreenCanvas==='undefined'||typeof createImageBitmap==='undefined') return;
     const W=2560,H=2560,bits=new Uint16Array(W*H),cv=new OffscreenCanvas(W,H),g=cv.getContext('2d',{willReadFrequently:true});
+    /* cores do minimapa onde um bicho pode estar: grama, pedra, areia, terra, neve, gelo, grama clara, chao de
+       caverna e escada; no subsolo tambem agua (quara/deepling) e lava (vexclaw). Fora: telhado/parede (ff3300),
+       montanha/rocha (666666), copa de arvore (006600), mar da superficie e vazio: copa de arvore e telhado no andar
+       de cima viravam "chao" e picavam a area em centenas de pedacinhos. Conferido com 585 abates/avistados reais. */
+    const CHAO=new Set([0x00cc00,0x999999,0xffcc99,0x996633,0xffffff,0xccffff,0x99ff66,0x993300,0xffff00]),CHAO_FUNDO=new Set([0x336699,0xff6600]);
     let algum=false;
     for(let z=0;z<=15;z++){try{
       const r=await fetch(new URL('floor'+z+'.png?v='+v,base));if(!r.ok)continue;
       const bm=await createImageBitmap(await r.blob());g.clearRect(0,0,W,H);g.drawImage(bm,0,0);if(bm.close)bm.close();
       const d=g.getImageData(0,0,W,H).data,b=1<<z;
-      for(let i=0,j=0;i<bits.length;i++,j+=4)if(d[j+3]>0&&d[j]+d[j+1]+d[j+2]>24)bits[i]|=b;
+      for(let i=0,j=0;i<bits.length;i++,j+=4)if(d[j+3]>0){const cor=(d[j]<<16)|(d[j+1]<<8)|d[j+2];if(CHAO.has(cor)||(z>=8&&CHAO_FUNDO.has(cor)))bits[i]|=b}
       algum=true}catch(e){}}
     if(algum){N.setAndares(bits);self.postMessage({tipo:'andares'})}
   }
