@@ -1,4 +1,4 @@
-local LOGGER_VERSAO = 183   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
+local LOGGER_VERSAO = 184   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
 -- =============================================================================
 --  AchaBixoLogger_v2  (script by Cadela do Sio)
 --  Baseado no FiendFinder: faz a rota de barco (e tapete, v181) a partir de Ankrahmun e lanca
@@ -32,6 +32,9 @@ local LOGGER_VERSAO = 183   -- manter na 1a linha: o logger le so o comeco do ar
 --  v182: entra Krailos, depois de Issavi.
 --  v183: Oramond agora e feito saindo de Thais (os outros barcos exigem a quest de Oramond). Se um barco nao levar,
 --  a rota tenta chegar por outra cidade em vez de parar.
+--  v184: combate do Echo Warden. O ZeroBot 1.9.0.3 conta quem e o chefe e quem sao os guardas (brilho do nome):
+--  quando o chefe aparece, ele e todos os guardas vao para o combate ao vivo do site, cada um com a sua cor.
+--  Sem as DLLs da AchaBixoLibs (ou se elas nao carregarem), usa o HTTP do proprio ZeroBot.
 -- =============================================================================
 
 local CFG = {
@@ -82,6 +85,9 @@ local CFG = {
     ECHO_IDS         = {54133},-- ids do item da echo
     ECHO_MS          = 500,    -- seu andar a cada 0,5 s; os outros andares, um por vez (medido no jogo: ~1 ms por volta)
     ECHO_REPETE_MS   = 60000,  -- enquanto a echo continua la, avisa o site de novo a cada 1 min
+    WARDEN           = true,   -- v184: combate ao vivo do Echo Warden e dos guardas dele (precisa do ZeroBot 1.9.0.3)
+    WARDEN_MAX       = 16,     -- quantos bichos do Echo Warden vao para o site (o banco aceita ate 3000 letras)
+    WARDEN_LOG       = true,   -- anota em AchaBixoLibs\\echo_log.txt o que o jogo contou de cada Echo Raid (para conferir)
     HUD_X = 65, HUD_Y = 650,
     AVISO_Y = 40,              -- avisos: distancia do topo da tela do jogo
     AVISO_MS = 6000,           -- quanto tempo cada aviso fica na tela
@@ -786,6 +792,54 @@ do
         return C
     end
 
+    -- ---------- HTTP do proprio ZeroBot (v184, 1.9.0.3 em diante): so quando nao ha DLL ----------
+    -- HTTP.post para o script ate a resposta chegar (ate 8 s com a internet ruim; o jogo continua). Por isso as DLLs
+    -- seguem na frente. Aqui os pedidos sao mais espacados e, com a internet ruim, nada e mandado no meio da rota.
+    local function temNativo() return type(HTTP) == 'table' and type(HTTP.get) == 'function' and type(HTTP.post) == 'function' end
+    local function ConexaoNativa(host)
+        local C = {fase = 'livre', proximo = 0, falhas = 0}
+        local pedido
+        function C.fechar() end
+        function C.ocupada() return pedido ~= nil end
+        function C.pronta() return not pedido and now() >= C.proximo end
+        function C.pedir(txt, cb) pedido = {txt = txt, cb = cb} end
+        function C.passo()
+            if not pedido or now() < C.proximo then return end
+            if C.falhas > 0 and Rede.naRota and Rede.naRota() then return end
+            local p = pedido; pedido = nil
+            local fim = select(2, p.txt:find('\r\n\r\n', 1, true))
+            local metodo, cam = p.txt:match('^(%u+) (%S+)')
+            local cabs = {}
+            for k, v in p.txt:sub(1, fim):gmatch('\r\n([%w%-]+): ([^\r\n]*)') do
+                local b = k:lower()
+                if b ~= 'host' and b ~= 'content-length' and b ~= 'connection' then cabs[k] = v end
+            end
+            local url = 'https://'..host..cam
+            local ok, R
+            if metodo == 'POST' then ok, R = pcall(HTTP.post, url, p.txt:sub(fim + 1), cabs) else ok, R = pcall(HTTP.get, url, cabs) end
+            local cod = ok and type(R) == 'table' and tonumber(R.status) or 0
+            if cod > 0 then
+                C.falhas, C.proximo = 0, 0
+                p.cb(cod, tostring(R.body or ''), '')
+            else
+                C.falhas = C.falhas + 1
+                C.erro = tostring(ok and type(R) == 'table' and R.error or R)
+                C.proximo = now() + math.min(60000, 2500 * 2 ^ math.min(5, C.falhas))
+                pcall(p.cb, nil, C.erro)
+            end
+        end
+        return C
+    end
+    local function abreConexao(host) return socket and Conexao(host) or ConexaoNativa(host) end
+
+    -- v184: diario das Echo Raids, para conferir o que o ZeroBot conta do chefe e dos guardas
+    function Rede.anotaEcho(txt)
+        local arq = LIBS..'echo_log.txt'
+        local ok, f = pcall(io.open, arq, 'ab'); if not ok or not f then return end
+        if (f:seek('end') or 0) < 300000 then f:write(os.date('%d/%m %H:%M:%S')..' '..txt..'\r\n') end
+        f:close()
+    end
+
     -- ---------- filas: uma por personagem ----------
     local sets, atual = {}, nil
     local MAX_FILA = 3000
@@ -941,7 +995,7 @@ do
         local j = (t - S.cmbEm <= 6000) and S.cmb or ''             -- 6 s sem novidade: acabou
         local desde = t - S.cmbEnvEm
         if j == (S.cmbUlt or '') then if j == '' or desde < 4000 then return end
-        elseif j ~= '' and desde < (olhando > 0 and 450 or 5000) then return end
+        elseif j ~= '' and desde < (olhando > 0 and (socket and 450 or 1500) or 5000) then return end
         S.cmbEnvEm = t
         rpc('atualizar_combate', '{"p_chave":'..J(chave)..',"p_nome":'..J(S.nome)..',"p_estado":'..(j ~= '' and utf8ok(j) or 'null')..'}', function(r, corpo)
             if r == 'ok' then S.cmbUlt = j; contaOlhando(corpo) else S.cmbEspera = now() + (r == 'nao' and 60000 or 3000) end
@@ -951,7 +1005,7 @@ do
     local function mandaPosicao(S, t)
         local p = S.pos; if not p or t - p.em > 15000 or t < S.posEspera then return end
         local desde = t - S.posEnvEm
-        if not (desde >= 10000 or (p.txt ~= S.posUlt and olhando > 0 and desde >= 1500)) then return end
+        if not (desde >= 10000 or (p.txt ~= S.posUlt and olhando > 0 and desde >= (socket and 1500 or 3000))) then return end
         S.posEnvEm = t
         rpc('atualizar_jogador', '{"p_chave":'..J(chave)..',"p_nome":'..J(S.nome)..p.json..'}', function(r, corpo)
             if r == 'ok' then S.posUlt = p.txt; contaOlhando(corpo) else S.posEspera = now() + 5000 end
@@ -974,7 +1028,7 @@ do
     local NOME_LUA = 'AchaBixoLogger_v2.lua'
     local function versaoDe(txt) return tonumber((txt or ''):match('LOGGER_VERSAO%s*=%s*(%d+)')) or 0 end
     local function pegaLua(faixa, cb)
-        atu.con = atu.con or Conexao(SITE_HOST)
+        atu.con = atu.con or abreConexao(SITE_HOST)
         atu.con.pedir('GET '..SITE_LUA..'?v='..os.time()..' HTTP/1.1\r\nHost: '..SITE_HOST..'\r\nUser-Agent: AchaBixoLogger\r\nAccept-Encoding: identity\r\n'
             ..(faixa and 'Range: bytes=0-199\r\n' or '')..'Connection: close\r\n\r\n', cb, 60000)
     end
@@ -1093,16 +1147,25 @@ do
         cfg.host = (cfg.SUPABASE_URL or ''):match('^https://([%w%.%-]+)')
         chave = (cfg.TOKEN and cfg.TOKEN ~= '') and cfg.TOKEN or cfg.CHAVE
         if not cfg.host or not cfg.SUPABASE_KEY or cfg.SUPABASE_KEY == '' or not chave or chave == '' then return 'o config.txt esta incompleto. Baixe o zip de novo no site.' end
-        if not lerArquivo(LIBS..'lua\\ssl.lua') then return 'falta a pasta AchaBixoLibs. Baixe o zip no site (menu da conta) e extraia na pasta Scripts.' end
-        package.path = LIBS..'lua\\?.lua;'..package.path
-        package.cpath = LIBS..'?.dll;'..package.cpath
-        local ok, e
-        ok, socket = pcall(require, 'socket'); if not ok then return 'nao consegui carregar a AchaBixoLibs: '..tostring(socket):sub(1, 200) end
-        ok, ssl = pcall(require, 'ssl'); if not ok then return 'nao consegui carregar a AchaBixoLibs: '..tostring(ssl):sub(1, 200) end
-        ctx, e = ssl.newcontext({mode = 'client', protocol = 'any', verify = 'peer', cafile = LIBS..'cacert.pem',
-            options = {'all', 'no_sslv2', 'no_sslv3', 'no_tlsv1', 'no_tlsv1_1'}})
-        if not ctx then return 'AchaBixoLibs: '..tostring(e) end
-        api, bloqueadoAte, olhando = Conexao(cfg.host), 0, 1
+        local function carregaDlls()
+            if cfg.REDE == 'zerobot' and temNativo() then return 'REDE=zerobot no config.txt' end      -- para testar
+            if not lerArquivo(LIBS..'lua\\ssl.lua') then return 'falta a pasta AchaBixoLibs. Baixe o zip no site (menu da conta) e extraia na pasta Scripts.' end
+            package.path = LIBS..'lua\\?.lua;'..package.path
+            package.cpath = LIBS..'?.dll;'..package.cpath
+            local ok, e
+            ok, socket = pcall(require, 'socket'); if not ok then return 'nao consegui carregar a AchaBixoLibs: '..tostring(socket):sub(1, 200) end
+            ok, ssl = pcall(require, 'ssl'); if not ok then return 'nao consegui carregar a AchaBixoLibs: '..tostring(ssl):sub(1, 200) end
+            ctx, e = ssl.newcontext({mode = 'client', protocol = 'any', verify = 'peer', cafile = LIBS..'cacert.pem',
+                options = {'all', 'no_sslv2', 'no_sslv3', 'no_tlsv1', 'no_tlsv1_1'}})
+            if not ctx then return 'AchaBixoLibs: '..tostring(e) end
+        end
+        local erroDll = carregaDlls()
+        if erroDll then
+            socket = nil
+            if not temNativo() then return erroDll end
+            print('AchaBixoLogger [site] sem as DLLs ('..erroDll..'): usando o HTTP do ZeroBot.')
+        end
+        api, bloqueadoAte, olhando = abreConexao(cfg.host), 0, 1
         return nil
     end
     local ok, erro = pcall(liga)
@@ -1944,11 +2007,74 @@ local function gravaSpawns()
     spawnAcc, spawnChaves = {}, 0
 end
 
+-- =====================================================================
+--  Echo Warden (v184). Creature:getLeaderMinionState (ZeroBot 1.9.0.3): 0 nada, 1 chefe, 2 guarda, 3 os dois,
+--  nil = a criatura nao existe. O combate comeca quando um CHEFE aparece no seu andar; a partir dai os guardas
+--  entram tambem, inclusive os que ele invocar depois. Nada disto conta no ranking de endemoniados.
+-- =====================================================================
+local Eco = {bichos = {}, vivoEm = -1e9, fimEm = -1e9, anotados = {}}
+function Eco.estado(c)
+    if not CFG.WARDEN or not c.getLeaderMinionState then return 0 end
+    local ok, e = pcall(c.getLeaderMinionState, c)
+    return ok and tonumber(e) or 0
+end
+function Eco.ativo(t) return t - Eco.vivoEm <= CFG.COMBATE_FORA_MS end
+function Eco.anota(txt) if CFG.WARDEN_LOG then pcall(Rede.anotaEcho, txt) end end
+-- a echo que estava na tela sumiu: alguem ativou
+function Eco.ativaram(p)
+    Eco.fimEm, Eco.anotados = now(), {}
+    Eco.anota('echo ativada em '..p.x..','..p.y..','..p.z..(Creature.getLeaderMinionState and '' or ' (este ZeroBot nao conta quem e o chefe: atualize para a 1.9.0.3)'))
+end
+-- olha uma criatura; true = e do Echo Warden (chefe ou guarda)
+function Eco.olha(c, id, me, t, alvo)
+    local b, e = Eco.bichos[id], Eco.estado(c)
+    if CFG.WARDEN_LOG and not Eco.anotados[id] and (e > 0 or t - Eco.fimEm <= 60000) then
+        Eco.anotados[id] = true
+        Eco.anota('   '..tostring(c:getName())..' estado '..e..' vida '..tostring(c:getHealthPercent())..'% id '..tostring(id))
+    end
+    if not b and e <= 0 then return false end
+    local nome = c:getName(); local pos = nome and c:getPosition(); if not pos then return b ~= nil end
+    if not b then
+        local chefe = e == 1 or e == 3
+        if not Eco.ativo(t) and not (chefe and pos.z == me.z) then return false end
+        b = {nome = nome, chefe = chefe}; Eco.bichos[id] = b
+        pcall(gravarAparencia, c, id, nome)
+    end
+    if (e == 1 or e == 3) then b.chefe = true end
+    if b.chefe and not b.avisou then b.avisou = true; avisoTela('Echo Warden: '..nome..'!', CFG.ECHO_AVISO_MS) end
+    b.pos, b.hp, b.sumiu, b.visto = copy(pos), tonumber(c:getHealthPercent()) or b.hp or 100, nil, t
+    b.tile = idsDoTile(b.pos)
+    if id == alvo then b.bateu = t end
+    Eco.vivoEm = t
+    return true
+end
+-- quem sumiu da tela: morreu (mesmos sinais dos endemoniados) ou so saiu de perto
+function Eco.sumidos(me, t)
+    for id, b in pairs(Eco.bichos) do
+        if b.visto ~= t then
+            if not b.sumiu then b.sumiu = t
+            elseif t - b.sumiu >= 600 then
+                local c = Creature.new(id)
+                local naBorda = me.z ~= b.pos.z or math.abs(b.pos.x - me.x) >= 7 or math.abs(b.pos.y - me.y) >= 5
+                if not (c and c:getName()) and not naBorda then
+                    local m = cmb.bichos[id]
+                    if (b.hp or 100) <= CFG.HP_MORTE or apareceuItem(b.tile, idsDoTile(b.pos)) or b.sumiu - (b.bateu or -1e9) <= 3000 then
+                        if m then m.morto = t; m.hp = 0 end
+                        if b.chefe then Eco.anota('   chefe morto: '..b.nome) end
+                    elseif not b.chefe then cmb.bichos[id] = nil end      -- guarda que sumiu do meio da tela sem sinal de morte: so tira
+                end
+                Eco.bichos[id] = nil
+            end
+        end
+    end
+end
+
 local function tickCacada()
     local me = playerPos(); if not me then return end
     local t = now()
     local alvo = (Player.getTargetId and Player.getTargetId()) or 0
     local vistos = {}
+    local cacaEcho = Eco.ativo(t) or t - Eco.fimEm <= 180000     -- echo ativada ha pouco: olha o brilho de todos a cada volta
     for _, id in ipairs(Map.getCreatureIds(not CFG.TODOS_ANDARES, false) or {}) do
         local f = fiends[id]
         -- criatura comum ja olhada ha pouco: pula (o icone de endemoniado chega junto com ela)
@@ -1976,10 +2102,14 @@ local function tickCacada()
             end
         elseif c then
             naoFiend[id] = t
-            if CFG.SPAWNS then pcall(anotaSpawn, c, id) end
+            local ok, doWarden = pcall(Eco.olha, c, id, me, t, alvo)
+            if CFG.SPAWNS and not (ok and doWarden) then pcall(anotaSpawn, c, id) end
         end
+        elseif cacaEcho or Eco.bichos[id] then
+            local c = Creature.new(id); if c then pcall(Eco.olha, c, id, me, t, alvo) end
         end
     end
+    if next(Eco.bichos) then pcall(Eco.sumidos, me, t) end
     if CFG.SPAWNS and t - spawnGravouEm >= CFG.SPAWN_GRAVA_MS then pcall(gravaSpawns) end
     -- esquece de vez em quando quem saiu da tela (para a tabela nao crescer sem fim)
     if t - naoFiendLimpoEm > 60000 then
@@ -2078,7 +2208,7 @@ local function varreEcho(me, z, t)
                     E.gravou, E.como = t, como; gravaEcho(E.pos, como)
                 end
             elseif tem == false and E and z == me.z and math.abs(x - me.x) <= 7 and math.abs(y - me.y) <= 5 then
-                gravaEcho(E.pos, 'fim'); echos[k] = nil   -- o lugar esta na tela e ela nao esta mais la
+                gravaEcho(E.pos, 'fim'); echos[k] = nil; Eco.ativaram(E.pos)   -- o lugar esta na tela e ela nao esta mais la
             end
         end
     end
@@ -2110,6 +2240,7 @@ end, CFG.ECHO_MS, true)
 --              "hp":54,"d":2,"o":[type,head,body,legs,feet,addons],"f":0,"m":0}]}
 --      hp = sua vida (%); b = endemoniados do encontro (ate 4, os da tela e mais perto primeiro);
 --      f = segundos fora da sua tela (0 = na tela); m = 1 quando ele morreu
+--      k = 1 Echo Warden, 2 guarda dele (sem k = endemoniado). Com o Echo Warden vao ate CFG.WARDEN_MAX bichos.
 --  Sem encontro a linha 2 fica vazia (a ponte avisa o site que acabou).
 --  Voce morreu (vida chegou a 0 depois de apanhar, com endemoniado na tela no ultimo
 --  minuto): linha no arquivo de abates
@@ -2138,28 +2269,32 @@ local function voceMorreu(t)
     print('AchaBixoLogger [R.I.P.] morto por '..quem)
     cmb.rip, cmb.ripEm = t, t
 end
+local function poeNoCombate(id, f, k, t)
+    local b = cmb.bichos[id]
+    if not b then b = {id = id}; cmb.bichos[id] = b end
+    b.nome, b.pos, b.hp, b.vistoEm, b.k, b.morto = f.nome, copy(f.pos), f.hp, t, k, nil
+    local c = Creature.new(id)
+    if c then
+        local okD, d = pcall(c.getDirection, c); if okD and tonumber(d) then b.dir = inteiro(d) end
+        if not b.outfit then
+            local okO, o = pcall(c.getOutfit, c)
+            if okO and type(o) == 'table' then
+                b.outfit = {inteiro(o.type), inteiro(o.head), inteiro(o.body), inteiro(o.legs), inteiro(o.feet), inteiro(o.addons)}
+            end
+        end
+    end
+    cmb.ultimoFiendEm = t
+end
 local function tickCombate()
     local t = now()
     local me = playerPos()
     if me and me.x and me.x ~= 0 then cmb.ultPos = copy(me) end
     -- endemoniados na tela agora (o tickCacada acha e guarda em "fiends")
     for id, f in pairs(fiends) do
-        if f.pos and not f.sumiu then
-            local b = cmb.bichos[id]
-            if not b then b = {id = id}; cmb.bichos[id] = b end
-            b.nome, b.pos, b.hp, b.vistoEm = f.nome, copy(f.pos), f.hp, t
-            local c = Creature.new(id)
-            if c then
-                local okD, d = pcall(c.getDirection, c); if okD and tonumber(d) then b.dir = inteiro(d) end
-                if not b.outfit then
-                    local okO, o = pcall(c.getOutfit, c)
-                    if okO and type(o) == 'table' then
-                        b.outfit = {inteiro(o.type), inteiro(o.head), inteiro(o.body), inteiro(o.legs), inteiro(o.feet), inteiro(o.addons)}
-                    end
-                end
-            end
-            cmb.ultimoFiendEm = t
-        end
+        if f.pos and not f.sumiu then poeNoCombate(id, f, nil, t) end
+    end
+    for id, f in pairs(Eco.bichos) do                                    -- v184: Echo Warden e guardas
+        if f.pos and not f.sumiu then poeNoCombate(id, f, f.chefe and 1 or 2, t) end
     end
     for id, b in pairs(cmb.bichos) do
         if (b.morto and t - b.morto > 6000) or (not b.morto and t - b.vistoEm > CFG.COMBATE_FORA_MS) then cmb.bichos[id] = nil end
@@ -2177,24 +2312,29 @@ local function tickCombate()
     -- depois do R.I.P. (8 s mostrando no site) o encontro acaba
     if cmb.rip and t - cmb.rip > 8000 then cmb.rip = nil; cmb.bichos = {} end
     -- monta o texto
-    local lista = {}
-    for _, b in pairs(cmb.bichos) do lista[#lista + 1] = b end
+    local lista, maximo = {}, 4
+    for _, b in pairs(cmb.bichos) do lista[#lista + 1] = b; if b.k then maximo = CFG.WARDEN_MAX end end
     local txt = ''
     if #lista > 0 or cmb.rip then
         local base = cmb.ultPos or {x = 0, y = 0, z = 0}
         table.sort(lista, function(a, b)
+            if (a.k ~= 2) ~= (b.k ~= 2) then return a.k ~= 2 end          -- chefe e endemoniado antes dos guardas
+            if (a.morto ~= nil) ~= (b.morto ~= nil) then return a.morto ~= nil end    -- quem acabou de morrer aparece
             local fa, fb = (t - a.vistoEm > 600) and 1 or 0, (t - b.vistoEm > 600) and 1 or 0
             if fa ~= fb then return fa < fb end
             return dist(base, a.pos) < dist(base, b.pos)
         end)
-        local partes = {}
-        for k = 1, math.min(4, #lista) do
+        local partes, letras = {}, 90
+        for k = 1, math.min(maximo, #lista) do
             local b = lista[k]
             local fora = not b.morto and t - b.vistoEm > 600 and math.max(1, math.floor((t - b.vistoEm) / 1000)) or 0
-            partes[#partes + 1] = '{"id":'..tostring(b.id)..',"n":'..jsonTexto(semArtigo(b.nome))..',"x":'..b.pos.x..',"y":'..b.pos.y..',"z":'..b.pos.z
+            local parte = '{"id":'..tostring(b.id)..',"n":'..jsonTexto(semArtigo(b.nome))..',"x":'..b.pos.x..',"y":'..b.pos.y..',"z":'..b.pos.z
                 ..',"hp":'..inteiro(b.morto and 0 or b.hp)..',"d":'..inteiro(b.dir)
                 ..(b.outfit and (',"o":['..table.concat(b.outfit, ',')..']') or '')
-                ..',"f":'..fora..',"m":'..(b.morto and 1 or 0)..'}'
+                ..',"f":'..fora..',"m":'..(b.morto and 1 or 0)..(b.k and (',"k":'..b.k) or '')..'}'
+            letras = letras + #parte + select(2, parte:gsub('[,:]', ''))    -- o banco conta um espaco depois de cada , e :
+            if letras > 2950 then break end
+            partes[#partes + 1] = parte
         end
         local hp = pct and inteiro(pct) or (vida and vida <= 0 and 0) or 100
         if cmb.rip then hp = 0 end
@@ -2488,7 +2628,8 @@ Timer('AchaBixoLoggerHudAviso', function()
 end, 1000, true)
 -- recarregar sozinho (logger novo): so com a rota parada, sem endemoniado e sem abate esperando loot
 Rede.naPZ = naPZ
-Rede.podeRecarregar = function() return naPZ() and st.fase == 'idle' and next(fiends) == nil and next(cmb.bichos) == nil and #abertos == 0 end
+Rede.naRota = function() return st.fase ~= 'idle' end
+Rede.podeRecarregar = function() return naPZ() and st.fase == 'idle' and next(fiends) == nil and next(Eco.bichos) == nil and next(cmb.bichos) == nil and #abertos == 0 end
 
 pcall(cuidaLugarHud)
 refreshHud()
