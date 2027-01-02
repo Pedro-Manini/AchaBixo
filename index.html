@@ -256,6 +256,9 @@ header p{margin:4px 0 0;opacity:.85;max-width:60ch}
 .av-img{position:absolute;left:0;top:0;width:64px;height:64px;image-rendering:pixelated;pointer-events:none}
 .av-andando,.av.anda .av-parado{display:none}
 .av.anda .av-andando{display:block}
+.av-passos{display:none;position:absolute;left:0;top:0;width:64px;height:64px;image-rendering:pixelated;pointer-events:none}
+.av.quadros.anda .av-passos{display:block}.av.quadros.anda .av-img{display:none}
+.av.sem-outfit .av-passos,.av.invisivel .av-passos,.av.banheira .av-passos{display:none!important}
 .av.sem-anim.anda .av-parado{display:block}.av.sem-anim .av-andando{display:none}
 .av-nome{position:absolute;left:44px;top:8px;transform:translate(-50%,-100%);white-space:nowrap;pointer-events:none;
   font:700 12px/1 Rubik,system-ui,sans-serif;color:#00aa00;letter-spacing:.2px;
@@ -712,6 +715,12 @@ span.pers-vis{display:inline-flex;align-items:center}
   background:radial-gradient(closest-side,#ff00e699,#ff00e622 70%,transparent);animation:bixAura 1.4s ease-in-out infinite}
 @keyframes bixAura{0%,100%{transform:scale(.85);opacity:.7}50%{transform:scale(1.15);opacity:1}}
 /* Echo Warden (v1.27): chefe em vermelho, guardas em roxo, como o brilho do nome no jogo */
+/* v1.28.0: echo que acabou de nascer, antes de saber se tem chefe: possivel chefe em amarelo, os outros em cinza */
+.av.bix.talvez .av-nome{color:#ffc233}.av.bix.daecho .av-nome{color:#cfd6e4}
+.av.bix.talvez .av-bola{background:#d99a00}.av.bix.daecho .av-bola{background:#64748b}
+.av.bix.talvez .bix-aura{background:radial-gradient(closest-side,#ffb70099,#ffb70022 70%,transparent)}
+.av.bix.daecho .bix-aura{background:radial-gradient(closest-side,#94a3b866,#94a3b81a 70%,transparent)}
+.cmb-av.talvez{background:radial-gradient(circle at 60% 65%,#ffb70066,#ffffff0d 70%)}.cmb-info b.bt{color:#ffc233}.cmb-info b.be{color:#cfd6e4}
 .av.bix.warden .av-nome{color:#ff4a4a}.av.bix.guarda .av-nome{color:#b98aff}
 .av.bix.warden .av-bola{background:#e01b24}.av.bix.guarda .av-bola{background:#7c3aed}
 .av.bix.warden .bix-aura{width:46px;height:38px;left:25px;top:30px;background:radial-gradient(closest-side,#ff2020b3,#ff202026 70%,transparent)}
@@ -763,6 +772,7 @@ span.pers-vis{display:inline-flex;align-items:center}
 .cmb-card.echo:hover{box-shadow:0 0 22px #ff3b3b88,0 6px 20px #000a}
 .cmb-card.echo.vitoria{border-color:#e8b923;box-shadow:0 0 18px #e8b92366,0 6px 20px #000a}
 .cmb-card.echo .cmb-vs{color:#ff9a9a}
+.cmb-card.talvez{border-color:#ffc233;background:linear-gradient(160deg,#33270cf2,#1c1526f2 60%);box-shadow:0 0 16px #ffc23344,0 6px 20px #000a}
 .cmb-av.warden{background:radial-gradient(circle at 60% 65%,#ff202066,#ffffff0d 70%)}
 .cmb-av.guarda{background:radial-gradient(circle at 60% 65%,#8b5cf666,#ffffff0d 70%)}
 .cmb-info b.bw{color:#ff6b6b}.cmb-info b.bg{color:#c4a1ff}
@@ -983,7 +993,7 @@ body.so-ver .arm-core .del,body.so-ver .sp-limpa,body.so-ver .sp-sc .menos{displ
 <div id="avisos" aria-live="polite"></div>
 <header>
   <svg id="gradDefs" aria-hidden="true" focusable="false"><defs><linearGradient id="gradDes" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff6ac1"/><stop offset=".35" stop-color="#ffc857"/><stop offset=".65" stop-color="#6ff0b0"/><stop offset="1" stop-color="#6ab8ff"/></linearGradient></defs></svg>
-  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.27.0</span>
+  <span id="versao" title="Versão do site. Se mudar depois do F5, o site foi atualizado.">v1.28.0</span>
   <div class="h-esq"><div class="h-tit">
     <h1 class="so-leitor">AchaBixo!</h1>
     <div id="perfil" class="h-perfil" hidden>
@@ -1929,7 +1939,7 @@ return {
 </script>
 <script>
 {
-const VERSAO='v1.27.0';
+const VERSAO='v1.28.0';
 const X0=31744,Y0=30976,W=2560,H=2560;let Z=7;
 const DEF={beside:4,far:100,vfar:251,lo:0.4142,hi:2.4142};
 const PT={north:'norte',south:'sul',east:'leste',west:'oeste','north-east':'nordeste','north-west':'noroeste','south-east':'sudeste','south-west':'sudoeste'};
@@ -2033,7 +2043,7 @@ function abreCanais(){
   }).on('postgres_changes',{event:'INSERT',schema:'public',table:'mortes_jogadores'},ev=>{
     novaMorte(ev.new);
   }).on('postgres_changes',{event:'*',schema:'public',table:'jogadores'},ev=>{
-    if(ev.new&&ev.new.nome){const p=fromJog(ev.new);registraVersao(p);jog.set(p.nome,p);acertaRelogio(p.visto_em);renderPlayers()}
+    if(ev.new&&ev.new.nome){const p=fromJog(ev.new);registraVersao(p);jog.set(p.nome,p);acertaRelogio(p.visto_em);if(p.info&&p.info.ps)recebePassos(p.nome,p.info.ps);renderPlayers()}
   }).subscribe(st=>{if(ger!==canalGer)return;   /* aviso de um canal antigo (ja trocado): ignora */
     conn=st==='SUBSCRIBED'?'on':st;connMudouEm=Date.now();if(st==='SUBSCRIBED')ligaCanalDesenho();
     /* voltou depois de cair: busca o que chegou enquanto estava sem conexao */
@@ -2902,7 +2912,7 @@ async function carregaOutfits(){
    o "Blue Sparkles Effect" (imagem da TibiaWiki, em GIF que repete) */
 const INVIS_URL='https://static.wikia.nocookie.net/tibia/images/b/b1/Blue_Sparkles_Effect.gif/revision/latest?path-prefix=en&format=original';
 const invisivel=i=>!!(i&&i.type===0&&!(i.typeEx>0));
-const urlOutfit=(o,dir,anim)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=0&direction=${dir}`;
+const urlOutfit=(o,dir,anim,mont)=>`${OUTFIT_URL}${anim?'animoutfit':'outfit'}.php?id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=${mont|0}&direction=${dir}`;
 /* versao minima do logger (ele manda "av" junto do outfit). Desde a v1.20 o logger (177+) manda direto e nao
    existe mais ponte; quem ainda manda "pv" esta com a ponte antiga e o site pede para trocar.
    REGRA: a cada patch do logger, subir LOGGER_VERSAO no .lua e logger_min no SQL. */
@@ -2979,13 +2989,134 @@ function atualizaAvatar(m,p){
   if(inv||banho){a.el.classList.remove('sem-outfit');a.parado.dataset.u='';a.andando.dataset.u=''}
   else if(temOutfit(o)){
     const dir=m._dirMov??(i.dir!=null?dirTaleon(i.dir):3);
-    const u=urlOutfit(o,dir,false),ua=urlOutfit(o,dir,true);
+    const mont=o===i?i.mount:0,u=urlOutfit(o,dir,false,mont),ua=urlOutfit(o,dir,true,mont);
+    const folha=folhaOutfit(o,mont);a.folha=folha;a.ladoFolha=dir-1;a.el.classList.toggle('quadros',!!(folha&&folha.c));
     if(a.parado.dataset.u!==u){a.erros=0;a.parado.dataset.u=u;a.parado.src=u}
     if(a.andando.dataset.u!==ua){a.andando.dataset.u=ua;a.andando.src=ua}
-  }else{a.el.classList.add('sem-outfit');a.parado.dataset.u='';a.andando.dataset.u=''}
+  }else{a.folha=null;a.el.classList.remove('quadros');a.el.classList.add('sem-outfit');a.parado.dataset.u='';a.andando.dataset.u=''}
   const voc=i.voc!=null?(VOC[i.voc]||'Vocação '+i.voc):'',lvl=i.level>0?'Level '+fmtLvl(i.level):'';
   const tip=`<b>${esc(p.nome)}</b>${voc||lvl?`<small>${[voc,lvl].filter(Boolean).join(' · ')}</small>`:''}<small>andar ${fl(p.z)}${dim?' (outro andar)':''} · ${p.x}, ${p.y}</small>`;
   if(m._tip!==tip){m._tip=tip;m.setTooltipContent(tip)}
+}
+/* ===== passos reais (v1.28): o logger 190 manda cada quadrado pisado com a hora, e o site repete os passos no
+   mesmo ritmo, com uma folga igual ao tempo entre um envio e outro. Logger antigo ou demonstracao: deslizar().
+   Texto do logger: "agora;x,y,z;quanto tempo atras foi o 1o passo;passos" (tempos em centesimos de segundo;
+   passo = letra da direcao + tempo desde o anterior; j = pulo). Cada envio repete os ultimos segundos, entao um
+   envio perdido nao abre buraco. ===== */
+const PASSO_DIR={a:[0,-1],b:[1,-1],c:[1,0],d:[1,1],e:[0,1],f:[-1,1],g:[-1,0],h:[-1,-1]};
+const tocando=new Map();   /* nome -> {seq,i,rel,folga,...} */
+function lePassos(txt){
+  const m=/^(\d{1,12});(\d{5}),(\d{5}),(\d{1,2});(\d{0,7});([a-j0-9.,]*)$/.exec(txt);if(!m)return null;
+  const T=m[1]*10;let x=+m[2],y=+m[3],z=+m[4],t=T-(+m[5]||0)*10;const de={x,y,z},l=[];
+  for(const q of m[6].matchAll(/([a-h])(\d*)|j(\d{5}),(\d{5}),(\d{1,2})\.(\d*)/g)){
+    if(q[1]){const d=PASSO_DIR[q[1]];x+=d[0];y+=d[1];t+=q[2]*10}else{x=+q[3];y=+q[4];z=+q[5];t+=q[6]*10}
+    if(l.length<100)l.push({t,x,y,z})}
+  return {T,de,l};
+}
+/* chegou um envio ao vivo (posicao ou combate) com os passos */
+function recebePassos(nome,txt){
+  if(typeof txt!=='string'||txt.length>400)return;const q=lePassos(txt);if(!q)return;
+  const agora=performance.now();let a=tocando.get(nome);
+  /* primeiro envio, script recarregado ou outro PC: comeca de novo de onde o personagem esta */
+  if(a&&(q.T<a.T-50||Math.abs(agora-q.T-a.dif)>8000)){tocando.delete(nome);a=null}
+  if(a&&q.T<=a.T)return;
+  const novo=!a;
+  if(novo){a={T:q.T,dif:agora-q.T,seq:[{t:-1e15,...q.de,pulo:true}],i:0,rel:q.T-1700,folga:agora-q.T+1700,quer:[],base:200,ant:agora,fase:0,andando:false,dir:null};tocando.set(nome,a)}
+  const ult=a.seq[a.seq.length-1];let p=ult,prim=null;
+  const poe=s=>{const dx=Math.abs(s.x-p.x),dy=Math.abs(s.y-p.y),d=Math.max(dx,dy);if(!d&&s.z===p.z)return;
+    s.pulo=s.z!==p.z||d>6;s.g=dx&&dy&&d===1?3:d;a.seq.push(s);p=s;prim=prim||s};
+  const novos=q.l.filter(s=>s.t>ult.t);
+  /* faltou um pedaco (envios perdidos): emenda no lugar de onde a lista nova parte */
+  if(!novo&&novos.length===q.l.length&&(q.de.x!==ult.x||q.de.y!==ult.y||q.de.z!==ult.z))poe({t:Math.max(ult.t+10,novos.length?novos[0].t-10:q.T),...q.de});
+  novos.forEach(poe);
+  a.T=q.T;a.dif=agora-q.T;a.vistoEm=agora;
+  if(!novo&&!tocaRaf){a.rel=agora-a.folga;a.ant=agora}   /* estava parado: o relogio da reproducao nao andou */
+  if(prim&&!novo){
+    a.quer.push(agora-prim.t);if(a.quer.length>6)a.quer.shift();
+    if(a.quer.length<3)a.folga=Math.min(a.folga,a.dif+1700);else a.folga=Math.min(6000,Math.max(...a.quer)+60);
+    if(prim.t<a.rel)a.rel=prim.t;   /* chegou atrasado: ficou parado esperando e agora continua dali, sem salto */
+  }
+  tocaPede();
+}
+/* um quadro da reproducao. Devolve true enquanto tiver passo para mostrar */
+function tocaUm(nome,a,m,agora){
+  const dt=Math.min(1e4,agora-a.ant);a.ant=agora;
+  const alvo=agora-a.folga,falta=alvo-a.rel,fim=a.seq[a.seq.length-1],livre=a.i===a.seq.length-1&&!a.andando;
+  if(Math.abs(falta)>5000||livre&&fim.t<=a.rel)a.rel=alvo;
+  else a.rel+=dt*(1+(Math.abs(falta)<30?0:Math.max(-.3,Math.min(.35,falta/1500))));
+  let mudouAndar=false;
+  while(a.i<a.seq.length-1&&a.seq[a.i+1].t<=a.rel){
+    const de=a.seq[a.i],s=a.seq[++a.i];
+    if(de.z!==s.z)mudouAndar=true;
+    if(s.pulo){a.ini=null;a.dir=null;continue}
+    /* ate o passo seguinte = duracao; intervalo comprido = parou depois deste passo, vale o ritmo de antes */
+    const prox=a.i<a.seq.length-1?a.seq[a.i+1].t-s.t:1e9;let du=prox;
+    if(du>Math.max(400,a.base*1.3)*s.g)du=a.base*s.g;else a.base=Math.max(50,Math.min(500,du/s.g));
+    a.du=Math.max(50,Math.min(1500,du));a.ini=a.pos&&Math.max(Math.abs(a.pos[0]-de.x),Math.abs(a.pos[1]-de.y))<1.01?a.pos:[de.x,de.y];
+    a.dir=s.x!==de.x?(s.x>de.x?2:4):(s.y>de.y?3:1);   /* lados do gerador; na diagonal o cliente mostra leste/oeste */
+  }
+  const s=a.seq[a.i],k=a.ini?Math.min(1,(a.rel-s.t)/a.du):1,era=a.andando;
+  a.pos=k<1?[a.ini[0]+(s.x-a.ini[0])*k,a.ini[1]+(s.y-a.ini[1])*k]:[s.x,s.y];
+  a.andando=k<1||(a.ini&&a.i<a.seq.length-1&&a.seq[a.i+1].t-a.rel<60);
+  if(a.i>60){a.seq.splice(0,a.i-5);a.i=5}
+  m._x=Math.round(a.pos[0]);m._y=Math.round(a.pos[1]);m._z=s.z;
+  const lado=a.andando||a.i<a.seq.length-1?a.dir:null,mudouLado=m._dirMov!==lado;m._dirMov=lado;
+  if(a.andando!==era)m._av.el.classList.toggle('anda',a.andando);
+  if(a.andando){
+    /* pernas no ritmo do passo (conta do OTClient): o passo dividido em 5, entre 30 e 80 ms por quadro */
+    a.fase=era?(a.fase+dt/Math.max(30,Math.min(80,a.du/(s.g||1)/5)))%8:0;
+  }
+  if((mudouLado||mudouAndar)&&m._p)atualizaAvatar(m,{...m._p,x:s.x,y:s.y,z:s.z});
+  if(a.andando)pintaPernas(m._av,Math.floor(a.fase));
+  const txt=a.pos[0].toFixed(3)+','+a.pos[1].toFixed(3);
+  if(txt!==a.txt){a.txt=txt;m.setLatLng(ll(a.pos[0],a.pos[1]));cameraSegue(nome)}
+  if(mudouAndar&&seguindo===nome&&s.z!==Z)setTimeout(()=>{if(seguindo===nome&&s.z!==Z)setFloor(s.z)},0);
+  return a.andando||a.i<a.seq.length-1;
+}
+let tocaRaf=0;
+function tocaTudo(){
+  tocaRaf=0;const agora=performance.now();let mais=false;
+  for(const [nome,a] of tocando){const m=jogMk.get(nome);if(!m||!m._toca)continue;if(tocaUm(nome,a,m,agora))mais=true}
+  if(mais)tocaRaf=requestAnimationFrame(tocaTudo);
+}
+const tocaPede=()=>{if(!tocaRaf)tocaRaf=requestAnimationFrame(tocaTudo)};
+/* o personagem tem passos recentes? (o logger manda pelo menos a cada 10 s) */
+function temPassos(nome){const a=tocando.get(nome);if(!a)return null;if(performance.now()-a.vistoEm>25e3){tocando.delete(nome);return null}return a}
+/* ---- quadros do outfit: a funcao "outfit" do Supabase repassa os GIFs do gerador do Taleon (que sozinho nao deixa
+   o site ler os quadros). Uma folha de 8 quadros x 4 lados por outfit, guardada no navegador. Falhou ou o navegador
+   e antigo: continua o GIF de antes. ---- */
+const folhas=new Map();
+function folhaOutfit(o,mont){
+  if(!ONLINE||!sb||demoOn||!window.ImageDecoder)return null;
+  const k=`id=${o.type|0}&addons=${o.addons|0}&head=${o.head|0}&body=${o.body|0}&legs=${o.legs|0}&feet=${o.feet|0}&mount=${mont|0}`;
+  let f=folhas.get(k);if(f&&(f.c||f.indo||f.erros>=3||Date.now()<f.de_novo))return f;
+  if(!f){f={erros:0};folhas.set(k,f);if(folhas.size>80)folhas.delete(folhas.keys().next().value)}
+  f.indo=true;
+  carregaFolha(k).then(c=>{f.c=c;for(const m of jogMk.values())if(m._av.folha===f)m._av.el.classList.add('quadros')})
+    .catch(e=>{f.erros++;f.de_novo=Date.now()+60e3;console.warn('outfit',String(e&&e.message||e))}).finally(()=>{f.indo=false});
+  return f;
+}
+async function carregaFolha(k){
+  const u=SUPA_URL+'/functions/v1/outfit?'+k;let cofre=null,r=null;
+  try{cofre=await caches.open('achabixo-outfits-1');r=await cofre.match(u)}catch(e){}
+  if(!r){
+    const {data}=await sb.auth.getSession(),tk=data&&data.session&&data.session.access_token;if(!tk)throw new Error('sem login');
+    r=await fetch(u,{headers:{Authorization:'Bearer '+tk}});if(!r.ok)throw new Error('funcao '+r.status);
+    if(cofre)cofre.put(u,r.clone()).catch(()=>{});
+  }
+  const {lados}=await r.json(),c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+  await Promise.all(lados.slice(0,4).map(async(b,l)=>{
+    const d=new ImageDecoder({data:Uint8Array.from(atob(b),x=>x.charCodeAt(0)),type:'image/gif'});await d.tracks.ready;await d.completed;
+    const n=d.tracks.selectedTrack.frameCount;
+    for(let i=0;i<8;i++){const {image}=await d.decode({frameIndex:i%n});g.drawImage(image,i*64,l*64,64,64);image.close()}
+    d.close()}));
+  return c;
+}
+function pintaPernas(av,q){
+  const f=av.folha;if(!f||!f.c)return;
+  if(!av.passos){const c=av.passos=document.createElement('canvas');c.width=c.height=64;c.className='av-passos';av.el.insertBefore(c,av.nome)}
+  const k=q+'_'+av.ladoFolha;if(av.pintou===k&&av.pintouDe===f)return;av.pintou=k;av.pintouDe=f;
+  const g=av.passos.getContext('2d');g.clearRect(0,0,64,64);g.drawImage(f.c,q*64,av.ladoFolha*64,64,64,0,0,64,64);
 }
 /* o avatar desliza ate a posicao nova no mesmo tempo que o logger leva para mandar a
    proxima (1,5 s), andando (outfit animado) e virado para o lado do movimento.
@@ -3010,19 +3141,22 @@ function deslizar(m,p){
 function renderPlayers(){
   const t=agoraSrv(),lista=demoOn?jogDemo:[...jog.values()],vistos=new Set();
   for(let p of lista){
-    const cb=cmbDe(p.nome);
+    const cb=cmbDe(p.nome),tp=demoOn?null:temPassos(p.nome);
     if(cb&&cb.t>=p.pos_em&&cb.e.x>=X0&&cb.e.x<X0+W&&cb.e.y>=Y0&&cb.e.y<Y0+H) p={...p,x:cb.e.x,y:cb.e.y,z:cb.e.z,pos_em:cb.t};
     if(p.x==null||t-p.pos_em>POS_VIVA) continue;
     let m=jogMk.get(p.nome);
+    if(tp){const s=tp.seq[tp.i];p={...p,x:s.x,y:s.y,z:s.z}}   /* o boneco esta onde a reproducao esta */
     if(!m){m=criaAvatar(p);jogMk.set(p.nome,m)}
-    else deslizar(m,p);
+    if(tp){if(!m._toca){m._toca=true;cancelAnimationFrame(m._raf);clearTimeout(m._parar);const q=m.getLatLng();
+        if(Math.max(Math.abs(q.lng-ll(p.x,p.y)[1]),Math.abs(q.lat-ll(p.x,p.y)[0]))>6)m.setLatLng(ll(p.x,p.y));}tocaPede()}
+    else{if(m._toca){m._toca=false;m._av.el.classList.remove('anda');m._dirMov=null}deslizar(m,p)}
     atualizaAvatar(m,p);
     vistos.add(p.nome);
   }
   for(const [k,m] of jogMk) if(!vistos.has(k)){cancelAnimationFrame(m._raf);clearTimeout(m._parar);jogL.removeLayer(m);jogMk.delete(k)}
   if(seguindo){const p=lista.find(q=>q.nome===seguindo);
     if(!p||!vistos.has(seguindo)){const n=seguindo;pararSeguir();toast(`${n} saiu do mapa: parei de seguir`)}
-    else if(p.z!==Z) setTimeout(()=>{if(seguindo===p.nome&&p.z!==Z)setFloor(p.z)},0);}
+    else{const z=(jogMk.get(seguindo)||p)._z??p.z;if(z!==Z) setTimeout(()=>{if(seguindo===p.nome&&z!==Z)setFloor(z)},0)}}
   pill();renderOnline();
 }
 /* ===== social: jogadores online ===== */
@@ -3879,11 +4013,13 @@ function poeCombate(w){
   if(!w||!w.nome) return;
   const c=fromCombate(w),ant=combates.get(c.nome);
   if(ant&&ant.t>c.t) return;   /* chegou fora de ordem */
+  if(c.e&&c.e.ps)recebePassos(c.nome,c.e.ps);
   combates.set(c.nome,c);renderCombate();renderPlayers();
 }
-const BIX_TIPO={1:'warden',2:'guarda'};
+const BIX_TIPO={1:'warden',2:'guarda',3:'talvez',4:'daecho'};
+const ehSeguidor=b=>+b.k===2||+b.k===4;
 const tipoBicho=b=>BIX_TIPO[+b.k]||'fiend';
-const nomeTipo={fiend:n=>`${n} endemoniado`,warden:n=>`Echo Warden: ${n}`,guarda:n=>`${n}, guarda do Echo Warden`};
+const nomeTipo={fiend:n=>`${n} endemoniado`,warden:n=>`Echo Warden: ${n}`,guarda:n=>`${n}, guarda do Echo Warden`,talvez:n=>`Possível Echo Warden: ${n}`,daecho:n=>`${n}, nasceu da Echo Raid`};
 const outfitDe=o=>Array.isArray(o)&&o[0]>0?{type:o[0],head:o[1],body:o[2],legs:o[3],feet:o[4],addons:o[5]}:null;
 const distQ=(a,b)=>a&&b&&a.z===b.z?Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)):null;
 /* junta os estados de todos os amigos em encontros (amigos que veem o mesmo bicho ficam juntos) */
@@ -3895,6 +4031,8 @@ function encontros(){
     if(!b||!Number.isFinite(+b.id)||!(b.x>=X0&&b.x<X0+W&&b.y>=Y0&&b.y<Y0+H)) continue;
     const id=+b.id,q=bix.get(id),fora=+b.f>0,novo={...b,id,de:c.nome,t:c.t,fora,morto:!!b.m||mortosGrupo.has(id),monstro:nomeMonstro(b.n)};
     if(q&&q.morto) novo.morto=true;
+    /* um amigo ja confirmou o Echo Warden e o outro ainda nao: vale o confirmado */
+    if(q&&+q.k<3&&+novo.k>=3) novo.k=q.k;else if(q&&+q.k>=3&&+novo.k<3) q.k=novo.k;
     if(!q||(q.fora&&!fora)||(q.fora===fora&&c.t>q.t)) bix.set(id,novo);else if(novo.morto) q.morto=true;
   }
   /* agrupa: cada amigo entra no grupo dos bichos que ele ve */
@@ -3905,7 +4043,7 @@ function encontros(){
     if(!g){g={jog:[],ids:new Set()};grupos.push(g)}
     g.jog.push(c);for(const id of ids){if(grupoDe.has(id)&&grupoDe.get(id)!==g){const o=grupoDe.get(id);o.jog.forEach(x=>g.jog.push(x));o.ids.forEach(x=>{g.ids.add(x);grupoDe.set(x,g)});o.jog=[]}g.ids.add(id);grupoDe.set(id,g)}
   }
-  return {bix,grupos:grupos.filter(g=>g.jog.length).map(g=>({jog:g.jog,bix:[...g.ids].map(id=>bix.get(id)).sort((a,b)=>((+a.k===2)-(+b.k===2))||(a.fora-b.fora)||(a.morto-b.morto)),
+  return {bix,grupos:grupos.filter(g=>g.jog.length).map(g=>({jog:g.jog,bix:[...g.ids].map(id=>bix.get(id)).sort((a,b)=>(ehSeguidor(a)-ehSeguidor(b))||(a.fora-b.fora)||(a.morto-b.morto)),
     chave:g.jog.map(c=>c.nome).sort().join('|')}))};
 }
 /* ---- o endemoniado no mapa: outfit andando, nome e vida em cima, como no cliente ---- */
@@ -3941,7 +4079,7 @@ function desenhaBichos(bix){
     if(!m){m=criaBicho(b);bixMk.set(b.id,m)}else moveBicho(m,b);
     m._b=b;const a=m._av,o=outfitDe(b.o),dir=dirTaleon(+b.d);
     a.el.classList.toggle('fora',b.fora&&!b.morto);a.el.classList.toggle('morto',b.morto);a.el.classList.toggle('dim',b.z!==Z);
-    const tipo=tipoBicho(b);a.el.classList.toggle('warden',tipo==='warden');a.el.classList.toggle('guarda',tipo==='guarda');m.setZIndexOffset(tipo==='warden'?1000:0);
+    const tipo=tipoBicho(b);a.el.classList.toggle('warden',tipo==='warden');a.el.classList.toggle('guarda',tipo==='guarda');a.el.classList.toggle('talvez',tipo==='talvez');a.el.classList.toggle('daecho',tipo==='daecho');m.setZIndexOffset(tipo==='warden'||tipo==='talvez'?1000:0);
     a.el.classList.add('em-combate');a.el.classList.toggle('outro-andar',b.z!==Z);
     const sel=b.z>Z?'▼ ':b.z<Z?'▲ ':'',txtA=`${sel}andar ${fl(b.z)}`,ea=a.el.querySelector('.bix-andar');if(ea.textContent!==txtA)ea.textContent=txtA;
     const nome=b.monstro+(b.morto?' (derrotado)':b.fora?' (fora da tela)':'');
@@ -3968,10 +4106,10 @@ function montaCard(g){
   const linhaJ=c=>{const p=jog.get(c.nome),i=comOutfit(p&&p.info,c.nome),img=temOutfit(i)?`<img src="${urlOutfit(i,3,false)}" alt="" onerror="__outfitErro(this)">`:'<b>🧍</b>';
     return `<div class="cmb-linha" data-j="${esc(c.nome)}"><span class="cmb-av">${img}</span><span class="cmb-info"><b class="jg">${esc(c.nome)}</b>${htmlBarra()}<small></small></span></div>`};
   const linhaB=b=>{const o=outfitDe(b.o),img=o?`<img src="${urlOutfit(o,3,false)}" alt="" onerror="this.remove()">`:'<b>👁</b>';
-    return `<div class="cmb-linha" data-b="${b.id}"><span class="cmb-av ${tipoBicho(b)}">${img}</span><span class="cmb-info"><b class="${{warden:'bw',guarda:'bg'}[tipoBicho(b)]||'bx'}">${esc(b.monstro)}</b>${htmlBarra()}<small></small></span></div>`};
-  const guardas=g.bix.filter(b=>+b.k===2);
+    return `<div class="cmb-linha" data-b="${b.id}"><span class="cmb-av ${tipoBicho(b)}">${img}</span><span class="cmb-info"><b class="${{warden:'bw',guarda:'bg',talvez:'bt',daecho:'be'}[tipoBicho(b)]||'bx'}">${esc(b.monstro)}</b>${htmlBarra()}<small></small></span></div>`};
+  const guardas=g.bix.filter(ehSeguidor);
   return `<div class="cmb-top"><span class="cmb-live"><i></i>AO VIVO</span><span class="cmb-tit"></span></div><span class="cmb-onde"></span>`+
-    `<div class="cmb-lado">${g.bix.filter(b=>+b.k!==2).map(linhaB).join('')}${guardas.length?`<div class="cmb-guardas"><span class="cmb-gt"></span>${guardas.map(linhaB).join('')}</div>`:''}</div><div class="cmb-vs">VS</div><div class="cmb-lado">${g.jog.map(linhaJ).join('')}</div><span class="cmb-dica">clique para assistir</span>`;
+    `<div class="cmb-lado">${g.bix.filter(b=>!ehSeguidor(b)).map(linhaB).join('')}${guardas.length?`<div class="cmb-guardas"><span class="cmb-gt"></span>${guardas.map(linhaB).join('')}</div>`:''}</div><div class="cmb-vs">VS</div><div class="cmb-lado">${g.jog.map(linhaJ).join('')}</div><span class="cmb-dica">clique para assistir</span>`;
 }
 function poeBarra(linha,h){
   const ch=linha.querySelector('.cheia'),fa=linha.querySelector('.fant'),ant=+linha.dataset.h;
@@ -3983,11 +4121,11 @@ function atualizaCard(el,g){
   const vivos=g.bix.filter(b=>!b.morto),rip=g.jog.filter(c=>c.e.rip);
   el.classList.toggle('vitoria',!rip.length&&g.bix.length>0&&!vivos.length);el.classList.toggle('rip',rip.length>0);
   const nb=g.bix.length,base=g.bix.find(b=>!b.fora)||g.bix[0]||g.jog[0].e;
-  const chefe=g.bix.find(b=>+b.k===1),guardas=g.bix.filter(b=>+b.k===2),gv=guardas.filter(b=>!b.morto).length,echo=!!chefe||guardas.length>0;
-  el.classList.toggle('echo',echo);
-  const gt=el.querySelector('.cmb-gt');if(gt)gt.textContent=`${gv} ${gv===1?'guarda':'guardas'} de pé`;
+  const chefe=g.bix.find(b=>+b.k===1),guardas=g.bix.filter(ehSeguidor),gv=guardas.filter(b=>!b.morto).length,talvez=!chefe&&g.bix.some(b=>+b.k>=3)&&!g.bix.some(b=>+b.k===2),echo=!!chefe||guardas.length>0||talvez;
+  el.classList.toggle('echo',echo&&!talvez);el.classList.toggle('talvez',talvez);
+  const gt=el.querySelector('.cmb-gt');if(gt)gt.textContent=talvez?`${gv} ${gv===1?'bicho':'bichos'} da echo de pé`:`${gv} ${gv===1?'guarda':'guardas'} de pé`;
   el.querySelector('.cmb-live').lastChild.textContent=rip.length?'R.I.P.':!vivos.length&&nb?'FIM':'AO VIVO';
-  el.querySelector('.cmb-tit').textContent=rip.length?`${rip.map(c=>c.nome).join(', ')} caiu em combate`:echo?(chefe?(chefe.morto?'Echo Warden derrotado!':'Echo Warden'):vivos.length?'Guardas do Echo Warden':'Echo Raid vencida!')
+  el.querySelector('.cmb-tit').textContent=rip.length?`${rip.map(c=>c.nome).join(', ')} caiu em combate`:talvez?'Echo Raid: possível Warden':echo?(chefe?(chefe.morto?'Echo Warden derrotado!':'Echo Warden'):vivos.length?'Guardas do Echo Warden':'Echo Raid vencida!')
     :!vivos.length&&nb?(nb>1?'Endemoniados derrotados!':`${g.bix[0].monstro} derrotado!`)
     :nb>1?`Encontro com ${nb} endemoniados`:'Encontro com endemoniado';
   const perto=base&&base.x?pertoDe(base.x,base.y):'';

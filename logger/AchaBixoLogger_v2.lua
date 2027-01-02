@@ -1,4 +1,4 @@
-local LOGGER_VERSAO = 184   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
+local LOGGER_VERSAO = 190   -- manter na 1a linha: o logger le so o comeco do arquivo do site para saber se saiu versao nova
 -- =============================================================================
 --  AchaBixoLogger_v2  (script by Cadela do Sio)
 --  Baseado no FiendFinder: faz a rota de barco (e tapete, v181) a partir de Ankrahmun e lanca
@@ -34,6 +34,18 @@ local LOGGER_VERSAO = 184   -- manter na 1a linha: o logger le so o comeco do ar
 --  a rota tenta chegar por outra cidade em vez de parar.
 --  v184: combate do Echo Warden. O ZeroBot 1.9.0.3 conta quem e o chefe e quem sao os guardas (brilho do nome):
 --  quando o chefe aparece, ele e todos os guardas vao para o combate ao vivo do site, cada um com a sua cor.
+--  v190: passos reais. Anota cada quadrado que voce pisa com a hora (Rede.passos) e manda a lista junto com a
+--  posicao, no mesmo envio de antes; o site repete os passos no ritmo certo. Manda tambem a montaria.
+--  v189: a echo sem po aparece no site assim que os bichos nascem, como "possivel Warden" (k = 3, e 4 para os outros).
+--  Vira vermelho quando a vida confirma, ou some se for echo comum. O diario anota tambem os efeitos do nascimento.
+--  v188: conta o dano de todos os bichos da raid (nao so do primeiro), tambem quando estao empilhados no mesmo
+--  quadrado ou morrem em poucos golpes; o diario guarda cada golpe na raid e a vida total de quem morreu.
+--  v187: a procura do chefe ficou mais leve (so consulta os bichos da raid) e grava menos no diario.
+--  v186: no Taleon o ZeroBot nao diz quem e o chefe (devolve sempre 0, conferido em jogo). Agora o logger reconhece
+--  sozinho: o chefe e o primeiro bicho que nasce em cima da echo e tem 4x a vida normal. O dano que aparece nas
+--  mensagens, comparado com a vida que caiu, mostra isso nos primeiros golpes.
+--  v185: o diario das echos guarda o valor cru do brilho, a ficha de cada bicho e as mensagens de dano, e a versao do
+--  ZeroBot de cada um vai junto com a posicao (para descobrir por que o chefe nao foi detectado).
 --  Sem as DLLs da AchaBixoLibs (ou se elas nao carregarem), usa o HTTP do proprio ZeroBot.
 -- =============================================================================
 
@@ -86,6 +98,8 @@ local CFG = {
     ECHO_MS          = 500,    -- seu andar a cada 0,5 s; os outros andares, um por vez (medido no jogo: ~1 ms por volta)
     ECHO_REPETE_MS   = 60000,  -- enquanto a echo continua la, avisa o site de novo a cada 1 min
     WARDEN           = true,   -- v184: combate ao vivo do Echo Warden e dos guardas dele (precisa do ZeroBot 1.9.0.3)
+    WARDEN_VIDA      = 2.3,    -- v186: vida a partir de 2,3x a do bestiario = chefe (ele tem 4x; os guardas menos de 2x)
+    ECHO_POSSIVEL    = true,   -- v189: mostra a echo no site desde o nascimento, antes de saber se tem chefe
     WARDEN_MAX       = 16,     -- quantos bichos do Echo Warden vao para o site (o banco aceita ate 3000 letras)
     WARDEN_LOG       = true,   -- anota em AchaBixoLibs\\echo_log.txt o que o jogo contou de cada Echo Raid (para conferir)
     HUD_X = 65, HUD_Y = 650,
@@ -836,7 +850,7 @@ do
     function Rede.anotaEcho(txt)
         local arq = LIBS..'echo_log.txt'
         local ok, f = pcall(io.open, arq, 'ab'); if not ok or not f then return end
-        if (f:seek('end') or 0) < 300000 then f:write(os.date('%d/%m %H:%M:%S')..' '..txt..'\r\n') end
+        if (f:seek('end') or 0) < 1500000 then f:write(os.date('%d/%m %H:%M:%S')..' '..txt..'\r\n') end
         f:close()
     end
 
@@ -990,6 +1004,51 @@ do
             end
         end
     end
+    -- ---------- passos (v190): cada quadrado pisado, com a hora em centesimos de segundo ----------
+    -- Texto: "agora;x,y,z;quanto tempo atras foi o 1o passo;passos". x,y,z = onde estava antes do 1o passo da lista.
+    -- Passo = letra da direcao (a = norte, no sentido do relogio, ate h) + tempo desde o passo anterior.
+    -- Pulo (escada, barco, teleporte) = jx,y,z. + tempo. O site descarta os passos que ja recebeu.
+    local P = {id = nil, l = {}, cam = true, ruim = 0}
+    local LETRA = {['0,-1']='a', ['1,-1']='b', ['1,0']='c', ['1,1']='d', ['0,1']='e', ['-1,1']='f', ['-1,0']='g', ['-1,-1']='h'}
+    function Rede.olhaPasso()
+        local id = Player.getId(); if not id or id == 0 then P.id = nil; return end
+        local t = math.floor(now() / 10)
+        local p = P.cam and Map.getCameraPosition and Map.getCameraPosition()
+        if type(p) ~= 'table' or not p.x or p.x == 0 then p = playerPos() end
+        if not p or not p.x or p.x == 0 then return end
+        if id ~= P.id then P.id, P.l = id, {{t = t, x = p.x, y = p.y, z = p.z}}; return end
+        local u = P.l[#P.l]
+        if p.x == u.x and p.y == u.y and p.z == u.z then return end
+        P.l[#P.l + 1] = {t = math.max(t, u.t + 1), x = p.x, y = p.y, z = p.z}
+        if #P.l > 80 then table.remove(P.l, 1) end
+    end
+    -- a cada 0,5 s: parado ha 1 s e a camera diz outro lugar que o personagem = camera nao serve, usa o personagem
+    function Rede.confereCamera(p)
+        local u = P.l[#P.l]
+        if not P.cam or not u or not p or now() / 10 - u.t < 100 then return end
+        if p.x == u.x and p.y == u.y and p.z == u.z then P.ruim = 0; return end
+        P.ruim = P.ruim + 1
+        if P.ruim >= 3 then P.cam = false end
+    end
+    function Rede.cameraOk() return P.cam and Map.getCameraPosition and 1 or 0 end
+    local function textoPassos(S)
+        local n = #P.l; if n == 0 then return nil end
+        local t = math.floor(now() / 10)
+        local desde, i = math.min(t - 350, S.psOk or t), n + 1
+        while i > 2 and P.l[i - 1].t > desde and n - i < 40 do i = i - 1 end
+        while true do
+            local b, partes = P.l[math.min(i - 1, n)], {}
+            for k = i, n do
+                local a, q = P.l[k - 1], P.l[k]
+                local d = k > i and q.t - a.t or ''
+                local l = a.z == q.z and LETRA[(q.x - a.x)..','..(q.y - a.y)]
+                partes[#partes + 1] = l and l..d or 'j'..q.x..','..q.y..','..q.z..'.'..d
+            end
+            local txt = t..';'..b.x..','..b.y..','..b.z..';'..(i <= n and t - P.l[i].t or '')..';'..table.concat(partes)
+            if #txt <= 230 or i > n then return txt, P.l[n].t end      -- o banco aceita 600 letras na ficha inteira
+            i = i + 5
+        end
+    end
     local function mandaCombate(S, t)
         if t < S.cmbEspera then return end
         local j = (t - S.cmbEm <= 6000) and S.cmb or ''             -- 6 s sem novidade: acabou
@@ -997,18 +1056,22 @@ do
         if j == (S.cmbUlt or '') then if j == '' or desde < 4000 then return end
         elseif j ~= '' and desde < (olhando > 0 and (socket and 450 or 1500) or 5000) then return end
         S.cmbEnvEm = t
-        rpc('atualizar_combate', '{"p_chave":'..J(chave)..',"p_nome":'..J(S.nome)..',"p_estado":'..(j ~= '' and utf8ok(j) or 'null')..'}', function(r, corpo)
-            if r == 'ok' then S.cmbUlt = j; contaOlhando(corpo) else S.cmbEspera = now() + (r == 'nao' and 60000 or 3000) end
+        local ps, psT = textoPassos(S)
+        local manda = (ps and j:sub(1, 1) == '{') and '{"ps":"'..ps..'",'..j:sub(2) or j
+        rpc('atualizar_combate', '{"p_chave":'..J(chave)..',"p_nome":'..J(S.nome)..',"p_estado":'..(j ~= '' and utf8ok(manda) or 'null')..'}', function(r, corpo)
+            if r == 'ok' then S.cmbUlt = j; if manda ~= j then S.psOk = psT end contaOlhando(corpo) else S.cmbEspera = now() + (r == 'nao' and 60000 or 3000) end
         end)
         return true
     end
     local function mandaPosicao(S, t)
         local p = S.pos; if not p or t - p.em > 15000 or t < S.posEspera then return end
         local desde = t - S.posEnvEm
-        if not (desde >= 10000 or (p.txt ~= S.posUlt and olhando > 0 and desde >= (socket and 1500 or 3000))) then return end
+        if not (desde >= 10000 or ((p.txt ~= S.posUlt or (S.psOk and P.l[#P.l] and P.l[#P.l].t > S.psOk)) and olhando > 0 and desde >= (socket and 1500 or 3000))) then return end
         S.posEnvEm = t
-        rpc('atualizar_jogador', '{"p_chave":'..J(chave)..',"p_nome":'..J(S.nome)..p.json..'}', function(r, corpo)
-            if r == 'ok' then S.posUlt = p.txt; contaOlhando(corpo) else S.posEspera = now() + 5000 end
+        local ps, psT = textoPassos(S)
+        local json = (ps and p.json:sub(-1) == '}') and p.json:sub(1, -2)..',"ps":"'..ps..'"}' or p.json
+        rpc('atualizar_jogador', '{"p_chave":'..J(chave)..',"p_nome":'..J(S.nome)..json..'}', function(r, corpo)
+            if r == 'ok' then S.posUlt = p.txt; if json ~= p.json then S.psOk = psT end contaOlhando(corpo) else S.posEspera = now() + 5000 end
         end)
         return true
     end
@@ -1659,6 +1722,7 @@ local function registrarSolto(txt)
     end
 end
 
+local Eco           -- Echo Warden: definida mais abaixo
 local cacadaTexto   -- definida mais abaixo (bloco da cacada)
 local treinoTexto   -- definida mais abaixo (bloco do treino)
 local function onTextMessage(data)
@@ -1908,6 +1972,7 @@ local function participou(nome)
 end
 cacadaTexto = function(data)
     if not CFG.CACAR then return end
+    if Eco and Eco.raids[1] then pcall(Eco.mensagem, data) end
     local low = data.text:lower()
     local loot = low:match('^loot of (.-):')
     if loot then
@@ -2012,28 +2077,260 @@ end
 --  nil = a criatura nao existe. O combate comeca quando um CHEFE aparece no seu andar; a partir dai os guardas
 --  entram tambem, inclusive os que ele invocar depois. Nada disto conta no ranking de endemoniados.
 -- =====================================================================
-local Eco = {bichos = {}, vivoEm = -1e9, fimEm = -1e9, anotados = {}}
+Eco = {bichos = {}, raids = {}, vivoEm = -1e9, fimEm = -1e9, anotados = {},
+             ativou = 0, chefes = 0, guardas = 0, vazios = 0, erros = 0}     -- contadores desta sessao (vao com a posicao)
+-- devolve o estado (0 a 3) e o valor cru, para o diario
 function Eco.estado(c)
-    if not CFG.WARDEN or not c.getLeaderMinionState then return 0 end
+    if not CFG.WARDEN or not c.getLeaderMinionState then return 0, 'sem a funcao' end
     local ok, e = pcall(c.getLeaderMinionState, c)
-    return ok and tonumber(e) or 0
+    if not ok then Eco.erros = math.min(9999, Eco.erros + 1); return 0, 'erro: '..tostring(e):sub(1, 120) end
+    if e == nil then Eco.vazios = math.min(9999, Eco.vazios + 1) end
+    return tonumber(e) or 0, tostring(e)
+end
+function Eco.ficha(c)
+    local function txt(v)
+        if type(v) ~= 'table' then return tostring(v) end
+        local ks, p = {}, {}
+        for k in pairs(v) do ks[#ks + 1] = k end
+        table.sort(ks, function(a, b) return tostring(a) < tostring(b) end)
+        for _, k in ipairs(ks) do p[#p + 1] = tostring(k)..'='..txt(v[k]) end
+        return '{'..table.concat(p, ',')..'}'
+    end
+    local p = {}
+    for _, m in ipairs({'getType', 'getSpeed', 'getSkull', 'getPartyIcon', 'getGuildEmblem', 'getIcon', 'getIcons', 'getOutfit'}) do
+        if c[m] then local ok, v = pcall(c[m], c); p[#p + 1] = m:sub(4)..'='..(ok and txt(v) or 'erro') end
+    end
+    return table.concat(p, ' ')
+end
+local versaoBot, versaoCliente = '?', '?'
+pcall(function() versaoBot = tostring(Engine.getBotVersion()) end)
+pcall(function() versaoCliente = tostring(Client.getVersion()) end)
+Eco.zb = tonumber((versaoBot:gsub('%D', ''):sub(1, 8)))
+-- ---------- v186: reconhecer o chefe sem ajuda do ZeroBot ----------
+-- raid = {p = onde estava a echo, t = quando ativaram, id/nome/pos = o primeiro que nasceu, dano, conf = e o chefe}
+local VIDAS
+local VIDAS_TXT = "abyssal calamary=300;acid blob=250;acolyte of darkness=325;acolyte of the cult=390;adept of the cult=430;adult goanna=8300;adventurer=65;afflicted strider=10000;agrestic chicken=15;amazon=110;ancient scarab=1000;angry sugar fairy=3000;animated feather=13000;animated snowman=450;arachnophobica=5000;arctic faun=300;armadile=3800;askarak demon=1500;askarak lord=2100;askarak prince=2600;assassin=175;azure frog=60;badger=23;baleful bunny=500;bandit=245;bane bringer=2500;bane of light=1100;banshee=1000;barbarian bloodwalker=305;barbarian brutetamer=145;barbarian headsplitter=100;barbarian skullhunter=135;barkless devotee=2800;barkless fanatic=3200;bashmu=8200;bat=30;bear=80;behemoth=4000;berserker chicken=465;betrayed wraith=4200;biting book=6500;black sheep=20;black sphinx acolyte=8100;blemished spawn=9000;blightwalker=8100;bloated man-maggot=31700;blood beast=1600;blood crab=290;blood hand=700;blood priest=820;blue butterfly=2;blue djinn=330;bluebeak=2430;boar=198;boar man=9200;bog frog=25;bog raider=1300;bonebeast=515;bonelord=260;bony sea devil=24000;boogy=1300;brachiodemon=25000;brain squid=18000;braindeath=1225;bramble wyrmling=2350;branchy crawler=27000;breach brood=3500;bride of night=275;brimstone bug=1300;brinebrute inferniarch=32000;broken shaper=2200;broodrider inferniarch=9600;brown horse=75;bug=29;bulltaur alchemist=5690;bulltaur brute=6560;bulltaur forgepriest=6840;burning book=18000;burning gladiator=10000;burster spectre=6500;butterfly=2;cake golem=444;calamary=75;candy floss elemental=3700;candy horror=3100;capricious phantom=30000;carniphila=255;carnivostrich=8250;carrion worm=145;cat=20;cave chimera=8000;cave devourer=4500;cave parrot=30;cave rat=30;centipede=70;chakoya toolshaper=80;chakoya tribewarden=68;chakoya windcaller=84;chasm spawn=4500;chicken=15;chocolate blob=70;choking fear=5800;cinder wyrmling=2350;clay guardian=625;cliff strider=9400;cloak of terror=28000;clomp=900;cobra=65;cobra assassin=8200;cobra scout=8500;cobra vizier=8500;converter=29600;coral frog=60;corrupted ghost=30;corrupted skeleton=45;corym charlatan=250;corym skirmisher=450;corym vanguard=700;courage leech=27000;crab=55;crape man=9150;crawler=1450;crazed beggar=100;crazed summer rearguard=5300;crazed summer vanguard=5500;crazed winter rearguard=5200;crazed winter vanguard=5800;cream blob=76;creepy crawler=27000;crimson frog=60;crocodile=105;crusader=3400;crustacea gigantica=1600;crypt construct=25000;crypt defiler=185;crypt fiend=30000;crypt mage=14000;crypt shambler=330;crypt warden=8300;crypt warrior=7800;crystal spider=1250;crystal wolf=750;crystalcrusher=570;cult believer=975;cult enforcer=1150;cult scholar=1650;cunning werepanther=4300;cursed ape=1700;cursed book=20000;cursed prospector=3900;cyclops=260;cyclops drone=325;cyclops smith=435;cyclursus=13500;damaged crystal golem=500;damaged worker golem=260;dark apprentice=225;dark carnisylvan=7500;dark faun=1100;dark magician=325;dark monk=190;dark torturer=7350;darklight construct=32200;darklight emitter=27500;darklight matter=30150;darklight source=31550;darklight striker=29700;dawnfire asura=2900;day night harpy=14000;death blob=320;death priest=800;deathling scout=7200;deathling spellsinger=7200;deepling brawler=380;deepling elite=3200;deepling guard=1900;deepling master librarian=1700;deepling scout=240;deepling spellsinger=850;deepling tyrant=4500;deepling warrior=1600;deepling worker=190;deepsea blood crab=320;deepworm=3500;deer=25;defiler=3650;demon=8200;demon outcast=6900;demon parrot=360;demon skeleton=400;destroyer=3700;devoted radiant acolyte=39790;devoted radiant inquisitor=40020;devoted radiant paragon=41400;devoted radiant templar=42550;devoted radiant warden=44275;devoted radiant zealot=41980;devourer=1900;diabolic imp=1950;diamond servant=1000;diamond servant replica=2000;dire penguin=173;diremaw=3600;distorted phantom=26000;dog=20;doom deer=405;doomsday cultist=125;dragolisk=6180;dragon=1000;dragon hatchling=380;dragon lord=1900;dragon lord hatchling=750;dragonling=2600;draken abomination=6250;draken elite=5550;draken spellweaver=5000;draken warmaster=4150;draptor=3000;dread intruder=4500;drillworm=1500;dromedary=45;druid's apparition=25000;dryad=310;duskbringer=3550;dwarf=90;dwarf geomancer=380;dwarf guard=245;dwarf henchman=350;dwarf soldier=135;dworc fleshhunter=85;dworc shadowstalker=8900;dworc venomsniper=80;dworc voodoomaster=80;earth elemental=650;efreet=550;elder bonelord=500;elder mummy=850;elder wyrm=2700;elephant=320;elf=100;elf arcanist=220;elf overseer=220;elf scout=160;emerald damselfly=90;emerald tortoise=22300;energetic book=18500;energuardian of tales=14000;energy elemental=500;enfeebled silencer=1100;enlightened of the cult=700;enraged crystal golem=700;enslaved dwarf=3800;eternal guardian=2500;evil prospector=8500;evil sheep=350;evil sheep lord=400;execowtioner=3500;exotic bat=1500;exotic cave spider=1900;eyeless devourer=10000;falcon knight=9000;falcon paladin=8500;faun=900;feral sphinx=9800;feral werecrocodile=6400;feverish citizen=125;feversleep=5900;filth toad=185;fire devil=200;fire elemental=280;firestarter=180;fish=25;flamingo=25;flimsy lost soul=4000;floating savant=8000;flying book=500;foam stalker=4500;forest fury=480;fox=22;frazzlemaw=4100;freakish lost soul=7000;frost dragon=1800;frost dragon hatchling=800;frost flower asura=3500;frost giant=270;frost giantess=275;frost troll=55;fruit drop=63;furious troll=245;fury=4100;gang member=295;gargoyle=250;gazer=120;gazer spectre=4500;ghastly dragon=7800;ghost=150;ghost wolf=160;ghoul=100;ghoulish hyaena=400;giant spider=1300;gingerbread man=85;girtablilu warrior=8500;gladiator=185;gloom maw=8700;gloom wolf=200;glooth anemone=2400;glooth bandit=2600;glooth blob=750;glooth brigand=2400;glooth golem=2700;gnarlhound=198;goblin=50;goblin assassin=75;goblin leader=50;goblin scavenger=60;goggle cake=2700;golden servant=550;golden servant replica=2000;goldhanded cultist=3000;goldhanded cultist bride=3000;gore horn=20620;gorerilla=16850;gorger inferniarch=9450;gozzler=240;grave guard=720;grave robber=165;gravedigger=1500;green djinn=330;green frog=25;grey horse=75;grim reaper=3900;grimeleech=9500;grynch clan goblin=80;gryphon=3200;guardian of tales=15000;guzzlemaw=6400;hand of cursed fate=6600;harpy=7700;haunted dragon=6500;haunted hunter=23000;haunted treeling=450;hawk hopper=2180;headpecker=16300;headwalker=2460;hellfire fighter=3800;hellflayer=14000;hellhound=7500;hellhunter inferniarch=11300;hellspawn=3500;herald of gloom=340;hero=1400;hibernal moth=850;hideous fungus=4600;high voltage elemental=1500;hive overseer=7500;honey elemental=2560;honour guard=85;horse=75;hot dog=505;hulking carnisylvan=8600;hulking prehemoth=20700;humongous fungus=3400;hunter=150;husky=140;hyaena=60;hydra=2350;ice dragon=2500;ice golem=385;ice witch=650;icecold book=21000;iceplume strider=8500;iks ahpututu=1630;iks aucar=1520;iks chuka=1240;iks churrascan=1520;iks pututu=1310;iks yapunac=3125;imperial=100;infected weeper=3000;infernal demon=32000;infernal frog=655;infernal phantom=26000;infernalist=3650;infernoid blob=85;infernoid hound=86;infernoid soul=95;infernoid spiritual=102;ink blob=9500;ink splash=1950;insane siren=6500;insect swarm=50;insectoid scout=230;insectoid worker=950;instable breach brood=2200;instable sparkion=1900;iron servant=350;iron servant replica=1000;ironblight=6600;island troll=50;jaracal=3200;jellyfish=55;juggernaut=18000;jungle moa=1300;juvenile bashmu=7500;killer caiman=1500;killer rabbit=205;knight's apparition=25000;knowledge elemental=10500;kollos=3800;kongra=340;lacewing moth=900;ladybug=255;lamassu=8700;lancer beetle=400;larva=70;lava golem=9000;lava lurker=5900;lavafungus=7200;lavaworm=7500;leaf golem=90;lich=880;liodile=8600;lion=80;lion hydra=2760;little corym charlatan=90;lizard chosen=3050;lizard commander=160;lizard dragon priest=1450;lizard executioner=74;lizard henchman=58;lizard high guard=1800;lizard legionnaire=1400;lizard magician=62;lizard magistratus=6250;lizard noble=7000;lizard sentinel=265;lizard snakecharmer=325;lizard swordmaster=68;lizard templar=410;lizard zaogun=2955;lost basher=2600;lost berserker=5900;lost exile=1600;lost husher=1600;lost soul=5800;lost thrower=1700;lumbering carnivor=2600;mad scientist=325;magma crawler=4800;makara=5050;mammoth=320;manta ray=680;manticore=6700;mantosaurus=19400;many faces=30000;marid=550;marsh stalker=100;massive earth elemental=1330;massive energy elemental=1100;massive fire elemental=1800;massive water elemental=1250;mean lost soul=5000;meandering mushroom=29100;medusa=4500;mega dragon=7920;menacing carnivor=3500;mercurial menace=18500;mercury blob=150;merlkin=235;metal gargoyle=2100;midnight asura=3100;midnight panther=1200;midnight spawn=2000;midnight warrior=1000;minotaur=100;minotaur amazon=2600;minotaur archer=100;minotaur cult follower=1600;minotaur cult prophet=1700;minotaur cult zealot=1800;minotaur guard=185;minotaur hunter=1400;minotaur invader=1850;minotaur mage=155;misguided bully=2000;misguided thief=1800;mitmah scout=3940;mitmah seer=4620;modified gnarlhound=1500;mole=200;monk=240;monk's apparition=25000;mooh'tah warrior=1200;moohtant=3200;moonsilver custodian=23300;moonsilver guardian=10600;moonsilver protector=22700;moonsilver sentinel=22700;moonspawn blightspitter=8500;moonspawn juggernaut=6000;moonspawn oozecrown=9200;moonstone excavator=5100;moonstone miner=16500;moonstone overseer=5450;mould phantom=28000;mummy=240;mushroom=10000;mushroom sniffer=250;mutated bat=900;mutated human=240;mutated rat=550;mutated tiger=1100;mycobiontic beetle=30200;naga archer=4640;naga warrior=5530;necromancer=580;nibblemaw=2900;night harpy=14000;nightfiend=2700;nighthunter=19200;nightmare=2700;nightmare scion=1400;nightstalker=700;noble lion=1000;nomad=160;nomad blue=160;nomad female=160;norcferatu heartless=5700;norcferatu nightweaver=6100;northern pike=95;novice of the cult=285;noxious ripptor=22700;nymph=900;ogre brute=1000;ogre rowdy=4500;ogre ruffian=5500;ogre sage=4800;ogre savage=1400;ogre shaman=800;omnivora=1200;oozing carcass=27500;oozing corpus=28700;orc=70;orc berserker=210;orc cult fanatic=1300;orc cult inquisitor=1500;orc cult minion=1000;orc cult priest=1300;orc cultist=1350;orc leader=450;orc marauder=235;orc rider=180;orc shaman=115;orc spearman=105;orc warlord=950;orc warrior=125;orchid frog=60;orclops bloodbreaker=10300;orclops doomhauler=1700;orclops ravager=1200;orewalker=7200;paladin's apparition=25000;panda=80;parder=1200;parrot=25;penguin=33;percht=620;phantasm=3950;pig=25;pigeon=30;pillar of dark energy=37500;pirat bombardier=2300;pirat cutthroat=2600;pirat mate=3200;pirat scoundrel=2200;pirate buccaneer=425;pirate cook=90;pirate corsair=675;pirate cutthroat=325;pirate ghost=275;pirate gunner=68;pirate marauder=210;pirate navigator=64;pirate quartermaster=80;pirate skeleton=190;pixie=770;plaguesmith=8250;poacher=90;poison spider=26;poisonous carnisylvan=8000;polar bear=85;pooka=500;priestess=390;priestess of the wild sun=8500;putrid mummy=1500;quara constrictor=450;quara constrictor scout=450;quara hydromancer=1100;quara hydromancer scout=1100;quara looter=11500;quara mantassin=800;quara mantassin scout=220;quara pincher=1800;quara pincher scout=775;quara plunderer=13500;quara predator=2200;quara predator scout=890;quara raider=12500;rabbit=15;radiant acolyte=34600;radiant inquisitor=34800;radiant paragon=36000;radiant templar=37000;radiant warden=38500;radiant zealot=36500;rage squid=17000;raging fire=1800;rat=20;raubritter chastener=10000;raubritter marksman=10500;raubritter skirmisher=11000;ravenous lava lurker=5000;reality reaver=3900;red butterfly=2;redeemed soul=250;renegade knight=1450;renegade quara constrictor=1500;renegade quara hydromancer=2000;renegade quara mantassin=1200;renegade quara pincher=2800;renegade quara predator=3250;retching horror=5300;rhindeer=8650;ripper spectre=3800;roaming dread=14500;roaring lion=1000;rootthing amber shaper=15000;rootthing bug tracker=12500;rootthing nutshell=13500;rorc=260;rot elemental=850;rotten golem=28000;rotten man-maggot=31100;rotworm=65;rustheap golem=2800;sabretooth=17300;sacred spider=550;salamander=70;sandcrawler=30;sandstone scorpion=900;scarab=320;schiach=600;scorpion=45;sea captain=190;sea serpent=1950;seacrest serpent=3000;seagull=25;serpent spawn=3000;shaburak demon=1500;shaburak lord=2100;shaburak prince=2600;shadow hound=555;shadow pupil=450;shaper matriarch=2000;shark=1200;sheep=20;shell drake=2800;shock head=4200;shrieking cry-stal=20650;sibang=225;sight of surrender=28000;silencer=5400;silver rabbit=15;silverfrost sentinel=9500;sineater inferniarch=9150;skeleton=50;skeleton elite warrior=7800;skeleton warrior=65;skunk=20;slime=150;slug=255;smuggler=130;snake=15;son of verminor=8500;sopping carcass=32700;sopping corpus=33400;sorcerer rival=29800;sorcerer's apparition=25000;soul-broken harbinger=6300;souleater=1100;sparkion=2700;spectre=1350;spellreaper inferniarch=11800;sphinx=8500;spider=20;spidris=3700;spidris elite=5000;spiky carnivor=2800;spit nettle=150;spitter=1500;squid warden=16500;squidgy slime=150;squirrel=20;stabilizing dread intruder=2800;stabilizing reality reaver=2500;stag=50;stalker=120;stalking stalk=17100;stampor=1200;starving wolf=85;stone devourer=4200;stone golem=270;stone rhino=3000;stonerefiner=800;streaked devourer=7000;sugar cube=28;sugar cube worker=65;sulphider=21000;sulphur spouter=19000;swamp troll=55;swampling=80;swan maiden=800;swarmer=460;tainted soul=250;tarantula=225;tarnished spirit=150;terramite=365;terrified elephant=320;terror bird=300;terrorsleep=7200;thanatursus=7200;thornback tortoise=300;thornfire wolf=600;tiger=75;toad=135;tomb servant=475;tortoise=185;tremendous tyrant=11500;troll=50;troll champion=75;troll guard=60;troll legionnaire=210;true dawnfire asura=8500;true feverbloom asura=8600;true frost flower asura=4000;true midnight asura=9000;truffle=70;truffle cook=54;tunnel tyrant=5200;turbulent elemental=28000;twisted pooka=700;twisted shaper=2500;two-headed turtle=5010;undead cavebear=450;undead dragon=8350;undead elite gladiator=8000;undead gladiator=1000;undead jester=355;undead mine worker=65;undead prospector=100;undertaker=20100;usurper archer=7300;usurper knight=8200;usurper warlock=7500;valkyrie=190;vampire=475;vampire bride=1200;vampire pig=305;vampire viscount=1200;varg=5400;varnished diremaw=9000;venerable girtablilu=8500;vexclaw=8500;vibrant phantom=27000;vicious manbat=1700;vicious squire=1000;vile grandmaster=1700;vulcongra=1600;wailing widow=850;walker=3000;walking dread=25000;walking pillar=38000;wandering pillar=37000;war golem=4300;war wolf=140;wardragon=6960;warlock=3500;wasp=35;waspoid=1100;water buffalo=390;water elemental=550;weakened frazzlemaw=1200;weeper=6800;werebadger=1700;werebear=2400;wereboar=2200;werecrocodile=5280;werefox=1500;werehyaena=2700;werelion=2800;werelioness=3000;werepanther=4200;weretiger=5000;werewolf=1955;white deer=195;white lion=2700;white shade=260;white tiger=75;white weretiger=6100;wiggler=1200;wild horse=75;wild warrior=135;wilting leaf golem=380;winged jaracal=8200;winter wolf=30;wisp=115;witch=300;wolf=25;worker golem=1470;worm priestess=1100;wyrm=1825;wyvern=795;yeti=950;yielothax=1500;young goanna=6200;young sea serpent=1050;zombie=500"
+function Eco.vidaDe(nome)
+    if not VIDAS then VIDAS = {}; for n, v in VIDAS_TXT:gmatch('([^;=]+)=(%d+)') do VIDAS[n] = tonumber(v) end; VIDAS_TXT = nil end
+    return VIDAS[nome]
+end
+local function influenciado(c)
+    local ok, ics = pcall(c.getIcons, c)
+    if ok and type(ics) == 'table' then
+        for _, ic in pairs(ics) do if type(ic) == 'table' and tonumber(ic.type) == FIEND_TIPO and (tonumber(ic.id) or 0) > 0 then return true end end
+    end
+    return false
+end
+local function pertoDe(a, b, n) return a and b and a.z == b.z and math.abs(a.x - b.x) <= n and math.abs(a.y - b.y) <= n end
+-- R.m[id] = bicho da raid: n (ordem em que nasceu), pos/posAnt, dano, golpes
+function Eco.nota(R, txt)
+    local d = R.diario
+    if CFG.WARDEN_LOG and #d < 150 then d[#d + 1] = '   +'..math.floor((now() - R.t) / 100) / 10 ..'s '..txt end
+end
+function Eco.gravaDiario(R, t)                                     -- uma gravada so, de tempos em tempos
+    R.gravouEm = t
+    if R.diario[1] then Eco.anota('echo '..R.p.x..','..R.p.y..','..R.p.z..'\r\n'..table.concat(R.diario, '\r\n')); R.diario = {} end
+end
+local function entraNaRaid(R, id, pos, t)
+    R.qtd = R.qtd + 1; R.nasceuEm = t
+    local m = {id = id, n = R.qtd, pos = copy(pos), posAnt = copy(pos), hp = 100, visto = t, dano = 0, golpes = 0, danoEm = -1e9}
+    R.m[id] = m
+    return m
+end
+-- este bicho e de alguma raid? devolve a raid e a ficha dele nela
+function Eco.daRaid(c, id, pos, nome, t)
+    for _, R in ipairs(Eco.raids) do
+        if R.m[id] then return R, R.m[id] end
+        if not R.olhados[id] and id > R.maxId and id < 0x80000000 then
+            R.olhados[id] = true                                   -- so decide na primeira vez que ve o bicho
+            if not R.id then
+                if pertoDe(pos, R.p, 1) and not influenciado(c) then
+                    R.id, R.nome, R.vida = id, nome, Eco.vidaDe(nome)
+                    Eco.nota(R, '1o a nascer: '..nome..' id '..id..', vida no bestiario '..tostring(R.vida)..' | '..Eco.ficha(c))
+                    return R, entraNaRaid(R, id, pos, t)
+                elseif pertoDe(pos, R.p, 1) then Eco.nota(R, 'raid de influenciados: '..nome); R.fim = true end  -- nao tem chefe
+            elseif id > R.id and nome == R.nome and (pertoDe(pos, R.p, 3) or pertoDe(pos, R.m[R.id].pos, 3)) then
+                local m = entraNaRaid(R, id, pos, t)
+                Eco.nota(R, 'nasceu #'..m.n..' em '..pos.x..','..pos.y)
+                return R, m
+            end
+        end
+    end
+end
+local function levaDano(m, n, t) m.dano, m.golpes, m.danoEm = m.dano + n, m.golpes + 1, t end
+-- dano que apareceu nas mensagens (seu e dos outros), pelo lugar onde o bicho estava
+function Eco.mensagem(data)
+    local nome, n = data.text:match('^%s*(.-) loses (%d+) hit ?points?')
+    local cura = false
+    if not nome then nome, n = data.text:match('^%s*(.-) healed %a+ for (%d+) hit ?points?'); cura = true end
+    if not nome then return end
+    nome, n = semArtigo(nome), tonumber(n)
+    local x, y, t = tonumber(data.x), tonumber(data.y), now()
+    for _, R in ipairs(Eco.raids) do
+        if R.id and nome == R.nome then
+            -- quem estava ali: na ultima volta; senao, na anterior; senao, pergunta ao jogo agora
+            local S = {}
+            for _, m in pairs(R.m) do if not m.morto and t - m.visto < 1500 and m.pos.x == x and m.pos.y == y then S[#S + 1] = m end end
+            if not S[1] then
+                for _, m in pairs(R.m) do if not m.morto and t - m.visto < 1500 and m.posAnt.x == x and m.posAnt.y == y then S[#S + 1] = m end end
+            end
+            if not S[1] then
+                for id, m in pairs(R.m) do
+                    if not m.morto and t - m.visto < 1500 then
+                        local q = Creature.new(id):getPosition()
+                        if type(q) == 'table' and q.x == x and q.y == y then S[#S + 1] = m end
+                    end
+                end
+            end
+            if #S == 1 then
+                if cura then S[1].dano = math.max(0, S[1].dano - n) else levaDano(S[1], n, t) end
+            elseif not cura and S[1] then                           -- empilhados: resolve daqui a pouco, pela vida que caiu
+                local ref = {}; for k, m in ipairs(S) do ref[k] = m.hp end
+                R.pilha[#R.pilha + 1] = {n = n, x = x, y = y, t = t, s = S, ref = ref}
+            elseif not cura then
+                R.soltos[#R.soltos + 1] = {n = n, x = x, y = y, t = t}
+                if #R.soltos > 20 then table.remove(R.soltos, 1) end
+            end
+            local q = {}; for k, m in ipairs(S) do q[k] = '#'..m.n..' '..m.hp..'%' end
+            Eco.nota(R, (cura and 'cura ' or 'dano ')..n..' em '..x..','..y..' > '..(S[1] and table.concat(q, ' / ') or 'ninguem'))
+        end
+    end
+end
+-- golpes em bichos empilhados: divide entre quem perdeu vida (golpe em area = uma mensagem para cada um da pilha)
+function Eco.resolvePilha(R, t)
+    for _, g in ipairs(R.pilha) do                                  -- a vida de cada um logo depois do golpe
+        if not g.dep and t - g.t >= 200 then g.dep = {}; for i, m in ipairs(g.s) do g.dep[i] = m.hp end end
+    end
+    while R.pilha[1] and R.pilha[1].dep and t - R.pilha[1].t >= 500 do   -- meio segundo: da para ver quem sumiu (morreu)
+        local g = table.remove(R.pilha, 1)
+        local ns = {g.n}
+        for i = #R.pilha, 1, -1 do
+            local o = R.pilha[i]
+            if o.x == g.x and o.y == g.y and o.t - g.t <= 120 then ns[#ns + 1] = o.n; table.remove(R.pilha, i) end
+        end
+        -- area (1 golpe para cada um): quem morreu levou so o resto da vida dele, entao os golpes maiores sao dos que ficaram
+        local area, ficou, caiu = #ns >= #g.s, {}, {}
+        for i, m in ipairs(g.s) do
+            if m.visto - g.t < 100 then caiu[#caiu + 1] = m elseif area or g.dep[i] < g.ref[i] then ficou[#ficou + 1] = m end
+        end
+        table.sort(ns, function(a, b) return a > b end)
+        local function reparte(quem, de, ate)
+            local total = 0; for i = de, ate do total = total + ns[i] end
+            for _, m in ipairs(quem) do levaDano(m, total / #quem, g.t); m.dividido = true end
+        end
+        if #ns == #g.s then reparte(ficou, 1, #ficou); reparte(caiu, #ficou + 1, #ns)
+        else for _, m in ipairs(caiu) do ficou[#ficou + 1] = m end; reparte(ficou, 1, #ns) end
+    end
+end
+-- vida minima que o bicho tem que ter para o dano visto caber na vida que caiu. Dano que nao apareceu so diminui a conta.
+function Eco.decide(R, m, t, morreu)
+    if R.conf or not R.vida or m.dano <= 0 or (not morreu and t - m.danoEm < 150) then return end
+    if not morreu and m.hp >= 100 then                              -- curou tudo (ou o golpe nao foi nele): recomeca a conta
+        if t - m.danoEm > 1000 then m.dano, m.golpes, m.dividido = 0, 0, nil end
+        return
+    end
+    local minimo = morreu and m.dano or math.max(m.dano, m.dano / ((100 - m.hp) / 100 + 0.01))
+    -- 2 golpes e 4% de queda no minimo: um golpe so, contado errado, nao pode inventar um chefe
+    if minimo < CFG.WARDEN_VIDA * R.vida or (not morreu and (m.golpes < 2 or m.hp > 96)) then
+        -- ja perdeu bastante vida e a conta deu a vida de um bicho comum: sai do site (se a conta mudar, ainda pode confirmar)
+        if m.id == R.id and m.hp <= 75 and m.golpes >= 2 and minimo >= 0.7 * R.vida and minimo <= 1.3 * R.vida then R.comum = true end
+        return
+    end
+    local c = Creature.new(m.id)
+    if not morreu and c:getName() and influenciado(c) then Eco.nota(R, '#'..m.n..' e influenciado'); R.fim = true; return end
+    local quem = m
+    if m.dividido and m.n > 1 and not R.m[R.id].morto then quem = R.m[R.id] end   -- conta de pilha: o chefe e o 1o que nasceu
+    R.conf, R.chefe = true, quem.id; Eco.chefes = Eco.chefes + 1
+    Eco.nota(R, '>>> ECHO WARDEN: '..R.nome..' #'..quem.n..' id '..quem.id..'. #'..m.n..' levou '..math.floor(m.dano)..', esta com '..(morreu and 0 or m.hp)..'%: vida de pelo menos '..math.floor(minimo)..' (normal '..R.vida..')')
+    for id, b in pairs(Eco.bichos) do if R.m[id] then b.oculto = nil; b.chefe = id == R.chefe end end
+end
+-- morreu de verdade: o dano somado e a vida inteira dele
+function Eco.morreu(R, m, b, t)
+    if R.pilha[1] then Eco.resolvePilha(R, t) end
+    for i = #R.soltos, 1, -1 do                                     -- golpe final que chegou com o lugar ja mudado
+        local o = R.soltos[i]
+        if math.abs(o.t - m.visto) <= 500 and math.abs(o.x - m.pos.x) <= 1 and math.abs(o.y - m.pos.y) <= 1 then levaDano(m, o.n, o.t); table.remove(R.soltos, i) end
+    end
+    m.morto = t
+    Eco.nota(R, 'morreu #'..m.n..': dano somado '..math.floor(m.dano)..' em '..m.golpes..' golpes'..(m.dividido and ' (parte dividida na pilha)' or '')..(R.vida and ', '..math.floor(m.dano / R.vida * 100) / 100 ..'x a vida normal' or ''))
+    Eco.decide(R, m, t, true)
+    if m.id == R.id and not R.conf then R.comum = true end         -- o 1o morreu e nao era: para de mostrar como possivel
+    if R.chefe == m.id then
+        local q = cmb.bichos[m.id] or {id = m.id, nome = b.nome, pos = copy(b.pos), vistoEm = b.visto}
+        q.k, q.hp, q.morto = 1, 0, t; cmb.bichos[m.id] = q
+        if not b.avisou then b.avisou = true; avisoTela('Echo Warden: '..b.nome..'!', CFG.ECHO_AVISO_MS) end
+    end
+end
+-- como mostrar no site quem ainda nao se sabe: 3 = possivel chefe (o 1o que nasceu), 4 = os outros; nil = nao mostra
+function Eco.possivel(id, t)
+    if not CFG.ECHO_POSSIVEL then return end
+    for _, R in ipairs(Eco.raids) do
+        if R.m[id] then
+            if R.conf or R.comum or R.fim or t - R.t > 300000 then return end
+            return id == R.id and 3 or 4
+        end
+    end
+end
+-- diario: efeitos em cima da echo logo que os bichos nascem (procurando um sinal que so o chefe tenha)
+function Eco.efeito(tipo, x, y, z)
+    for _, R in ipairs(Eco.raids) do
+        if now() - R.t <= 15000 and R.efeitos < 40 and z == R.p.z and math.abs(x - R.p.x) <= 2 and math.abs(y - R.p.y) <= 2 then
+            R.efeitos = R.efeitos + 1; Eco.nota(R, 'efeito '..tostring(tipo)..' em '..x..','..y)
+        end
+    end
+end
+function Eco.limpaRaids(t)
+    for k = #Eco.raids, 1, -1 do
+        local R = Eco.raids[k]
+        if R.pilha[1] then Eco.resolvePilha(R, t) end
+        local vivo = false
+        for _, m in pairs(R.m) do if not m.morto and t - m.visto <= 300000 then vivo = true; break end end
+        local acabou = R.fim or (not R.id and t - R.t > 9000) or (R.id and not vivo and t - R.nasceuEm > 20000)
+        if acabou or t - R.gravouEm > 15000 then Eco.gravaDiario(R, t) end
+        if acabou then table.remove(Eco.raids, k) end
+    end
 end
 function Eco.ativo(t) return t - Eco.vivoEm <= CFG.COMBATE_FORA_MS end
 function Eco.anota(txt) if CFG.WARDEN_LOG then pcall(Rede.anotaEcho, txt) end end
 -- a echo que estava na tela sumiu: alguem ativou
 function Eco.ativaram(p)
-    Eco.fimEm, Eco.anotados = now(), {}
-    Eco.anota('echo ativada em '..p.x..','..p.y..','..p.z..(Creature.getLeaderMinionState and '' or ' (este ZeroBot nao conta quem e o chefe: atualize para a 1.9.0.3)'))
+    Eco.fimEm, Eco.anotados, Eco.ativou = now(), {}, Eco.ativou + 1
+    -- as criaturas recebem numeros em ordem: as da raid vem depois de todas as que ja estao na tela
+    local maxId, olhados = 0, {}
+    for _, id in ipairs(Map.getCreatureIds(false, false) or {}) do
+        olhados[id] = true
+        if id >= 0x40000000 and id < 0x80000000 and id > maxId then maxId = id end
+    end
+    Eco.raids[#Eco.raids + 1] = {p = copy(p), t = now(), maxId = maxId, olhados = olhados, m = {}, qtd = 0, pilha = {}, soltos = {}, diario = {}, efeitos = 0, gravouEm = now()}
+    if #Eco.raids > 6 then table.remove(Eco.raids, 1) end
+Eco.anota('==== echo ativada em '..p.x..','..p.y..','..p.z..' | logger '..LOGGER_VERSAO..' | ZeroBot '..versaoBot..' | cliente '..versaoCliente..' | '..(Creature.getLeaderMinionState and 'tem' or 'NAO TEM')..' a funcao do chefe')
 end
 -- olha uma criatura; true = e do Echo Warden (chefe ou guarda)
 function Eco.olha(c, id, me, t, alvo)
-    local b, e = Eco.bichos[id], Eco.estado(c)
-    if CFG.WARDEN_LOG and not Eco.anotados[id] and (e > 0 or t - Eco.fimEm <= 60000) then
-        Eco.anotados[id] = true
-        Eco.anota('   '..tostring(c:getName())..' estado '..e..' vida '..tostring(c:getHealthPercent())..'% id '..tostring(id))
+    local b = Eco.bichos[id]
+    local e, cru = Eco.estado(c)
+    local antes = Eco.anotados[id]
+    if antes ~= cru and e > 0 then           -- bicho novo, ou o brilho dele mudou
+        Eco.anotados[id] = cru
+        if e == 1 or e == 3 then Eco.chefes = Eco.chefes + 1 elseif e == 2 then Eco.guardas = Eco.guardas + 1 end
+        if CFG.WARDEN_LOG then
+            local p = c:getPosition() or {}
+            Eco.anota('   +'..math.floor((t - Eco.fimEm) / 100) / 10 ..'s '..tostring(c:getName())..' id '..tostring(id)..' brilho '..(antes and (antes..' > ') or '')..cru
+                ..' vida '..tostring(c:getHealthPercent())..'% em '..tostring(p.x)..','..tostring(p.y)..','..tostring(p.z)..(antes and '' or ' '..Eco.ficha(c)))
+        end
+    end
+    if not b and e <= 0 then                                     -- bicho que ja foi visto e nao e da raid: nem pergunta o nome (e caro)
+        local falta = false
+        for _, R in ipairs(Eco.raids) do if id > R.maxId and id < 0x80000000 and not R.olhados[id] then falta = true end end
+        if not falta then return false end
+    end
+    local nome = b and b.nome or c:getName(); local pos = nome and c:getPosition(); if not pos then return b ~= nil end
+    local R, m
+    if Eco.raids[1] and id ~= Player.getId() then R, m = Eco.daRaid(c, id, pos, semArtigo(nome), t) end
+    if not b and R then
+        b = {nome = nome, chefe = R.chefe == id, oculto = not R.conf or nil}; Eco.bichos[id] = b
     end
     if not b and e <= 0 then return false end
-    local nome = c:getName(); local pos = nome and c:getPosition(); if not pos then return b ~= nil end
     if not b then
         local chefe = e == 1 or e == 3
         if not Eco.ativo(t) and not (chefe and pos.z == me.z) then return false end
@@ -2041,10 +2338,22 @@ function Eco.olha(c, id, me, t, alvo)
         pcall(gravarAparencia, c, id, nome)
     end
     if (e == 1 or e == 3) then b.chefe = true end
-    if b.chefe and not b.avisou then b.avisou = true; avisoTela('Echo Warden: '..nome..'!', CFG.ECHO_AVISO_MS) end
+    if e > 0 then b.oculto = nil end
+    if R then
+        if m.pos.x ~= pos.x or m.pos.y ~= pos.y then m.posAnt = m.pos; m.pos = copy(pos) end
+        m.hp, m.visto, m.morto = tonumber(c:getHealthPercent()) or m.hp, t, nil
+        Eco.decide(R, m, t)
+        if CFG.WARDEN_LOG and m.n <= 2 and t - R.t <= 12000 then    -- algo mudou nele depois de nascer?
+            local f = Eco.ficha(c)..' brilho '..tostring(cru)
+            if f ~= m.ficha then if m.ficha then Eco.nota(R, '#'..m.n..' mudou: '..f) end; m.ficha = f end
+        end
+    end
+    if b.chefe and not b.oculto and not b.avisou then b.avisou = true; avisoTela('Echo Warden: '..nome..'!', CFG.ECHO_AVISO_MS) end
     b.pos, b.hp, b.sumiu, b.visto = copy(pos), tonumber(c:getHealthPercent()) or b.hp or 100, nil, t
     b.tile = idsDoTile(b.pos)
     if id == alvo then b.bateu = t end
+    if b.oculto then return true end
+    if not b.aparencia then b.aparencia = true; pcall(gravarAparencia, c, id, nome) end
     Eco.vivoEm = t
     return true
 end
@@ -2057,10 +2366,11 @@ function Eco.sumidos(me, t)
                 local c = Creature.new(id)
                 local naBorda = me.z ~= b.pos.z or math.abs(b.pos.x - me.x) >= 7 or math.abs(b.pos.y - me.y) >= 5
                 if not (c and c:getName()) and not naBorda then
+                    for _, R in ipairs(Eco.raids) do if R.m[id] then Eco.morreu(R, R.m[id], b, t) end end
                     local m = cmb.bichos[id]
                     if (b.hp or 100) <= CFG.HP_MORTE or apareceuItem(b.tile, idsDoTile(b.pos)) or b.sumiu - (b.bateu or -1e9) <= 3000 then
                         if m then m.morto = t; m.hp = 0 end
-                        if b.chefe then Eco.anota('   chefe morto: '..b.nome) end
+                        
                     elseif not b.chefe then cmb.bichos[id] = nil end      -- guarda que sumiu do meio da tela sem sinal de morte: so tira
                 end
                 Eco.bichos[id] = nil
@@ -2074,7 +2384,8 @@ local function tickCacada()
     local t = now()
     local alvo = (Player.getTargetId and Player.getTargetId()) or 0
     local vistos = {}
-    local cacaEcho = Eco.ativo(t) or t - Eco.fimEm <= 180000     -- echo ativada ha pouco: olha o brilho de todos a cada volta
+    if Eco.raids[1] then Eco.limpaRaids(t) end
+    local cacaEcho = Eco.ativo(t) or Eco.raids[1] ~= nil or t - Eco.fimEm <= 15000     -- echo ativada ha pouco: olha todos a cada volta
     for _, id in ipairs(Map.getCreatureIds(not CFG.TODOS_ANDARES, false) or {}) do
         local f = fiends[id]
         -- criatura comum ja olhada ha pouco: pula (o icone de endemoniado chega junto com ela)
@@ -2240,7 +2551,7 @@ end, CFG.ECHO_MS, true)
 --              "hp":54,"d":2,"o":[type,head,body,legs,feet,addons],"f":0,"m":0}]}
 --      hp = sua vida (%); b = endemoniados do encontro (ate 4, os da tela e mais perto primeiro);
 --      f = segundos fora da sua tela (0 = na tela); m = 1 quando ele morreu
---      k = 1 Echo Warden, 2 guarda dele (sem k = endemoniado). Com o Echo Warden vao ate CFG.WARDEN_MAX bichos.
+--      k = 1 Echo Warden, 2 guarda dele, 3 possivel chefe, 4 outro bicho da echo ainda sem confirmar (sem k = endemoniado). Com o Echo Warden vao ate CFG.WARDEN_MAX bichos.
 --  Sem encontro a linha 2 fica vazia (a ponte avisa o site que acabou).
 --  Voce morreu (vida chegou a 0 depois de apanhar, com endemoniado na tela no ultimo
 --  minuto): linha no arquivo de abates
@@ -2283,7 +2594,7 @@ local function poeNoCombate(id, f, k, t)
             end
         end
     end
-    cmb.ultimoFiendEm = t
+    if (k or 0) < 3 then cmb.ultimoFiendEm = t end
 end
 local function tickCombate()
     local t = now()
@@ -2294,7 +2605,14 @@ local function tickCombate()
         if f.pos and not f.sumiu then poeNoCombate(id, f, nil, t) end
     end
     for id, f in pairs(Eco.bichos) do                                    -- v184: Echo Warden e guardas
-        if f.pos and not f.sumiu then poeNoCombate(id, f, f.chefe and 1 or 2, t) end
+        if f.pos and not f.sumiu then
+            local k = f.chefe and 1 or 2
+            if f.oculto then k = Eco.possivel(id, t) end
+            if k then poeNoCombate(id, f, k, t) end
+        end
+    end
+    for id, b in pairs(cmb.bichos) do                                    -- era so "possivel" e nao e mais: sai na hora
+        if (b.k or 0) >= 3 and not ((b.morto or Eco.bichos[id]) and Eco.possivel(id, t)) then cmb.bichos[id] = nil end
     end
     for id, b in pairs(cmb.bichos) do
         if (b.morto and t - b.morto > 6000) or (not b.morto and t - b.vistoEm > CFG.COMBATE_FORA_MS) then cmb.bichos[id] = nil end
@@ -2318,13 +2636,14 @@ local function tickCombate()
     if #lista > 0 or cmb.rip then
         local base = cmb.ultPos or {x = 0, y = 0, z = 0}
         table.sort(lista, function(a, b)
-            if (a.k ~= 2) ~= (b.k ~= 2) then return a.k ~= 2 end          -- chefe e endemoniado antes dos guardas
+            local ga, gb = a.k == 2 or a.k == 4, b.k == 2 or b.k == 4
+            if ga ~= gb then return gb end          -- chefe e endemoniado antes dos guardas
             if (a.morto ~= nil) ~= (b.morto ~= nil) then return a.morto ~= nil end    -- quem acabou de morrer aparece
             local fa, fb = (t - a.vistoEm > 600) and 1 or 0, (t - b.vistoEm > 600) and 1 or 0
             if fa ~= fb then return fa < fb end
             return dist(base, a.pos) < dist(base, b.pos)
         end)
-        local partes, letras = {}, 90
+        local partes, letras = {}, 340             -- 90 do comeco + 250 dos passos (v190)
         for k = 1, math.min(maximo, #lista) do
             local b = lista[k]
             local fora = not b.morto and t - b.vistoEm > 600 and math.max(1, math.floor((t - b.vistoEm) / 1000)) or 0
@@ -2460,6 +2779,7 @@ local function onTiro(tipo, fx, fy, fz, tx, ty, tz)
     if naPZ() then batida('t'..tostring(tx)..','..tostring(ty)..','..tostring(tz)) end
 end
 local function onEfeito(tipo, x, y, z)
+    if Eco.raids[1] then pcall(Eco.efeito, tipo, x, y, z) end
     if semTreino() then return end
     local me = playerPos(); if not me or z ~= me.z then return end
     local d = math.max(math.abs(x - me.x), math.abs(y - me.y))
@@ -2515,20 +2835,29 @@ local function infoPersonagem(c)
         if ok and type(o) == 'table' then
             add('type', o.type); add('typeEx', o.typeEx); add('head', o.head); add('body', o.body)
             add('legs', o.legs); add('feet', o.feet); add('addons', o.addons)
+            if numero(o.mountId) and numero(o.mountId) > 0 then add('mount', o.mountId) end
         end
     end
     local ok, lvl = pcall(Player.getLevel); if ok then add('level', lvl) end
     add('av', LOGGER_VERSAO)   -- versao do logger: o site avisa quem esta com o zip velho
+    -- v185: versao do ZeroBot, se ele tem a funcao do chefe, e quantas echos/chefes/guardas esta sessao viu
+    if Eco then add('zb', Eco.zb); add('lm', Creature.getLeaderMinionState and 1 or 0); add('ea', Eco.ativou); add('el', Eco.chefes); add('eg', Eco.guardas); add('en', Eco.vazios); add('ee', Eco.erros) end
+    add('cam', Rede.cameraOk())   -- v190: 1 = a hora dos passos vem da camera; 0 = da posicao do personagem
     if CFG.MOSTRAR_TREINO then local okT, tr = pcall(treinando); if okT and tr then add('treino', 1) end end
     if c and c.getVocation then local ok2, v = pcall(c.getVocation, c); if ok2 then add('voc', v) end end
     return table.concat(partes, ';')
 end
+
+Timer('AchaBixoLoggerPassos', function()
+    if CFG.MANDAR_POSICAO and arquivoPos then pcall(Rede.olhaPasso) end
+end, 25, true)
 
 Timer('AchaBixoLoggerPos', function()
     if not CFG.MANDAR_POSICAO or not arquivoPos then return end
     pcall(function()
         local p = playerPos()
         if not p or not p.x or p.x == 0 then return end
+        Rede.confereCamera(p)
         local c = Creature.new(Player.getId())
         local nome = ''
         if c and c.getName then nome = c:getName() or '' end
